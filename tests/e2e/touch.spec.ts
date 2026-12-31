@@ -174,55 +174,61 @@ test('stops riding when the browser cancels the pointer', async ({ page }) => {
   await expectCoasting(page);
 });
 
-test('keeps every control on screen and separate in both orientations', async ({ page }) => {
-  await openGame(page, '?props=5&dpr=1');
-  // The system font differs between devices. This is a wide one that CI and most Linux systems have.
-  await page.addStyleTag({ content: ':root { font-family: "DejaVu Sans", sans-serif; }' });
-  await touchScreen(page);
-  for (const size of [
-    { width: 568, height: 320 },
-    { width: 780, height: 360 },
-    { width: 844, height: 390 },
-    { width: 390, height: 844 },
-    { width: 320, height: 568 },
-  ]) {
-    await page.setViewportSize(size);
-    await expect(page.locator('#game-canvas')).toHaveJSProperty('width', size.width);
-    await expect(page.locator('#game-canvas')).toHaveJSProperty('height', size.height);
-    const boxes = await page
-      .locator('.hud, .pause-button, .touch-stick, .touch-jump-button')
-      .evaluateAll((elements) =>
-        elements.map((element) => {
-          const { left, top, right, bottom } = element.getBoundingClientRect();
-          return { name: element.getAttribute('class') ?? '', left, top, right, bottom };
-        }),
-      );
-    expect(boxes).toHaveLength(4);
-    for (const [index, a] of boxes.entries()) {
-      expect(a.left, a.name).toBeGreaterThanOrEqual(0);
-      expect(a.top, a.name).toBeGreaterThanOrEqual(0);
-      expect(a.right, a.name).toBeLessThanOrEqual(size.width);
-      expect(a.bottom, a.name).toBeLessThanOrEqual(size.height);
-      for (const b of boxes.slice(index + 1)) {
-        const overlaps =
-          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-        expect(overlaps, `${a.name} overlaps ${b.name} at ${size.width}x${size.height}`).toBe(
-          false,
+for (const { place, query, parts } of [
+  { place: 'the test block', query: '?props=5&dpr=1', parts: 4 },
+  { place: 'a map with credits', query: '?map=hudson-pilot&dpr=1', parts: 5 },
+])
+  test(`keeps every control on screen and separate in both orientations on ${place}`, async ({
+    page,
+  }) => {
+    await openGame(page, query);
+    // The system font differs between devices. This is a wide one that CI and most Linux systems have.
+    await page.addStyleTag({ content: ':root { font-family: "DejaVu Sans", sans-serif; }' });
+    await touchScreen(page);
+    for (const size of [
+      { width: 568, height: 320 },
+      { width: 780, height: 360 },
+      { width: 844, height: 390 },
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize(size);
+      await expect(page.locator('#game-canvas')).toHaveJSProperty('width', size.width);
+      await expect(page.locator('#game-canvas')).toHaveJSProperty('height', size.height);
+      const boxes = await page
+        .locator('.hud, .pause-button, .touch-stick, .touch-jump-button, .credits:not(:empty)')
+        .evaluateAll((elements) =>
+          elements.map((element) => {
+            const { left, top, right, bottom } = element.getBoundingClientRect();
+            return { name: element.getAttribute('class') ?? '', left, top, right, bottom };
+          }),
         );
+      expect(boxes).toHaveLength(parts);
+      for (const [index, a] of boxes.entries()) {
+        expect(a.left, a.name).toBeGreaterThanOrEqual(0);
+        expect(a.top, a.name).toBeGreaterThanOrEqual(0);
+        expect(a.right, a.name).toBeLessThanOrEqual(size.width);
+        expect(a.bottom, a.name).toBeLessThanOrEqual(size.height);
+        for (const b of boxes.slice(index + 1)) {
+          const overlaps =
+            a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          expect(overlaps, `${a.name} overlaps ${b.name} at ${size.width}x${size.height}`).toBe(
+            false,
+          );
+        }
       }
-    }
 
-    await pauseGame(page);
-    const menu = await page.getByRole('dialog').boundingBox();
-    expect(menu && menu.y >= 0 && menu.y + menu.height <= size.height).toBe(true);
-    // Nothing may be hidden below the fold; only screens lower than 360 px may scroll.
-    if (size.height >= 360) {
-      const hidden = await page
-        .getByRole('dialog')
-        .evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight);
-      expect(hidden, `menu scrolls at ${size.width}x${size.height}`).toBeLessThanOrEqual(0);
+      await pauseGame(page);
+      const menu = await page.getByRole('dialog').boundingBox();
+      expect(menu && menu.y >= 0 && menu.y + menu.height <= size.height).toBe(true);
+      // Nothing may be hidden below the fold; only screens lower than 360 px may scroll.
+      if (size.height >= 360) {
+        const hidden = await page
+          .getByRole('dialog')
+          .evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight);
+        expect(hidden, `menu scrolls at ${size.width}x${size.height}`).toBeLessThanOrEqual(0);
+      }
+      await page.getByRole('button', { name: 'Resume' }).click();
+      await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
     }
-    await page.getByRole('button', { name: 'Resume' }).click();
-    await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
-  }
-});
+  });

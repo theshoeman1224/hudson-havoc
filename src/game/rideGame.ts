@@ -2,13 +2,17 @@ import { Scene } from '@babylonjs/core/scene';
 import { ChaseCamera, type SightCheck } from '../camera/chaseCamera';
 import type { RideSounds } from '../audio/rideSounds';
 import type { Appearance } from '../config/costumes';
-import { CHASE_CAMERA, RIDER, SIMULATION } from '../config/gameConfig';
+import { CHASE_CAMERA, MAP_HAZE, MAP_STREAMING, RIDER, SIMULATION } from '../config/gameConfig';
 import { FixedStepClock } from '../core/fixedStepClock';
 import { FrameRecorder, type FrameSummary } from '../core/frameRecorder';
 import type { GameEvent, GameEventType } from '../core/gameEvent';
 import { createPose, type Vec3 } from '../core/pose';
 import { PoseTrack } from '../core/poseTrack';
 import type { EasterEgg } from '../easter-eggs/easterEgg';
+import type { StreamingCounts } from '../geography/chunkStreamer';
+import { loadChunk, loadManifest } from '../geography/loadMap';
+import type { Credit } from '../geography/mapData';
+import { StreamedGround } from '../geography/streamedGround';
 import type { CameraDrag } from '../input/cameraDrag';
 import type { InputSource } from '../input/inputSource';
 import { HavokPhysicsWorld } from '../physics/havokPhysicsWorld';
@@ -16,20 +20,20 @@ import { loadHavok } from '../physics/loadHavok';
 import { createRayHit, type NativeObjectCounts } from '../physics/physicsWorld';
 import type { RiderMode } from '../player/riderSimulation';
 import { CanvasFitter, createEngine } from '../rendering/createEngine';
+import { MapView } from '../rendering/mapView';
 import { PlaygroundView } from '../rendering/playgroundView';
 import { RiderView } from '../rendering/riderView';
 import { applyPose, WorldView } from '../rendering/worldView';
 import type { ActiveTrick } from '../scooter/tricks';
 import type { Award } from '../scoring/sessionScore';
-import { EASTER_EGGS, GADGETS, LANDMARKS } from '../world/playground';
-import { createStaticObjects, ROADS, SPAWN, surfaceAt } from '../world/testBlock';
+import { createMapPlace, createTestBlock, type Place } from '../world/place';
+import { ROADS, surfaceAt, type Surface } from '../world/testBlock';
 import { Sandbox, type SessionSummary } from './sandbox';
 
 const STATS_WINDOW_FRAMES = 300;
 const SHADOW_REACH = 30;
 /** Sizes the measurement buffer; faster displays keep only the most recent frames. */
 const MAX_MEASURED_FPS = 144;
-const EGGS: ReadonlyMap<string, EasterEgg> = new Map(EASTER_EGGS.map((egg) => [egg.id, egg]));
 
 export interface GameReport extends FrameSummary {
   readonly steps: number;
@@ -49,9 +53,15 @@ export interface GameReport extends FrameSummary {
   /** Events so far this session, by type. */
   readonly eventCounts: Readonly<Record<GameEventType, number>>;
   readonly session: SessionSummary;
+  /** Only on generated maps. */
+  readonly map: StreamingCounts | undefined;
 }
 
 export interface RideGame {
+  /** What can be discovered here. */
+  readonly eggs: readonly EasterEgg[];
+  /** Who has to be named for the map. */
+  readonly credits: readonly Credit[];
   report(): GameReport;
   /** Freezes the simulation and keeps the last image on screen. */
   pause(): void;
@@ -63,7 +73,9 @@ export interface RideGame {
 }
 
 export interface RideGameOptions {
-  /** Loose crates and balls, in addition to the props that belong to the playground. */
+  /** A generated map, or the test block. */
+  readonly mapId: string | undefined;
+  /** Loose crates and balls on the test block, in addition to the props that belong to the playground. */
   readonly props: number;
   readonly maxPixelRatio: number;
   readonly appearance: Appearance;
@@ -84,7 +96,65 @@ export interface RideGameOptions {
   };
 }
 
-/** Builds the test block and runs the game loop until disposed. */
+/** Where the ride takes place, and the ground below it. */
+interface Terrain {
+  readonly place: Place;
+  readonly credits: readonly Credit[];
+  readonly surfaceAt: (position: Readonly<Vec3>) => Surface;
+  /** Set on generated maps, which load while riding. */
+  readonly ground?: StreamedGround;
+}
+
+function openTestBlock(worldView: WorldView, looseProps: number): Terrain {
+  const place = createTestBlock(looseProps);
+  ROADS.forEach((road, index) => {
+    worldView.addDecal(road, index);
+  });
+  for (const { body, color } of place.statics) {
+    const pose = createPose();
+    Object.assign(pose.position, body.position);
+    Object.assign(pose.rotation, body.rotation);
+    applyPose(worldView.add(body.shape, color), pose);
+  }
+  return { place, credits: [], surfaceAt };
+}
+
+/** Resolves once the surroundings of the starting point are there. */
+async function openMap(
+  mapId: string,
+  scene: Scene,
+  worldView: WorldView,
+  physics: HavokPhysicsWorld,
+  onCleanup: (cleanup: () => void) => void,
+): Promise<Terrain> {
+  const manifest = await loadManifest(mapId);
+  const ground = new StreamedGround({
+    physics,
+    manifest,
+    config: MAP_STREAMING,
+    view: new MapView(scene, manifest),
+    load: (entry, signal) => loadChunk(manifest, entry, signal),
+  });
+  onCleanup(() => {
+    ground.dispose();
+  });
+  worldView.setHaze(MAP_HAZE);
+  const { heading, ...foot } = manifest.spawn;
+  await ground.fill(foot.x, foot.z, MAP_STREAMING.loadDistance);
+  return {
+    place: createMapPlace({
+      mapId,
+      spawn: { foot, heading },
+      lowestGround: manifest.lowest,
+      heightAt: (x, z) => ground.heightAt(x, z),
+    }),
+    credits: manifest.attribution,
+    surfaceAt: (position) => ground.surfaceAt(position),
+    ground,
+  };
+}
+
+/** Builds the place and runs the game loop until disposed. */
 export async function startRideGame(
   canvas: HTMLCanvasElement,
   options: RideGameOptions,
@@ -114,18 +184,15 @@ export async function startRideGame(
     });
 
     const worldView = new WorldView(scene);
-    ROADS.forEach((road, index) => {
-      worldView.addDecal(road, index);
-    });
-    for (const { body, color } of createStaticObjects()) {
-      const pose = createPose();
-      Object.assign(pose.position, body.position);
-      Object.assign(pose.rotation, body.rotation);
-      applyPose(worldView.add(body.shape, color), pose);
-    }
-    const sandbox = new Sandbox(physics, options.props);
+    const { place, credits, ground, ...terrain } =
+      options.mapId === undefined
+        ? openTestBlock(worldView, options.props)
+        : await openMap(options.mapId, scene, worldView, physics, (cleanup) => {
+            cleanups.push(cleanup);
+          });
+    const sandbox = new Sandbox(physics, place);
     const { rider, props } = sandbox;
-    const playground = new PlaygroundView(worldView, props, LANDMARKS, GADGETS);
+    const playground = new PlaygroundView(worldView, props, place.landmarks, place.gadgets);
     const riderView = new RiderView(scene, options.appearance, {
       rider: RIDER.riderWreck.centerY,
       scooter: RIDER.scooterWreck.centerY,
@@ -136,7 +203,7 @@ export async function startRideGame(
     });
 
     const camera = new ChaseCamera(CHASE_CAMERA);
-    camera.snap(SPAWN.foot, SPAWN.heading);
+    camera.snap(place.spawn.foot, place.spawn.heading);
     const sightHit = createRayHit();
     const sight: SightCheck = (from, to) =>
       physics.castRay(from, to, sightHit, { staticOnly: true }) ? sightHit.fraction : 1;
@@ -175,7 +242,7 @@ export async function startRideGame(
       if (event.type === 'launched') {
         playground.popUp(event.objectId);
       } else if (event.type === 'discovered') {
-        const landmarkId = EGGS.get(event.eggId)?.landmarkId;
+        const landmarkId = place.eggs.find(({ id }) => id === event.eggId)?.landmarkId;
         if (landmarkId !== undefined) {
           playground.celebrate(landmarkId);
         }
@@ -283,11 +350,13 @@ export async function startRideGame(
       for (let due = clock.advance(elapsed / 1000); due > 0; due -= 1) {
         step();
       }
+      const { x, z } = foot.current.position;
+      ground?.update(x, z, sandbox.steps * clock.stepSeconds);
       options.sounds.update({
         mode: rider.mode,
         grounded: rider.grounded,
         speed: rider.speed,
-        surface: surfaceAt(foot.current.position),
+        surface: terrain.surfaceAt(foot.current.position),
       });
       draw(elapsed / 1000);
       scene.render();
@@ -350,6 +419,7 @@ export async function startRideGame(
       camera: { ...camera.position },
       eventCounts: { ...eventCounts },
       session: sandbox.summary(),
+      map: ground?.counts(),
     });
 
     draw(0);
@@ -357,6 +427,8 @@ export async function startRideGame(
     resume();
 
     return {
+      eggs: place.eggs,
+      credits,
       report,
       pause,
       resume,

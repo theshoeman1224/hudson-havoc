@@ -42,6 +42,7 @@ export default defineConfig(
       'src/physics/physicsWorld.ts',
       'src/scoring/**/*.ts',
       'src/easter-eggs/**/*.ts',
+      'src/geography/**/*.ts',
       'src/scooter/**/*.ts',
       'src/world/**/*.ts',
     ],

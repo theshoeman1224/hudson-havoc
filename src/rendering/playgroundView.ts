@@ -14,6 +14,7 @@ const POP_HEIGHT = 1.5;
 interface Moment {
   readonly node: TransformNode;
   readonly restY: number;
+  readonly restTurn: number;
   readonly totalSeconds: number;
   readonly pose: (node: TransformNode, restY: number, progress: number) => void;
   seconds: number;
@@ -50,8 +51,12 @@ export class PlaygroundView {
       const halfHeight = shape.kind === 'box' ? shape.size.y / 2 : shape.radius;
       return { track, node: world.addModel(parts, halfHeight) };
     });
-    const place = ({ id, at }: Landmark, node: TransformNode): [string, TransformNode] => {
+    const place = (
+      { id, at, heading = 0 }: Landmark,
+      node: TransformNode,
+    ): [string, TransformNode] => {
       node.position.set(at.x, at.y, at.z);
+      node.rotation.y = heading;
       return [id, node];
     };
     this.#landmarks = new Map(
@@ -81,7 +86,7 @@ export class PlaygroundView {
         pose(node, restY, moment.seconds / totalSeconds);
       } else {
         node.position.y = restY;
-        node.rotation.y = 0;
+        node.rotation.y = moment.restTurn;
         this.#moments.delete(node);
       }
     }
@@ -90,8 +95,11 @@ export class PlaygroundView {
   #begin(node: TransformNode | undefined, totalSeconds: number, pose: Moment['pose']): void {
     if (node) {
       // Starting over must not mistake the middle of a hop for the ground.
-      const restY = this.#moments.get(node)?.restY ?? node.position.y;
-      this.#moments.set(node, { node, restY, totalSeconds, pose, seconds: 0 });
+      const { restY, restTurn } = this.#moments.get(node) ?? {
+        restY: node.position.y,
+        restTurn: node.rotation.y,
+      };
+      this.#moments.set(node, { node, restY, restTurn, totalSeconds, pose, seconds: 0 });
     }
   }
 }

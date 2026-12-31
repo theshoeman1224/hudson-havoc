@@ -1,4 +1,5 @@
 import { Wardrobe } from './wardrobe';
+import type { Credit } from '../geography/mapData';
 import { QUALITY_LEVELS, type LocalSettings, type Quality } from '../platform/localSettings';
 import { renderRows, type StatRow } from './statsList';
 
@@ -16,6 +17,8 @@ export interface MenuActions {
   readonly restart: () => void;
   readonly endRide: () => void;
   readonly runTest: () => void;
+  /** Starts a new ride on the test block or the map, whichever is not in use. */
+  readonly changePlace: () => void;
   readonly changeSettings: (settings: LocalSettings) => void;
   /** Plays a sample after the volume changed. */
   readonly previewSound: () => void;
@@ -57,6 +60,8 @@ export class Menu {
   readonly #restart: HTMLButtonElement;
   readonly #end: HTMLButtonElement;
   readonly #test: HTMLButtonElement;
+  readonly #place: HTMLButtonElement;
+  readonly #credits = document.createElement('p');
   readonly #actions: MenuActions;
   #view: MenuView = { kind: 'loading' };
 
@@ -67,7 +72,10 @@ export class Menu {
     this.#resume.autofocus = true;
     this.#restart = createButton('Restart', actions.restart);
     this.#end = createButton('End ride', actions.endRide);
-    this.#test = createButton('Performance test (30 s)', actions.runTest);
+    this.#test = createButton('Performance test', actions.runTest);
+    this.#place = createButton('', actions.changePlace);
+    this.#credits.className = 'menu-credits';
+    this.setPlace(false, []);
     this.#wardrobe = new Wardrobe(
       settings,
       () => {
@@ -88,11 +96,18 @@ export class Menu {
     this.#dialog.setAttribute('aria-labelledby', 'menu-title');
     this.#title.id = 'menu-title';
     this.#buttons.className = 'menu-buttons';
-    this.#buttons.append(this.#resume, this.#restart, this.#end, this.#test);
+    this.#buttons.append(this.#resume, this.#restart, this.#end, this.#place, this.#test);
     this.#session.className = 'menu-session';
     const header = document.createElement('header');
     header.append(this.#title, this.#session);
-    this.#main.append(header, this.#text, this.#results, this.#settings, this.#buttons);
+    this.#main.append(
+      header,
+      this.#text,
+      this.#results,
+      this.#settings,
+      this.#buttons,
+      this.#credits,
+    );
     this.#dialog.append(this.#main, this.#wardrobe.panel);
     // Leave arrow keys to the radio buttons and slider while paused.
     this.#dialog.addEventListener('keydown', (event) => {
@@ -136,12 +151,26 @@ export class Menu {
     this.#restart.hidden = view.kind === 'loading';
     this.#restart.textContent =
       view.kind === 'results' ? 'Back to the game' : view.kind === 'ended' ? 'New ride' : 'Restart';
+    this.#place.hidden = view.kind !== 'paused' && view.kind !== 'error';
     this.#restart.classList.toggle('primary', view.kind === 'ended');
     this.#test.hidden = view.kind !== 'paused' && view.kind !== 'results';
-    this.#test.textContent = view.kind === 'results' ? 'Run again' : 'Performance test (30 s)';
+    this.#test.textContent = view.kind === 'results' ? 'Run again' : 'Performance test';
     if (!this.#dialog.open) {
       this.#dialog.showModal();
     }
+  }
+
+  /** Names the other place on the button, and the sources of the current one. */
+  setPlace(isMap: boolean, credits: readonly Credit[]): void {
+    this.#place.textContent = isMap ? 'Test block' : 'Hudson';
+    this.#credits.hidden = credits.length === 0;
+    this.#credits.replaceChildren(
+      ...credits.flatMap(({ text, url }, index) => {
+        const link = document.createElement('a');
+        Object.assign(link, { href: url, target: '_blank', rel: 'noopener', textContent: text });
+        return index === 0 ? [link] : [' · ', link];
+      }),
+    );
   }
 
   hide(): void {

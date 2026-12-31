@@ -88,6 +88,7 @@ Both fictional riders share a skeleton, animation set and gameplay collider. Int
 - Avoid modeling private interiors, identifiable real residents or sensitive locations as gameplay targets.
 - Add original ramps and environmental props as fictional gameplay elements; separate from the geographic base layer.
 - Start with a compact fictional test block and then a limited representative map area.
+- M5 pilot (proposed): 1152 x 1024 m of real streets, hills, roofs and trees along Central Street in Hudson, from the middle school to the gas station by the cemetery, with simple windows and doors. No names, signs or logos of real places. The user chose the area and that a ride there starts in a driveway. The game still opens on the test block; the pause menu switches between the two.
 - Expand only after mobile performance and riding feel are verified.
 - Fixed daylight with static/baked lighting where appropriate. No weather or day/night system.
 - Buildings act as exterior scenery and colliders only.

@@ -13,6 +13,8 @@ export interface Landmark {
   readonly id: string;
   /** Middle of the base. */
   readonly at: Readonly<Vec3>;
+  /** Turn around the vertical axis, in radians. */
+  readonly heading?: number;
   /** Without a collider, the rider passes through. */
   readonly collider?: Readonly<Vec3>;
   readonly parts: readonly ModelPart[];

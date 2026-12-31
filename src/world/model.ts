@@ -3,7 +3,7 @@ import type { BodyDescriptor, ColliderShape } from '../physics/physicsWorld';
 
 export type Rgb = readonly [red: number, green: number, blue: number];
 /** Shapes the world view can draw. */
-export type SolidShape = Exclude<ColliderShape, { kind: 'capsule' }>;
+export type SolidShape = Extract<ColliderShape, { kind: 'box' | 'sphere' }>;
 
 /** A primitive stretched to `size`, in meters. Cones point up. */
 export interface ModelPart {

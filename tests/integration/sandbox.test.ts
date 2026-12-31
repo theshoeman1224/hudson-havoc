@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createTestBlock } from '../../src/world/place';
 import type { GameEvent, GameEventType } from '../../src/core/gameEvent';
 import type { Vec3 } from '../../src/core/pose';
 import { Sandbox } from '../../src/game/sandbox';
@@ -22,7 +23,10 @@ afterEach(() => {
 
 function startAt(x: number, z: number, heading = 0, looseProps = 0): Sandbox {
   events = [];
-  return new Sandbox(harness.replaceWorld(), looseProps, { foot: { x, y: 0, z }, heading });
+  return new Sandbox(harness.replaceWorld(), createTestBlock(looseProps), {
+    foot: { x, y: 0, z },
+    heading,
+  });
 }
 
 function run(sandbox: Sandbox, seconds: number, input = NEUTRAL_INPUT): void {

@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run test
+      - run: npm run test:world # needs Python only
       - run: npm run build # includes typecheck
 
   e2e:

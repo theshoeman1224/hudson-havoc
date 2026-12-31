@@ -2,6 +2,8 @@
 import '@babylonjs/core/Physics/joinedPhysicsEngineComponent';
 import type { HavokPhysicsWithBindings } from '@babylonjs/havok';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResult';
 import { ProximityCastResult } from '@babylonjs/core/Physics/proximityCastResult';
@@ -16,6 +18,7 @@ import { PhysicsEngine } from '@babylonjs/core/Physics/v2/physicsEngine';
 import {
   PhysicsShapeBox,
   PhysicsShapeCapsule,
+  PhysicsShapeMesh,
   PhysicsShapeSphere,
   type PhysicsShape,
 } from '@babylonjs/core/Physics/v2/physicsShape';
@@ -70,6 +73,17 @@ function createShape(shape: ColliderShape, scene: Scene): PhysicsShape {
         shape.radius,
         scene,
       );
+    }
+    case 'mesh': {
+      const mesh = new Mesh('collider', scene);
+      const data = new VertexData();
+      data.positions = shape.positions;
+      data.indices = shape.indices;
+      data.applyToMesh(mesh);
+      const collider = new PhysicsShapeMesh(mesh, scene);
+      // Havok keeps its own copy.
+      mesh.dispose();
+      return collider;
     }
   }
 }

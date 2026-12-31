@@ -1,8 +1,9 @@
 import type { GameEvent } from '../core/gameEvent';
+import type { EasterEgg } from '../easter-eggs/easterEgg';
+import type { Credit } from '../geography/mapData';
 import type { GameReport } from '../game/rideGame';
 import type { SessionSummary } from '../game/sandbox';
 import type { Award } from '../scoring/sessionScore';
-import { EASTER_EGGS } from '../world/playground';
 import { awardTitle, formatPoints } from './sessionText';
 import { renderRows, statRows } from './statsList';
 
@@ -56,6 +57,8 @@ export class Hud {
   readonly #stats = document.createElement('dl');
   readonly #pause = createElement('button', 'pause-button', 'II');
   readonly #award = createElement('div', 'award');
+  readonly #credits = createElement('p', 'credits');
+  #eggs: readonly EasterEgg[] = [];
   #toppled = { points: 0, at: -Infinity };
 
   constructor(root: HTMLElement, onPause: () => void) {
@@ -76,16 +79,23 @@ export class Hud {
       this.#pause.blur();
       onPause();
     });
-    root.append(this.#info, this.#award, this.#pause);
+    root.append(this.#info, this.#award, this.#credits, this.#pause);
   }
 
   /** Clears what the last session left on screen. */
   reset(): void {
+    this.setPlace([], []);
     this.#award.replaceChildren();
     this.#toppled = { points: 0, at: -Infinity };
   }
 
+  setPlace(eggs: readonly EasterEgg[], credits: readonly Credit[]): void {
+    this.#eggs = eggs;
+    this.#credits.textContent = credits.map(({ text }) => text).join(' · ');
+  }
+
   setVisible(visible: boolean): void {
+    this.#credits.hidden = !visible;
     this.#info.hidden = !visible;
     this.#award.hidden = !visible;
     this.#pause.hidden = !visible;
@@ -118,7 +128,7 @@ export class Hud {
     // A new element starts the animation again.
     const popUp = createElement('div', 'award-text');
     popUp.append(
-      createElement('span', 'award-title', awardTitle(award, EASTER_EGGS)),
+      createElement('span', 'award-title', awardTitle(award, this.#eggs)),
       createElement('span', 'award-points', `+${formatPoints(points)}`),
     );
     this.#award.replaceChildren(popUp);

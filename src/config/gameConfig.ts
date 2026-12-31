@@ -2,6 +2,7 @@
 import type { RideSoundConfig } from '../audio/rideSounds';
 import type { HandlingConfig } from '../scooter/handling';
 import type { ChaseCameraConfig } from '../camera/chaseCamera';
+import type { StreamingConfig } from '../geography/chunkStreamer';
 import type { StickConfig } from '../input/thumbStick';
 import type { Quality } from '../platform/localSettings';
 import type { RiderConfig } from '../player/riderSimulation';
@@ -81,6 +82,20 @@ export const RIDE_SOUNDS: RideSoundConfig = {
   loudBumpImpulse: 40,
 };
 
+/** Generated maps in public/world, for the menu. */
+export const PILOT_MAP = 'hudson-pilot';
+
+/** Proposed values for 128 m chunks. At top speed, 170 m are twelve seconds. */
+export const MAP_STREAMING: StreamingConfig = {
+  loadDistance: 170,
+  unloadDistance: 215,
+  maxDownloads: 4,
+  retrySeconds: 2,
+  maxRetrySeconds: 30,
+};
+/** Hides the edge of the loaded area; ends before chunks appear. */
+export const MAP_HAZE = { start: 80, end: 165 } as const;
+
 export const CHASE_CAMERA: ChaseCameraConfig = {
   distance: 6.5,
   height: 2.8,
@@ -121,6 +136,8 @@ export interface UrlOptions {
   readonly pixelRatio: number | undefined;
   /** Starts a performance test of this many seconds straight away. */
   readonly testSeconds: number | undefined;
+  /** Starts on this generated map instead of the test block. */
+  readonly mapId: string | undefined;
 }
 
 const DEFAULT_PROPS = 24;
@@ -133,12 +150,14 @@ function readNumber(raw: string | null, min: number, max: number): number | unde
   return Number.isFinite(value) ? Math.min(Math.max(value, min), max) : undefined;
 }
 
-/** Reads `?props=`, `?dpr=` and `?test=`. Malformed values are ignored. */
+/** Reads `?props=`, `?dpr=`, `?test=` and `?map=`. Malformed values are ignored. */
 export function parseUrlOptions(search: string): UrlOptions {
   const params = new URLSearchParams(search);
   return {
     props: Math.round(readNumber(params.get('props'), 0, 500) ?? DEFAULT_PROPS),
     pixelRatio: readNumber(params.get('dpr'), 0.5, 3),
     testSeconds: readNumber(params.get('test'), 1, 900),
+    // Becomes part of an address, so nothing but plain names.
+    mapId: /^[a-z0-9-]{1,40}$/.exec(params.get('map') ?? '')?.[0],
   };
 }

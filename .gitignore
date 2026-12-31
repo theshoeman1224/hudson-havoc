@@ -13,3 +13,4 @@ benchmark-results/
 *.local
 .DS_Store
 .wrangler/
+__pycache__/
