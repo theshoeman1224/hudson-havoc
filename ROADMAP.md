@@ -64,17 +64,21 @@ Exit gate: controls usable and smooth on target devices; benchmark documented. P
 - [x] Create or source authorized hot dog and pickle costume visuals.
 - [x] Costume selection, all available options unlocked from start, no stat differences.
 - [x] Improve crash ragdoll/recovery animation with a mobile-friendly fallback.
-- [ ] Add motor, surface, landing, environmental and comedic effects; volume/mute.
-- [ ] Verify asset provenance and license notices.
+- [x] Add motor, surface, landing, environmental and comedic effects; volume/mute.
+- [x] Verify asset provenance and license notices.
 
 Exit gate: both costumes use the same handling/colliders, animations work, no score/progression locks, sound works after user interaction and mute is honored. Test switching and scene disposal.
 
-**Status (2026-12-31): character and costumes implemented; sound not started.**
+**Status (2026-12-31): implemented; waiting for the user to check the sound on their phone.**
 - Both costumes share the skeleton, animations, handling and crash body. Tests cover identical motion, a visible face,
   arms and legs, switching without leaks, and remembering the choice.
 - Decision: [docs/decisions/0005-character-and-costumes.md](docs/decisions/0005-character-and-costumes.md).
 - The user checked it on their phone and reported that everything looks good.
-- Still open: sound with volume and mute, and the final asset check.
+- Sound: retro arcade style, chosen by the user on a listening page. Tests measure the sound output of real browsers: silent
+  before the first input, while paused, muted or in the background, and nothing left playing after a restart.
+- Decision: [docs/decisions/0006-sound.md](docs/decisions/0006-sound.md).
+- Assets: the repository contains no image, model, audio or font files; see [assets/licenses](assets/licenses/README.md).
+- Not included: background ambience such as birds or traffic. Environmental sound is the road surface and objects being hit.
 
 ### M4 — Scoring and environmental sandbox
 

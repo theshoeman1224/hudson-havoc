@@ -301,6 +301,20 @@ dd {
   accent-color: #1f6fd0;
 }
 
+/* "Volume" and "Mute" explain themselves; the group title is for screen readers. */
+.sound-settings legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.menu input[type='range'] {
+  width: 8.5rem;
+  height: 2.75rem;
+}
+
 .costume-option {
   padding: 0 0.75rem 0 0.5rem;
   border: 2px solid #cfd8e3;
@@ -375,6 +389,10 @@ dd {
   .menu p,
   .menu form {
     margin-bottom: 0.375rem;
+  }
+
+  .menu input[type='range'] {
+    width: 7rem;
   }
 
   .menu-buttons {

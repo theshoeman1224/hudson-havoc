@@ -24,6 +24,7 @@ import type { Pose, Vec3 } from '../core/pose';
 import {
   assertValidBody,
   type BodyDescriptor,
+  type BodyHit,
   type ColliderShape,
   type NativeObjectCounts,
   type PhysicsBodyHandle,
@@ -112,6 +113,20 @@ class HavokBody implements PhysicsBodyHandle {
     this.native.shape = this.#shape;
     if (mass !== null) {
       this.native.setMassProperties(character ? { mass, inertia: Vector3.Zero() } : { mass });
+    }
+    const { onHit } = descriptor;
+    if (onHit) {
+      const hit: BodyHit = { isStatic: false, impulse: 0, flatness: 0 };
+      this.native.setCollisionCallbackEnabled(true);
+      // The plugin drops this observer together with the body.
+      this.native.getCollisionObservable().add(({ collidedAgainst, impulse, normal }) => {
+        if (impulse > 0 && normal) {
+          hit.isStatic = collidedAgainst.getMotionType() === PhysicsMotionType.STATIC;
+          hit.impulse = impulse;
+          hit.flatness = Math.abs(normal.y);
+          onHit(hit);
+        }
+      });
     }
     if (descriptor.linearVelocity) {
       this.native.setLinearVelocity(toVector3(descriptor.linearVelocity));

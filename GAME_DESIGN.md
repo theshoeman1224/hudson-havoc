@@ -113,6 +113,7 @@ Award points once per eligible event and avoid repeatedly awarding points for re
 - Minimal HUD: session score, optional current combo, pause, and mobile touch controls.
 - Start screen: costume choice, play, and essential settings.
 - Sound effects: electric motor hum, rolling surface, jump/landing, arcade crash, environment and comedic interaction feedback.
+- Sound style: retro arcade, chosen by the user on 2026-12-31 from three styles on a listening page.
 - Include mute and volume controls. Use original or appropriately licensed sound effects; no copyrighted soundtrack.
 - Provide reduced camera shake/motion settings and clearly readable on-screen controls.
 

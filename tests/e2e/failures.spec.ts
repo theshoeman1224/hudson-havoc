@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { expectSceneVisible, numberFrom, openGame, uiOf } from './helpers';
+import { expect, type Page } from '@playwright/test';
+import { expectSceneVisible, numberFrom, openGame, uiOf, test } from './helpers';
 
 test('explains when WebGL 2 is unavailable', async ({ page }) => {
   await page.addInitScript(() => {

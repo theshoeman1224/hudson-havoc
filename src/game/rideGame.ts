@@ -1,5 +1,6 @@
 import { Scene } from '@babylonjs/core/scene';
 import { ChaseCamera, type SightCheck } from '../camera/chaseCamera';
+import type { RideSounds } from '../audio/rideSounds';
 import type { CostumeId } from '../config/costumes';
 import { CHASE_CAMERA, HANDLING, RIDER, SIMULATION } from '../config/gameConfig';
 import { FixedStepClock } from '../core/fixedStepClock';
@@ -19,7 +20,7 @@ import { RiderSimulation, type RiderMode } from '../player/riderSimulation';
 import { CanvasFitter, createEngine } from '../rendering/createEngine';
 import { RiderView } from '../rendering/riderView';
 import { applyPose, WorldView } from '../rendering/worldView';
-import { createProps, createStaticObjects, ROADS, SPAWN } from '../world/testBlock';
+import { createProps, createStaticObjects, ROADS, SPAWN, surfaceAt } from '../world/testBlock';
 
 const STATS_WINDOW_FRAMES = 300;
 const SHADOW_REACH = 30;
@@ -62,6 +63,7 @@ export interface RideGameOptions {
   readonly costume: CostumeId;
   readonly input: InputSource;
   readonly cameraDrag: CameraDrag;
+  readonly sounds: RideSounds;
   readonly onEvent: (event: GameEvent) => void;
   /** The browser took the graphics device away; the game has paused itself. */
   readonly onGraphicsLost: () => void;
@@ -162,6 +164,10 @@ export async function startRideGame(
       scooter: RIDER.scooterWreck.centerY,
     });
 
+    cleanups.push(() => {
+      options.sounds.end();
+    });
+
     const camera = new ChaseCamera(CHASE_CAMERA);
     camera.snap(SPAWN.foot, SPAWN.heading);
     const sightHit = createRayHit();
@@ -174,7 +180,7 @@ export async function startRideGame(
     const recorder = new FrameRecorder(
       measurement ? Math.ceil(measurement.seconds * MAX_MEASURED_FPS) : STATS_WINDOW_FRAMES,
     );
-    const eventCounts = { jumped: 0, landed: 0, crashed: 0, recovered: 0 };
+    const eventCounts = { jumped: 0, landed: 0, bumped: 0, crashed: 0, recovered: 0 };
 
     // The foot track stores only a position; heading is tracked beside it.
     const foot = new PoseTrack();
@@ -193,6 +199,7 @@ export async function startRideGame(
       previousHeading = rider.heading;
       for (const event of rider.step(options.input.consume())) {
         eventCounts[event.type] += 1;
+        options.sounds.handleEvent(event);
         options.onEvent(event);
       }
       physics.step(clock.stepSeconds);
@@ -278,6 +285,12 @@ export async function startRideGame(
       for (let due = clock.advance(elapsed / 1000); due > 0; due -= 1) {
         step();
       }
+      options.sounds.update({
+        mode: rider.mode,
+        grounded: rider.grounded,
+        speed: rider.speed,
+        surface: surfaceAt(foot.current.position),
+      });
       draw(elapsed / 1000);
       scene.render();
       recorder.recordWork(performance.now() - now);
@@ -291,6 +304,7 @@ export async function startRideGame(
     const pause = (): void => {
       isRunning = false;
       engine.stopRenderLoop(renderFrame);
+      options.sounds.pause();
     };
     const resume = (): void => {
       if (isRunning) {

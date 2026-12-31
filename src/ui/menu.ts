@@ -14,6 +14,8 @@ export interface MenuActions {
   readonly restart: () => void;
   readonly runTest: () => void;
   readonly changeSettings: (settings: LocalSettings) => void;
+  /** Plays a sample after the volume changed. */
+  readonly previewSound: () => void;
   readonly usesTouch: () => boolean;
 }
 
@@ -146,17 +148,25 @@ export class Menu {
         ),
       );
     }
+    const sound = this.#createGroup('Sound');
+    sound.className = 'sound-settings';
+    const volume = this.#createOption('range', 'volume', String(settings.volume), 'Volume', false);
+    sound.append(volume, this.#createOption('checkbox', 'muted', 'on', 'Mute', settings.muted));
+    sound.addEventListener('change', this.#actions.previewSound);
     this.#settings.append(
       costume,
       quality,
+      sound,
       this.#createOption('checkbox', 'stats', 'on', 'Show performance numbers', settings.showStats),
     );
-    this.#settings.addEventListener('change', () => {
+    this.#settings.addEventListener('input', () => {
       const data = new FormData(this.#settings);
       this.#actions.changeSettings({
         quality: QUALITY_LEVELS.find((level) => level === data.get('quality')) ?? settings.quality,
         showStats: data.has('stats'),
         costume: COSTUME_IDS.find((id) => id === data.get('costume')) ?? settings.costume,
+        volume: Number(data.get('volume')),
+        muted: data.has('muted'),
       });
     });
   }
@@ -170,7 +180,7 @@ export class Menu {
   }
 
   #createOption(
-    type: 'radio' | 'checkbox',
+    type: 'radio' | 'checkbox' | 'range',
     name: string,
     value: string,
     text: string,
@@ -181,7 +191,8 @@ export class Menu {
     // Without this, Firefox may restore an old choice after a reload.
     input.autocomplete = 'off';
     const label = document.createElement('label');
-    label.append(input, text);
+    // A slider reads better after its name, a tick box before it.
+    label.append(...(type === 'range' ? [text, input] : [input, text]));
     return label;
   }
 }

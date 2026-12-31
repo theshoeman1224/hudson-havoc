@@ -1,7 +1,10 @@
+import { RideSounds } from '../audio/rideSounds';
+import { SoundPlayer } from '../audio/soundPlayer';
 import {
   CAMERA_RADIANS_PER_PIXEL,
   PERFORMANCE_TEST,
   QUALITY_PIXEL_RATIO,
+  RIDE_SOUNDS,
   TOUCH_STICK,
   type UrlOptions,
 } from '../config/gameConfig';
@@ -42,6 +45,8 @@ export class GameApp {
   #canvas: HTMLCanvasElement;
   #cameraDrag: CameraDrag;
   #settings: LocalSettings = loadLocalSettings();
+  readonly #player = new SoundPlayer(this.#settings);
+  readonly #sounds = new RideSounds(this.#player, RIDE_SOUNDS);
   #game: RideGame | undefined;
   #state: AppState = 'loading';
   #graphicsLost = false;
@@ -67,6 +72,7 @@ export class GameApp {
       changeSettings: (settings) => {
         this.#changeSettings(settings);
       },
+      previewSound: () => void this.#player.preview(),
       usesTouch: () => this.#usesTouch,
     });
     this.#playerInput = new CombinedInput([
@@ -117,6 +123,7 @@ export class GameApp {
         costume: this.#settings.costume,
         input: isTest ? new ScriptedInput() : this.#playerInput,
         cameraDrag: this.#cameraDrag,
+        sounds: this.#sounds,
         onEvent: (event) => {
           this.#hud.showEvent(event);
         },
@@ -199,6 +206,7 @@ export class GameApp {
     this.#settings = settings;
     saveLocalSettings(settings);
     this.#hud.setStatsVisible(settings.showStats);
+    this.#player.changeSettings(settings);
     this.#game?.setMaxPixelRatio(this.#pixelRatio());
     this.#game?.setCostume(settings.costume);
     if (this.#game) {
@@ -267,6 +275,7 @@ export class GameApp {
       nativeShapes: String(native.shapes),
       meshes: String(report.meshes),
       costume: this.#settings.costume,
+      audible: String(this.#player.isAudible),
       report: JSON.stringify(report),
     });
   }

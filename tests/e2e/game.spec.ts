@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import {
   expectCoasting,
   expectSceneVisible,
@@ -6,6 +6,7 @@ import {
   openGame,
   pauseGame,
   uiOf,
+  test,
 } from './helpers';
 
 test('renders the test block and settles the rider', async ({ page, baseURL }) => {

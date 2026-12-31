@@ -167,7 +167,7 @@ describe('RiderSimulation crashes', () => {
     const rider = createRider([FLOOR, wallAt(2)]);
     run(rider, 3, GO);
     expect(rider.mode).toBe('riding');
-    expect(events).toEqual([]);
+    expect(events).toMatchObject([{ type: 'bumped', into: 'wall' }]);
   });
 
   it('does not crash when landing from a high drop', () => {
@@ -217,6 +217,51 @@ describe('RiderSimulation crashes', () => {
     const ids = events.map(({ id }) => id);
     expect(ids.length).toBeGreaterThan(3);
     expect(ids).toEqual(ids.map((_, index) => index + 1));
+  });
+});
+
+describe('RiderSimulation bumps', () => {
+  const crate: BodyDescriptor = {
+    shape: { kind: 'box', size: { x: 0.8, y: 0.8, z: 0.8 } },
+    mass: 4,
+    position: { x: 0, y: 0.4, z: 12 },
+  };
+
+  it('reports riding into a loose object, harder at higher speed', () => {
+    const hit = (z: number): number => {
+      events = [];
+      const world = harness.replaceWorld();
+      const rider = createRider([FLOOR, { ...crate, position: { ...crate.position, z } }]);
+      runUntil(rider, () => events.some(({ type }) => type === 'bumped'), GO);
+      expect(rider.mode).toBe('riding');
+      world.dispose();
+      const [first] = events.filter((event) => event.type === 'bumped');
+      expect(first?.into).toBe('prop');
+      return first?.impulse ?? 0;
+    };
+    expect(hit(12)).toBeGreaterThan(hit(1.5));
+  });
+
+  it('reports a slow wall hit as a bump and a fast one only as a crash', () => {
+    const rider = createRider([FLOOR, wallAt(2)]);
+    runUntil(rider, () => events.length > 0, GO);
+    expect(events).toMatchObject([{ type: 'bumped', into: 'wall' }]);
+
+    events = [];
+    harness.replaceWorld();
+    const fast = createRider([FLOOR, wallAt(25)]);
+    runUntil(fast, () => fast.mode === 'riding' && events.length > 1, GO);
+    expect(typesOf(events)).toEqual(['crashed', 'recovered']);
+  });
+
+  it('does not report ground, ramps or landings as bumps', () => {
+    const rider = createRider(
+      createStaticObjects().map(({ body }) => body),
+      SPAWN,
+    );
+    runUntil(rider, () => footOf(rider).z > 5, GO);
+    expect(typesOf(events)).toContain('landed');
+    expect(typesOf(events)).not.toContain('bumped');
   });
 });
 

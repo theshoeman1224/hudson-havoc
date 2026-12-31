@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { expectCoasting, numberFrom, openGame, pauseGame, uiOf } from './helpers';
+import { expect, type Page } from '@playwright/test';
+import { expectCoasting, numberFrom, openGame, pauseGame, uiOf, test } from './helpers';
 
 interface Finger {
   readonly id: number;

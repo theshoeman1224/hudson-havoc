@@ -90,7 +90,7 @@ docs/
 .github/workflows/
 ```
 
-As of M2, `src/` contains `app` (session state), `core`, `config`, `input`, `scooter`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (composition and loop), `platform` and `ui`.
+As of M3, `src/` contains `app` (session state), `audio`, `core`, `config`, `input`, `scooter`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (composition and loop), `platform` and `ui`.
 
 No folders should be created solely to match the layout before they have a purpose. Prefer straightforward modules over premature framework abstractions.
 
@@ -201,6 +201,7 @@ Decided in M1: [rider controller, crash detection and chase camera](docs/decisio
 
 Decided in M2: [touch controls, pausing, saved settings and graphics recovery](docs/decisions/0004-mobile-controls-and-lifecycle.md).
 
-Decided in M3: [shared character, costume shells and computed animation](docs/decisions/0005-character-and-costumes.md).
+Decided in M3: [shared character, costume shells and computed animation](docs/decisions/0005-character-and-costumes.md) and
+[synthesized sound driven by game events](docs/decisions/0006-sound.md).
 
 Compressed asset formats, PWA caching, asset budgets and minimum device support remain engineering decisions to be confirmed during implementation. Record significant choices as short ADRs in docs/decisions/. See GAME_DESIGN.md and ROADMAP.md.

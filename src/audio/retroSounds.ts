@@ -1,0 +1,234 @@
+import type { Surface } from '../world/testBlock';
+
+export type SoundName = 'jump' | 'landing' | 'crash' | 'bump' | 'squish' | 'recovery';
+
+/** Loudness per sound, balanced by measurement so that none of them sticks out. */
+const LEVELS: Readonly<Record<SoundName | 'motor' | 'rolling', number>> = {
+  jump: 1.08,
+  landing: 1.07,
+  crash: 0.76,
+  bump: 1.52,
+  squish: 1.62,
+  recovery: 1.47,
+  motor: 0.49,
+  rolling: 0.49,
+};
+
+/** Exponential ramps cannot reach zero. */
+const SILENCE = 1e-4;
+const ATTACK_SECONDS = 0.004;
+const NOISE_SECONDS = 2;
+
+function createLowpass(output: AudioNode, frequency: number): BiquadFilterNode {
+  const filter = output.context.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = frequency;
+  filter.connect(output);
+  return filter;
+}
+
+function createGain(output: AudioNode, value: number): GainNode {
+  const gain = output.context.createGain();
+  gain.gain.value = value;
+  gain.connect(output);
+  return gain;
+}
+
+/** A gain that jumps to `peak` and then fades out. */
+function createEnvelope(output: AudioNode, at: number, peak: number, seconds: number): GainNode {
+  const envelope = createGain(output, 0);
+  envelope.gain.setValueAtTime(SILENCE, at);
+  envelope.gain.exponentialRampToValueAtTime(peak, at + ATTACK_SECONDS);
+  envelope.gain.exponentialRampToValueAtTime(SILENCE, at + seconds);
+  return envelope;
+}
+
+interface Beep {
+  readonly from: number;
+  readonly to?: number;
+  readonly seconds: number;
+  readonly peak: number;
+  readonly lowpass?: number;
+}
+
+/** A square wave that glides between two frequencies. */
+function beep(output: AudioNode, at: number, options: Beep): void {
+  const { from, to = from, seconds, peak, lowpass = 5000 } = options;
+  const oscillator = output.context.createOscillator();
+  oscillator.type = 'square';
+  oscillator.frequency.setValueAtTime(from, at);
+  oscillator.frequency.exponentialRampToValueAtTime(to, at + seconds);
+  oscillator.connect(createEnvelope(createLowpass(output, lowpass), at, peak, seconds));
+  oscillator.start(at);
+  oscillator.stop(at + seconds + 0.05);
+}
+
+function melody(
+  output: AudioNode,
+  at: number,
+  notes: readonly number[],
+  spacing: number,
+  peak: number,
+): void {
+  notes.forEach((from, index) => {
+    beep(output, at + index * spacing, { from, seconds: spacing * 1.15, peak });
+  });
+}
+
+const noiseBuffers = new WeakMap<BaseAudioContext, Map<number, AudioBuffer>>();
+
+/** Repeatable noise. Holding each value for several samples makes it coarse, like old consoles. */
+function noiseBuffer(context: BaseAudioContext, hold: number): AudioBuffer {
+  let buffers = noiseBuffers.get(context);
+  if (!buffers) {
+    buffers = new Map();
+    noiseBuffers.set(context, buffers);
+  }
+  let buffer = buffers.get(hold);
+  if (!buffer) {
+    buffer = context.createBuffer(1, context.sampleRate * NOISE_SECONDS, context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    let seed = 12345;
+    let value = 0;
+    for (let i = 0; i < samples.length; i += 1) {
+      if (i % hold === 0) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        value = seed / 0x40000000 - 1;
+      }
+      samples[i] = value;
+    }
+    buffers.set(hold, buffer);
+  }
+  return buffer;
+}
+
+function createNoise(output: AudioNode, hold: number): AudioBufferSourceNode {
+  const source = output.context.createBufferSource();
+  source.buffer = noiseBuffer(output.context, hold);
+  source.loop = true;
+  source.connect(output);
+  return source;
+}
+
+interface Burst {
+  readonly from: number;
+  readonly to?: number;
+  readonly seconds: number;
+  readonly peak: number;
+  readonly hold: number;
+}
+
+/** Noise through a closing filter. */
+function burst(output: AudioNode, at: number, options: Burst): void {
+  const { from, to = from, seconds, peak, hold } = options;
+  const filter = createLowpass(createEnvelope(output, at, peak, seconds), from);
+  filter.frequency.setValueAtTime(from, at);
+  filter.frequency.exponentialRampToValueAtTime(to, at + seconds);
+  const source = createNoise(filter, hold);
+  source.start(at, (at * 0.37) % 1);
+  source.stop(at + seconds + 0.05);
+}
+
+const RECIPES: Readonly<Record<SoundName, (output: AudioNode, at: number) => void>> = {
+  jump: (output, at) => {
+    beep(output, at, { from: 190, to: 880, seconds: 0.24, peak: 0.3, lowpass: 6000 });
+  },
+  landing: (output, at) => {
+    beep(output, at, { from: 220, to: 55, seconds: 0.13, peak: 0.36, lowpass: 3000 });
+    burst(output, at, { from: 5000, seconds: 0.09, peak: 0.4, hold: 10 });
+  },
+  crash: (output, at) => {
+    burst(output, at, { from: 7000, to: 500, seconds: 0.85, peak: 0.65, hold: 14 });
+    melody(output, at, [440, 370, 311, 262, 220, 185, 156, 131], 0.085, 0.24);
+  },
+  bump: (output, at) => {
+    melody(output, at, [330, 220], 0.05, 0.32);
+  },
+  squish: (output, at) => {
+    melody(output, at, [494, 587, 494, 587, 494], 0.045, 0.22);
+  },
+  recovery: (output, at) => {
+    melody(output, at, [262, 330, 392, 523, 659, 784], 0.07, 0.26);
+  },
+};
+
+/** Schedules one sound effect. Its nodes free themselves when it ends. */
+export function playRetroSound(
+  output: AudioNode,
+  name: SoundName,
+  at: number,
+  strength: number,
+): void {
+  RECIPES[name](createGain(output, LEVELS[name] * strength), at);
+}
+
+const MOTOR_NOTES = 14;
+const MOTOR_LOWEST_HZ = 65.4;
+const MOTOR_NOTES_PER_OCTAVE = 8;
+/** How far past the midpoint between two notes the speed must go, so that they do not flutter. */
+const MOTOR_NOTE_MARGIN = 0.15;
+const STANDSTILL = 0.01;
+
+/** The sounds that last as long as the ride: a stepped motor tone and rolling noise. */
+export class RetroRideLoop {
+  readonly #context: BaseAudioContext;
+  readonly #motorGain: GainNode;
+  readonly #rollingGain: GainNode;
+  readonly #rollingFilter: BiquadFilterNode;
+  readonly #oscillators: readonly [root: OscillatorNode, fifth: OscillatorNode];
+  readonly #noise: AudioBufferSourceNode;
+  #note = -1;
+
+  constructor(output: AudioNode) {
+    const { context } = output;
+    this.#context = context;
+    const motorOutput = createLowpass(createGain(output, LEVELS.motor), 2600);
+    this.#motorGain = createGain(motorOutput, 0);
+    const root = context.createOscillator();
+    const fifth = context.createOscillator();
+    root.type = 'square';
+    fifth.type = 'square';
+    root.connect(this.#motorGain);
+    fifth.connect(createGain(this.#motorGain, 0.5));
+    this.#oscillators = [root, fifth];
+
+    this.#rollingGain = createGain(createGain(output, LEVELS.rolling), 0);
+    this.#rollingFilter = context.createBiquadFilter();
+    this.#rollingFilter.type = 'bandpass';
+    this.#rollingFilter.frequency.value = 500;
+    this.#rollingFilter.Q.value = 0.6;
+    this.#rollingFilter.connect(this.#rollingGain);
+    this.#noise = createNoise(this.#rollingFilter, 24);
+    for (const source of [...this.#oscillators, this.#noise]) {
+      source.start();
+    }
+  }
+
+  /** `motor` and `rolling` go from 0 (silent) to 1 (top speed). */
+  update(motor: number, rolling: number, surface: Surface): void {
+    const now = this.#context.currentTime;
+    if (Math.abs(motor * MOTOR_NOTES - this.#note) > 0.5 + MOTOR_NOTE_MARGIN || this.#note < 0) {
+      this.#note = Math.round(motor * MOTOR_NOTES);
+      const frequency = MOTOR_LOWEST_HZ * 2 ** (this.#note / MOTOR_NOTES_PER_OCTAVE);
+      this.#oscillators[0].frequency.setValueAtTime(frequency, now);
+      this.#oscillators[1].frequency.setValueAtTime(frequency * 1.5, now);
+    }
+    this.#motorGain.gain.setTargetAtTime(motor < STANDSTILL ? 0 : 0.1 + 0.04 * motor, now, 0.03);
+    // Grass swallows the bright part of the noise.
+    const brightness = surface === 'grass' ? 0.4 : 1;
+    this.#rollingFilter.frequency.setTargetAtTime((500 + 1100 * rolling) * brightness, now, 0.08);
+    this.#rollingGain.gain.setTargetAtTime(0.2 * rolling, now, 0.04);
+  }
+
+  /** Fades out quickly and releases every node. */
+  dispose(): void {
+    const now = this.#context.currentTime;
+    for (const { gain } of [this.#motorGain, this.#rollingGain]) {
+      gain.cancelScheduledValues(now);
+      gain.setTargetAtTime(0, now, 0.03);
+    }
+    for (const source of [...this.#oscillators, this.#noise]) {
+      source.stop(now + 0.3);
+    }
+  }
+}

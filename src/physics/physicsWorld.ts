@@ -28,6 +28,20 @@ export interface BodyDescriptor {
    * bounces, so the controller alone decides how it moves.
    */
   readonly character?: boolean;
+  /**
+   * Called during `step` for every touching body that pushes back, so also for resting on the
+   * ground. Must not create or dispose bodies. `hit` is only valid during the call.
+   */
+  readonly onHit?: (hit: Readonly<BodyHit>) => void;
+}
+
+export interface BodyHit {
+  /** Whether the other body is static. */
+  isStatic: boolean;
+  /** In N·s. */
+  impulse: number;
+  /** Steepness of the touching surface: 1 for floors and ceilings, 0 for walls. */
+  flatness: number;
 }
 
 export interface PhysicsBodyHandle {

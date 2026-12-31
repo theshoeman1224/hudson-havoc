@@ -13,6 +13,7 @@ export interface WorldObject {
 
 /** Fictional M1 riding area, in meters. The ground surface is at y = 0. */
 export const BLOCK_SIZE = 120;
+const LAWN_TOLERANCE = 0.15;
 export const SPAWN: RidePose = { foot: { x: 0, y: 0, z: -45 }, heading: 0 };
 
 const GRASS: Rgb = [0.45, 0.68, 0.38];
@@ -121,6 +122,16 @@ export const ROADS: readonly Decal[] = [
   { x: 0, z: 0, width: 8, length: BLOCK_SIZE - 2, color: ROAD },
   { x: 0, z: 48, width: BLOCK_SIZE - 2, length: 8, color: ROAD },
 ];
+
+export type Surface = 'road' | 'grass';
+
+/** What the wheels roll on. Ramps, the hill and anything else above the lawn count as road. */
+export function surfaceAt({ x, y, z }: Readonly<Vec3>): Surface {
+  const isPaved = ROADS.some(
+    (road) => Math.abs(x - road.x) <= road.width / 2 && Math.abs(z - road.z) <= road.length / 2,
+  );
+  return isPaved || y > LAWN_TOLERANCE ? 'road' : 'grass';
+}
 
 const COLUMNS = 6;
 const SPACING = 1.5;

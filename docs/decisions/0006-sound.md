@@ -1,0 +1,41 @@
+# 0006: Sound
+
+Status: accepted for M3 | 2026-12-31
+
+## Decision
+
+- **Retro arcade style.** The user chose it on a listening page that compared realistic, cartoon and retro sounds.
+- **All sounds are synthesized in the browser** with Web Audio (`src/audio/retroSounds.ts`): square waves and coarse noise.
+  There are no audio files, licenses, downloads or audio libraries.
+- **Rules are separate from playback.** `RideSounds` turns game events and rider state into sounds and knows nothing about
+  browsers. `SoundPlayer` owns the browser's audio.
+- **Bumps are game events.** Physics reports contacts, and the rider simulation turns them into one `bumped` event per
+  touch, with the target (loose object or wall) and the force. Scoring can use it later.
+- **Sounds that cannot be heard are dropped, never queued**: before the first input, while muted, and in the background.
+  Audio is suspended in those states to save power.
+- **Volume and mute** are in the pause menu and remembered with the other settings. Changing them plays a sample.
+
+## What plays when
+
+| Sound | Trigger |
+|---|---|
+| Motor | Riding; pitch steps up with speed, and a little higher in the air |
+| Rolling | Wheels on the ground; duller on grass than on roads and ramps |
+| Jump, landing, crash | The matching game event; landings are louder after longer flights |
+| Bump | Riding into a loose object; louder for harder hits |
+| Foam squish | Bumping a wall without crashing, and landing after 1.15 s or more in the air |
+| Recovery tune | The rider gets back up |
+
+## Consequences
+
+- Browsers allow sound only after an input, and a touch counts when the finger lifts. On a phone, the first ride is
+  silent until a thumb lifts for the first time. A "tap to start" screen would avoid that, but delays every start.
+- There is no background ambience such as birds or traffic. It was not part of the styles the user compared.
+
+## Alternatives
+
+| Alternative | Why not |
+|---|---|
+| Recorded samples | Need sourcing, license records and downloads |
+| Babylon's audio engine | Adds code for spatial sound and streaming, which the game does not use |
+| A sound library such as Howler or Tone.js | An extra dependency for about 300 lines of code |

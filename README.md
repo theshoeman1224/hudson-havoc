@@ -3,7 +3,7 @@
 An original, browser-first 3D scooter arcade sandbox set in a stylized Hudson, New Hampshire. Working title.
 
 **Status: M3 in progress.** Ride a scooter in a hot dog or pickle costume around a small fictional test block with ramps, a
-hill, obstacles and loose props, by keyboard or touch. Sound, scoring and the Hudson map come later. See [ROADMAP.md](ROADMAP.md).
+hill, obstacles and loose props, by keyboard or touch, with retro arcade sounds. Scoring and the Hudson map come later. See [ROADMAP.md](ROADMAP.md).
 
 ## Controls
 
@@ -16,7 +16,7 @@ hill, obstacles and loose props, by keyboard or touch. Sound, scoring and the Hu
 | Look around | Drag the view | Drag the upper part of the view |
 | Pause | Escape or the pause button | Pause button |
 
-The game also pauses itself when you switch apps or tabs. The pause menu has the costumes, graphics quality, live
+The game also pauses itself when you switch apps or tabs. The pause menu has the costumes, volume and mute, graphics quality, live
 performance numbers and a 30-second performance test. These choices are remembered in the browser; scores never are.
 
 ## Setup
@@ -77,6 +77,7 @@ E2E_WEBKIT=1 npm run test:e2e
 | `src/app/` | Session state: loading, playing, paused, testing, lost graphics, errors |
 | `src/input/` | Device-independent input snapshot; keyboard, touch, scripted and camera-drag adapters |
 | `src/scooter/` | Handling model: pure functions from input to velocity |
+| `src/audio/` | Synthesized sounds, the rules for when they play, and the browser's audio |
 | `src/player/` | Rider state machine, crash detection and recovery |
 | `src/physics/` | `physicsWorld.ts` is the interface; the Havok adapter and loader sit behind it |
 | `src/camera/` | Chase camera math |
@@ -92,6 +93,7 @@ To tune the ride, edit `HANDLING`, `RIDER` and `CHASE_CAMERA` in `src/config/gam
 
 - Checked on one physical phone, a Samsung S24 Ultra in Firefox (66 FPS). Long sessions and iPhones are untested. See [the mobile checklist](docs/testing/mobile-verification.md).
 - Handling values are proposals. The user found scooter movement smooth on desktop; jumps, crashes and camera have had no specific feedback.
+- Browsers allow sound only after an input, and a touch counts when the finger lifts. On a phone the first ride is silent until then.
 - WebGL 2 is required. Unsupported browsers get an explanatory message.
 
 ## Documentation
@@ -100,6 +102,6 @@ To tune the ride, edit `HANDLING`, `RIDER` and `CHASE_CAMERA` in `src/config/gam
 - Decisions: [toolchain](docs/decisions/0001-toolchain.md), [physics stepping](docs/decisions/0002-physics-boundary-and-stepping.md),
   [rider controller](docs/decisions/0003-rider-controller.md),
   [mobile controls and lifecycle](docs/decisions/0004-mobile-controls-and-lifecycle.md),
-  [character and costumes](docs/decisions/0005-character-and-costumes.md)
+  [character and costumes](docs/decisions/0005-character-and-costumes.md), [sound](docs/decisions/0006-sound.md)
 - Testing: [M3 baseline](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md)
 - [Third-party notices](assets/licenses/README.md)

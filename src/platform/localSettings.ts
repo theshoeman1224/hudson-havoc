@@ -8,12 +8,17 @@ export interface LocalSettings {
   readonly quality: Quality;
   readonly showStats: boolean;
   readonly costume: CostumeId;
+  /** From 0 to 100. */
+  readonly volume: number;
+  readonly muted: boolean;
 }
 
 export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
   quality: 'medium',
   showStats: false,
   costume: DEFAULT_COSTUME,
+  volume: 70,
+  muted: false,
 };
 
 const STORAGE_KEY = 'hudson-havoc.settings';
@@ -21,6 +26,10 @@ const VERSION = 1;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+function isVolume(value: unknown): value is number {
+  return typeof value === 'number' && value >= 0 && value <= 100;
 }
 
 /** Reads stored text, falling back to defaults for anything missing, foreign or outdated. */
@@ -40,6 +49,8 @@ export function parseLocalSettings(raw: string | null): LocalSettings {
     showStats:
       typeof data.showStats === 'boolean' ? data.showStats : DEFAULT_LOCAL_SETTINGS.showStats,
     costume: COSTUME_IDS.find((id) => id === data.costume) ?? DEFAULT_LOCAL_SETTINGS.costume,
+    volume: isVolume(data.volume) ? data.volume : DEFAULT_LOCAL_SETTINGS.volume,
+    muted: typeof data.muted === 'boolean' ? data.muted : DEFAULT_LOCAL_SETTINGS.muted,
   };
 }
 

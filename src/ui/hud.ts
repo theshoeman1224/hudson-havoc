@@ -4,12 +4,15 @@ import { renderRows, statRows } from './statsList';
 
 const KMH_PER_MPS = 3.6;
 
-function describe(event: GameEvent): string {
+/** Bumps are heard, not announced; there can be many at once. */
+function describe(event: GameEvent): string | undefined {
   switch (event.type) {
     case 'jumped':
       return 'Boing!';
     case 'landed':
       return `Landed: ${event.airSeconds.toFixed(1)} s of air`;
+    case 'bumped':
+      return undefined;
     case 'crashed':
       return event.cause === 'impact' ? 'Wipeout!' : 'Oops!';
     case 'recovered':
@@ -57,7 +60,10 @@ export class Hud {
   }
 
   showEvent(event: GameEvent): void {
-    this.showMessage(describe(event));
+    const message = describe(event);
+    if (message !== undefined) {
+      this.showMessage(message);
+    }
   }
 
   showReport(report: GameReport): void {

@@ -1,4 +1,5 @@
 /** Proposed tuning values for the M1 test block. They are playtest inputs, not requirements. */
+import type { RideSoundConfig } from '../audio/rideSounds';
 import type { HandlingConfig } from '../scooter/handling';
 import type { ChaseCameraConfig } from '../camera/chaseCamera';
 import type { StickConfig } from '../input/thumbStick';
@@ -39,6 +40,9 @@ export const RIDER: RiderConfig = {
   jumpLockoutSeconds: 0.15,
   minLandingAirSeconds: 0.2,
   crashImpactSpeed: 5,
+  minPropImpulse: 3,
+  minWallImpulse: 120,
+  bumpGapSeconds: 0.1,
   crashSeconds: 1.6,
   recoverSeconds: 0.5,
   stuckSeconds: 1,
@@ -47,6 +51,15 @@ export const RIDER: RiderConfig = {
   // Sized for the foam suit; the same for every costume.
   riderWreck: { size: { x: 0.7, y: 1.7, z: 0.45 }, centerY: 1.35 },
   scooterWreck: { size: { x: 0.25, y: 0.2, z: 1.2 }, centerY: 0.2 },
+};
+
+/** Proposed values. A plain jump lasts about one second. */
+export const RIDE_SOUNDS: RideSoundConfig = {
+  maxSpeed: HANDLING.maxSpeed,
+  airRev: 0.12,
+  loudLandingSeconds: 1.3,
+  squishLandingSeconds: 1.15,
+  loudBumpImpulse: 40,
 };
 
 export const CHASE_CAMERA: ChaseCameraConfig = {

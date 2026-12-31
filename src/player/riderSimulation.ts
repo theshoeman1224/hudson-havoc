@@ -1,8 +1,9 @@
 import { createPose, yawPitchRotation, type Pose, type Vec3 } from '../core/pose';
-import { GameEventLog, type CrashCause, type GameEvent } from '../core/gameEvent';
+import { GameEventLog, type BumpTarget, type CrashCause, type GameEvent } from '../core/gameEvent';
 import type { InputSnapshot } from '../input/inputSnapshot';
 import {
   createRayHit,
+  type BodyHit,
   type CapsuleShape,
   type PhysicsBodyHandle,
   type PhysicsWorld,
@@ -34,6 +35,12 @@ export interface RiderConfig {
   readonly minLandingAirSeconds: number;
   /** Horizontal speed lost in one step that causes a crash, in m/s. */
   readonly crashImpactSpeed: number;
+  /** Weakest hit on a loose object that reports a bump, in N·s. */
+  readonly minPropImpulse: number;
+  /** Weakest hit on a wall that reports a bump, in N·s. */
+  readonly minWallImpulse: number;
+  /** Hits closer together than this are one bump; a single touch can push for several steps. */
+  readonly bumpGapSeconds: number;
   readonly crashSeconds: number;
   readonly recoverSeconds: number;
   /** Motionless without ground contact for this long counts as wedged. */
@@ -64,6 +71,8 @@ const SAFE_POSE_INTERVAL_STEPS = 12;
 const SAFE_POSE_CAPACITY = 24;
 const SAFE_GROUND_NORMAL_Y = 0.96;
 const STUCK_SPEED = 0.3;
+/** Surfaces flatter than this are ground, not walls. */
+const MAX_WALL_FLATNESS = 0.5;
 const RECOVERY_LIFT = 0.1;
 const SPAWN_RING_RADIUS = 2.5;
 const SPAWN_RING_POINTS = 8;
@@ -98,6 +107,10 @@ export class RiderSimulation {
   #canCoyoteJump = false;
   #grounded = false;
   #speed = 0;
+  /** Strongest hit of the latest physics step. */
+  #bump: { readonly into: BumpTarget; readonly impulse: number } | undefined;
+  /** Time since the last reported bump. */
+  #bumpSeconds = Infinity;
 
   constructor(options: {
     physics: PhysicsWorld;
@@ -206,6 +219,15 @@ export class RiderSimulation {
       return;
     }
 
+    this.#bumpSeconds += dt;
+    if (this.#bump) {
+      if (this.#bumpSeconds >= this.#config.bumpGapSeconds) {
+        this.#events.add(this.#step, { type: 'bumped', ...this.#bump });
+        this.#bumpSeconds = 0;
+      }
+      this.#bump = undefined;
+    }
+
     this.#updateGround(input);
     if (this.#stuckSeconds >= this.#config.stuckSeconds) {
       this.#crash('stuck', 0);
@@ -229,6 +251,16 @@ export class RiderSimulation {
       velocity.x * Math.sin(this.#motion.heading) + velocity.z * Math.cos(this.#motion.heading);
     this.#speed = Math.hypot(velocity.x, velocity.z) * (forward < 0 ? -1 : 1);
   }
+
+  readonly #feelHit = ({ isStatic, impulse, flatness }: Readonly<BodyHit>): void => {
+    const { minPropImpulse, minWallImpulse } = this.#config;
+    const counts = isStatic
+      ? flatness <= MAX_WALL_FLATNESS && impulse >= minWallImpulse
+      : impulse >= minPropImpulse;
+    if (counts && impulse > (this.#bump?.impulse ?? 0)) {
+      this.#bump = { into: isStatic ? 'wall' : 'prop', impulse };
+    }
+  };
 
   #updateGround(input: InputSnapshot): void {
     const dt = this.#stepSeconds;
@@ -379,6 +411,7 @@ export class RiderSimulation {
       mass: this.#config.mass,
       position: { x: foot.x, y: foot.y + this.#halfHeight + RECOVERY_LIFT, z: foot.z },
       character: true,
+      onHit: this.#feelHit,
     });
     this.#motion.heading = heading;
     Object.assign(this.#motion.velocity, { x: 0, y: 0, z: 0 });
@@ -390,6 +423,7 @@ export class RiderSimulation {
     this.#jumpLockout = 0;
     this.#canCoyoteJump = false;
     this.#speed = 0;
+    this.#bump = undefined;
   }
 
   /** Lets the rider settle under gravity but not drift while control is locked. */

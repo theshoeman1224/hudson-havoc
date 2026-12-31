@@ -1,8 +1,12 @@
 export type CrashCause = 'impact' | 'fell' | 'stuck';
+/** A loose object, or something that does not move. */
+export type BumpTarget = 'prop' | 'wall';
 
 type GameEventData =
   | { readonly type: 'jumped' }
   | { readonly type: 'landed'; readonly airSeconds: number }
+  /** Hit something without crashing. `impulse` is the force of the hit, in N·s. */
+  | { readonly type: 'bumped'; readonly into: BumpTarget; readonly impulse: number }
   | { readonly type: 'crashed'; readonly cause: CrashCause; readonly impactSpeed: number }
   | { readonly type: 'recovered' };
 

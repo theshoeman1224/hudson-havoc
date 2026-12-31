@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import {
   chooseCostume,
   expectSceneVisible,
@@ -6,6 +6,7 @@ import {
   openGame,
   pauseGame,
   uiOf,
+  test,
 } from './helpers';
 
 test('offers every costume from the start and remembers the choice', async ({ page }) => {

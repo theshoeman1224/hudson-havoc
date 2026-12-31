@@ -1,4 +1,66 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
+
+interface SoundProbe {
+  readonly meters: AnalyserNode[];
+  readonly sources: Set<AudioScheduledSourceNode>;
+}
+type ProbedWindow = Window & { soundProbe?: SoundProbe };
+
+/** Runs in the page: measures all sound on its way out and keeps it off the speakers. */
+function probeSound(): void {
+  const probe: SoundProbe = { meters: [], sources: new Set() };
+  (window as ProbedWindow).soundProbe = probe;
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- called with the right `this` below
+  const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode) => AudioNode;
+  AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) {
+    if (!(to instanceof AudioDestinationNode)) {
+      return connect.call(this, to);
+    }
+    const meter = to.context.createAnalyser();
+    const silence = to.context.createGain();
+    meter.fftSize = 8192;
+    silence.gain.value = 0;
+    probe.meters.push(meter);
+    connect.call(this, meter);
+    connect.call(meter, silence);
+    return connect.call(silence, to);
+  } as typeof AudioNode.prototype.connect;
+  for (const { prototype } of [OscillatorNode, AudioBufferSourceNode]) {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with the right `this` below
+    const start = prototype.start as (this: AudioScheduledSourceNode, ...times: number[]) => void;
+    prototype.start = function (this: AudioScheduledSourceNode, ...times: number[]) {
+      probe.sources.add(this);
+      this.addEventListener('ended', () => probe.sources.delete(this));
+      start.apply(this, times);
+    };
+  }
+}
+
+/** Every test page has the sound probe. */
+export const test = base.extend({
+  page: async ({ page }, use) => {
+    await page.addInitScript(probeSound);
+    await use(page);
+  },
+});
+
+/** Loudness of the last 0.2 s, or 0 while audio is stopped. */
+export function soundLevel(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const levels = ((window as ProbedWindow).soundProbe?.meters ?? []).map((meter) => {
+      const samples = new Float32Array(meter.fftSize);
+      meter.getFloatTimeDomainData(samples);
+      const power = samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length;
+      return meter.context.state === 'running' ? Math.sqrt(power) : 0;
+    });
+    return Math.max(0, ...levels);
+  });
+}
+
+/** Tones and noises that have started and not ended yet. */
+export function activeSounds(page: Page): Promise<number> {
+  return page.evaluate(() => (window as ProbedWindow).soundProbe?.sources.size ?? 0);
+}
 
 export function uiOf(page: Page): Locator {
   return page.locator('#ui-root');
