@@ -58,6 +58,8 @@ npx wrangler login
 npx wrangler pages project create hudson-havoc --production-branch main --force
 ```
 
+The sound tests never reach the speakers, but in Firefox they need a sound device to exist. CI uses a virtual one.
+
 ### WebKit tests
 
 WebKit is the closest Linux stand-in for iOS Safari. It needs system libraries, so it is off by default

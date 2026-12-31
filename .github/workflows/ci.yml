@@ -38,6 +38,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
+      # The runner has no sound device, and without one Firefox never starts audio.
+      # PulseAudio then provides a silent virtual device by itself.
+      - run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl list short sinks | grep .
       # Without a GPU, Firefox only offers WebGL when a display exists.
       - run: xvfb-run --auto-servernum npm run test:e2e
         env:
