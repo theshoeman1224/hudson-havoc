@@ -1,8 +1,8 @@
 # Mobile verification
 
-**Status: M2 checks pending.** On 2026-12-31 the user reported that the hosted M0 page worked on their physical phone.
-The model, browser and measurements were not recorded. Touch controls have only been tested in emulated phones, which
-say nothing about performance, comfort or iOS quirks.
+**Status: M2 accepted on one Android phone.** The 30-second test and control feel were checked by the user on 2026-12-31.
+**Not done:** the 10-minute run, which the user chose to assume passes, and any test on an iPhone. The individual
+rotation, notch, gesture and app-switching checks below were not reported either.
 
 ## Open the game on a phone
 
@@ -36,3 +36,5 @@ pixel fill rate; little change points to CPU or physics cost.
 | Date | Device / OS / browser | Test | Quality | FPS | Frame p95 | Below 30 FPS | CPU mean / p95 | Notes |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-31 | Not recorded | M0 page | | | | | | User reported that it works |
+| 2026-12-31 | Samsung S24 Ultra / Android / Firefox | 30 s, 100 props, upright | Medium | 66 | 18.0 ms | 0.0% | 2.9 / 4.0 ms | Physics 0.9 / 2.0 ms, 567 x 1012. User: stick and jumps feel good |
+| | Same phone | 10-minute run | | | | | | **Not run**; assumed to pass by the user |

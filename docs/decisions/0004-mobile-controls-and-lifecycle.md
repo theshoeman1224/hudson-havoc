@@ -1,6 +1,6 @@
 # 0004: Mobile controls, pausing and graphics recovery
 
-Status: accepted for M2; one-stick layout still needs a real-phone playtest | 2026-12-31
+Status: accepted; the user confirmed the one-stick feel on a Samsung S24 Ultra | 2026-12-31
 
 ## Decision
 

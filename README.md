@@ -2,7 +2,7 @@
 
 An original, browser-first 3D scooter arcade sandbox set in a stylized Hudson, New Hampshire. Working title.
 
-**Status: M2, mobile controls and performance (phone measurements pending).** Ride a placeholder scooter around a
+**Status: M2 complete, mobile controls and performance.** Ride a placeholder scooter around a
 small fictional test block with ramps, a hill, obstacles and loose props, by keyboard or touch. The Hudson map,
 costumes, scoring and sound come later. See [ROADMAP.md](ROADMAP.md).
 
@@ -91,8 +91,7 @@ To tune the ride, edit `HANDLING`, `RIDER` and `CHASE_CAMERA` in `src/config/gam
 
 ## Known limitations
 
-- The M0 page worked on one physical phone. Touch controls and phone performance have not been checked on a real
-  phone. See [the mobile checklist](docs/testing/mobile-verification.md).
+- Checked on one physical phone, a Samsung S24 Ultra in Firefox (66 FPS). Long sessions and iPhones are untested. See [the mobile checklist](docs/testing/mobile-verification.md).
 - Handling values are proposals. The user found scooter movement smooth on desktop; jumps, crashes and camera have had no specific feedback.
 - WebGL 2 is required. Unsupported browsers get an explanatory message.
 

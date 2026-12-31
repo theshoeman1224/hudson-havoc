@@ -44,16 +44,18 @@ Exit gate: ride, steer, jump, land, collide and automatically recover repeatably
 - [x] Responsive layout; proposed landscape-first gameplay with safe insets and orientation handling.
 - [x] Test simultaneous steer/accelerate/jump, background/resume and graphics/context failure behavior.
 - [x] Add basic graphics settings and a repeatable performance scenario.
-- [ ] Measure on desktop and real phones; adjust quality or physics if necessary. _Desktop measured; phones pending._
+- [x] Measure on desktop and real phones; adjust quality or physics if necessary. _One Android phone measured; no
+  adjustment needed. No iPhone tested._
 
 Exit gate: controls usable and smooth on target devices; benchmark documented. Provisional goals: 30 FPS mobile, 60 FPS desktop and a 10-minute test without crash/runaway memory. If not met, document results and fix or explicitly revise targets with user agreement before expanding.
 
-**Status (2026-12-31): implemented; exit gate open until a real phone is measured.**
+**Status (2026-12-31): complete; the user accepted the exit gate without the 10-minute run.**
+- On the user's Samsung S24 Ultra (Firefox): 66 FPS, no frames below 30 FPS, and the stick and jump "feel good".
 - Verified in browsers: steering, going and jumping together with two fingers using real touch injection in Chromium; pointer
   behavior in Chromium, Firefox and WebKit; layouts from 320 px wide in both orientations; background pause; graphics
   loss with and without restoration.
 - Baseline and the repeatable test: [docs/testing/m2-baseline.md](docs/testing/m2-baseline.md).
-- Still needed on a phone: control feel, the 30-second test and the 10-minute run in
+- Not measured: the 10-minute run (the user chose to assume it passes) and any iPhone. Both stay open checks in
   [docs/testing/mobile-verification.md](docs/testing/mobile-verification.md).
 
 ### M3 — Character, costumes and audiovisual feedback

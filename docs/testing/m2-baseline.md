@@ -1,6 +1,6 @@
 # M2 measured baseline
 
-Measured 2026-12-31. **Desktop only. These numbers do not predict phone performance**; phone results belong in
+Measured 2026-12-31 on desktop. These numbers do not predict phone performance; phone results are in
 [mobile-verification.md](mobile-verification.md).
 
 ## Repeatable scenario
@@ -31,8 +31,8 @@ WebAssembly and GPU memory were not measured.
 
 ## Not verified
 
-- Any physical phone: frame rate, heat, touch feel, iOS behavior.
-- The 10-minute run from the exit gate.
+- Any iPhone, and heat on any phone.
+- The 10-minute run from the exit gate, on desktop or phone. The user accepted M2 without it.
 - One unexplained WebKit browser crash while loading the page, in a heavily parallel test run on Linux. It did not recur
   in 152 further loads of the game. Watch for reloads or crashes on a real iPhone.
 
