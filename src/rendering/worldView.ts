@@ -13,7 +13,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import type { Scene } from '@babylonjs/core/scene';
+import { Scene } from '@babylonjs/core/scene';
 import type { Pose, Vec3 } from '../core/pose';
 import type { ModelPart, Rgb, SolidShape } from '../world/model';
 import type { Decal } from '../world/testBlock';
@@ -105,6 +105,16 @@ export class WorldView {
     const decal = this.addPart('box', { x: width, y: DECAL_THICKNESS, z: length }, color);
     // Stack overlapping decals so that they do not flicker against each other.
     decal.position.set(x, layer * 0.01, z);
+  }
+
+  /** Fades distant things into the sky, and makes thin layers far away more exact. */
+  setHaze({ start, end }: { readonly start: number; readonly end: number }): void {
+    const { r, g, b } = this.#scene.clearColor;
+    this.#scene.fogMode = Scene.FOGMODE_LINEAR;
+    this.#scene.fogColor = new Color3(r, g, b);
+    this.#scene.fogStart = start;
+    this.#scene.fogEnd = end;
+    this.#camera.minZ = 0.3;
   }
 
   /** Keeps the scene from being cropped at the sides when a phone is held upright. */

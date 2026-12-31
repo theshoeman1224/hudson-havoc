@@ -3,6 +3,7 @@ import { SoundPlayer } from '../audio/soundPlayer';
 import {
   CAMERA_RADIANS_PER_PIXEL,
   PERFORMANCE_TEST,
+  PILOT_MAP,
   QUALITY_PIXEL_RATIO,
   RIDE_SOUNDS,
   TOUCH_STICK,
@@ -24,7 +25,6 @@ import { Hud } from '../ui/hud';
 import { Menu, type MenuView } from '../ui/menu';
 import { sessionLine, sessionRows } from '../ui/sessionText';
 import { statRows } from '../ui/statsList';
-import { EASTER_EGGS } from '../world/playground';
 
 type AppState = 'loading' | 'playing' | 'testing' | MenuView['kind'];
 
@@ -50,6 +50,7 @@ export class GameApp {
   readonly #player = new SoundPlayer(this.#settings);
   readonly #sounds = new RideSounds(this.#player, RIDE_SOUNDS);
   #game: RideGame | undefined;
+  #mapId: string | undefined;
   #state: AppState = 'loading';
   #graphicsLost = false;
   #isTest = false;
@@ -60,6 +61,7 @@ export class GameApp {
     this.#canvas = canvas;
     this.#root = root;
     this.#options = options;
+    this.#mapId = options.mapId;
     this.#touchRoot.className = 'touch-controls';
     root.append(this.#touchRoot);
     this.#hud = new Hud(root, () => {
@@ -76,6 +78,10 @@ export class GameApp {
         this.#showSessionMenu();
       },
       runTest: () => void this.start(PERFORMANCE_TEST.seconds),
+      changePlace: () => {
+        this.#mapId = this.#mapId === undefined ? PILOT_MAP : undefined;
+        void this.start();
+      },
       changeSettings: (settings) => {
         this.#changeSettings(settings);
       },
@@ -120,6 +126,7 @@ export class GameApp {
     this.#menu.show({ kind: 'loading' });
     this.#releaseInput();
     this.#hud.reset();
+    this.#menu.setPlace(this.#mapId !== undefined, []);
     this.#game?.dispose();
     this.#game = undefined;
     if (this.#graphicsLost) {
@@ -127,6 +134,7 @@ export class GameApp {
     }
     try {
       this.#game = await startRideGame(this.#canvas, {
+        mapId: this.#mapId,
         props: isTest ? this.#testProps() : this.#options.props,
         maxPixelRatio: this.#pixelRatio(),
         appearance: this.#settings,
@@ -158,6 +166,9 @@ export class GameApp {
         }),
       });
       performance.mark(READY_MARK);
+      const { eggs, credits } = this.#game;
+      this.#hud.setPlace(eggs, credits);
+      this.#menu.setPlace(this.#mapId !== undefined, credits);
       this.#publish(this.#game.report());
       this.#hud.showMessage(
         isTest ? `Performance test: ${testSeconds} s, hands off` : this.#startMessage(),
@@ -191,12 +202,13 @@ export class GameApp {
   /** The pause menu, or the result once the ride has ended. */
   #showSessionMenu(): void {
     const summary = this.#game?.report().session;
+    const eggs = this.#game?.eggs ?? [];
     if (!summary || this.#isTest) {
       this.#showMenu({ kind: 'paused' });
     } else if (this.#hasEnded) {
-      this.#showMenu({ kind: 'ended', rows: sessionRows(summary, EASTER_EGGS) });
+      this.#showMenu({ kind: 'ended', rows: sessionRows(summary, eggs) });
     } else {
-      this.#showMenu({ kind: 'paused', session: sessionLine(summary, EASTER_EGGS) });
+      this.#showMenu({ kind: 'paused', session: sessionLine(summary, eggs) });
     }
   }
 
@@ -302,6 +314,9 @@ export class GameApp {
       nativeShapes: String(native.shapes),
       meshes: String(report.meshes),
       character: this.#settings.character,
+      map: this.#mapId ?? '',
+      chunks: String(report.map?.active ?? 0),
+      failedChunks: String(report.map?.failed ?? 0),
       costume: this.#settings.costume,
       audible: String(this.#player.isAudible),
       report: JSON.stringify(report),

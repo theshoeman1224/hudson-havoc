@@ -4,7 +4,17 @@ import type { Pose, Quat, Vec3 } from '../core/pose';
 export type ColliderShape =
   | { readonly kind: 'box'; readonly size: Readonly<Vec3> }
   | { readonly kind: 'sphere'; readonly radius: number }
-  | CapsuleShape;
+  | CapsuleShape
+  | MeshShape;
+
+/** Triangles for ground and buildings. Only for static bodies; the data is copied. */
+export interface MeshShape {
+  readonly kind: 'mesh';
+  /** x, y and z of each corner. */
+  readonly positions: Float32Array;
+  /** Three corners per triangle, counterclockwise seen from the outside with x east, z north. */
+  readonly indices: Uint32Array;
+}
 
 /** Upright capsule; `height` includes both rounded ends. */
 export interface CapsuleShape {
@@ -95,6 +105,22 @@ function isPositive(value: number): boolean {
   return Number.isFinite(value) && value > 0;
 }
 
+function assertValidMesh({ positions, indices }: MeshShape, mass: number | null): void {
+  if (mass !== null) {
+    throw new RangeError('Mesh colliders must be static');
+  }
+  if (indices.length === 0 || indices.length % 3 !== 0 || positions.length % 3 !== 0) {
+    throw new RangeError('Mesh colliders need complete triangles');
+  }
+  const corners = positions.length / 3;
+  if (!indices.every((index) => index < corners)) {
+    throw new RangeError('Mesh collider index out of range');
+  }
+  if (!positions.every(Number.isFinite)) {
+    throw new RangeError('Mesh collider positions must be finite');
+  }
+}
+
 /** Rejects descriptors that would otherwise fail silently or corrupt native simulation state. */
 export function assertValidBody({ shape, mass, position }: BodyDescriptor): void {
   if (![position.x, position.y, position.z].every(Number.isFinite)) {
@@ -102,6 +128,10 @@ export function assertValidBody({ shape, mass, position }: BodyDescriptor): void
   }
   if (mass !== null && !isPositive(mass)) {
     throw new RangeError('Body mass must be positive, or null for a static body');
+  }
+  if (shape.kind === 'mesh') {
+    assertValidMesh(shape, mass);
+    return;
   }
   const dimensions =
     shape.kind === 'box'

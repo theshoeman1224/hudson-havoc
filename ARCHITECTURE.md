@@ -90,7 +90,7 @@ docs/
 .github/workflows/
 ```
 
-As of M4, `src/` contains `app` (session state), `audio`, `core`, `config`, `input`, `scooter`, `scoring`, `easter-eggs`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (session rules in `Sandbox`, composition and loop), `platform` and `ui`.
+As of M5, `src/` contains `app` (session state), `audio`, `geography` (generated maps), `core`, `config`, `input`, `scooter`, `scoring`, `easter-eggs`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (session rules in `Sandbox`, composition and loop), `platform` and `ui`.
 
 No folders should be created solely to match the layout before they have a purpose. Prefer straightforward modules over premature framework abstractions.
 
@@ -159,6 +159,13 @@ flowchart LR
 - If a chunk fails to load, prevent travel into unloaded geometry or provide safe fallback recovery.
 - Do not use exact private interiors, identifiable real people, or sensitive real sites as targets. World assets are exterior scenery.
 
+Implemented in M5 (details in [decision 0009](docs/decisions/0009-geographic-data-and-streaming.md)):
+
+- `tools/world-generator` (Python, standard library only, except for the rarely used scripts in `survey`) writes a manifest and one JSON file per 128 m chunk. JSON replaces the proposed GLB, because no model loader is needed for plain triangles.
+- `src/geography`: `mapData` checks files on load, `ChunkStreamer` decides what to load, `StreamedGround` owns colliders and barriers, and `chunkMesh` prepares one mesh per chunk. `rendering/mapView` draws them.
+- `PhysicsWorld` accepts static triangle meshes. `Place` (`src/world/place.ts`) holds the hand-placed objects of a session, separate from map data.
+- Not yet: LODs, instanced scenery, and lane paths for traffic.
+
 Reference sources to verify at implementation:
 - https://www.openstreetmap.org/copyright
 - https://apps.nationalmap.gov/downloader/
@@ -211,5 +218,6 @@ Decided in M3: [shared character, costume shells and computed animation](docs/de
 [synthesized sound driven by game events](docs/decisions/0006-sound.md).
 
 Decided in M4: [tricks, event-based scoring and the sandbox](docs/decisions/0007-scoring-and-sandbox.md).
+Decided in M5: [geographic data, the generator and streaming](docs/decisions/0009-geographic-data-and-streaming.md).
 
 Compressed asset formats, PWA caching, asset budgets and minimum device support remain engineering decisions to be confirmed during implementation. Record significant choices as short ADRs in docs/decisions/. See GAME_DESIGN.md and ROADMAP.md.

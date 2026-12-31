@@ -28,7 +28,8 @@ export function awardTitle({ kinds, eggId }: Award, eggs: readonly EasterEgg[]):
 
 /** One line for the pause menu. */
 export function sessionLine({ points, found }: SessionSummary, eggs: readonly EasterEgg[]): string {
-  return `Score ${formatPoints(points)} · ${found.length} of ${eggs.length} discoveries`;
+  const score = `Score ${formatPoints(points)}`;
+  return eggs.length === 0 ? score : `${score} · ${found.length} of ${eggs.length} discoveries`;
 }
 
 /** The result of a ride. Discoveries that were missed show their hint only. */

@@ -25,7 +25,8 @@ Repeat on one Android phone (Chrome) and one iPhone (Safari).
 3. Drag the upper part of the view to look around while riding.
 4. Rotate the phone both ways while riding. Nothing stays stuck, and no control is hidden by the notch.
 5. Switch to another app for 30 seconds and return. The pause menu is open and Resume works.
-6. Pause, then run **Performance test (30 s)** at Medium quality. Record the results.
+6. Pause, then run **Performance test** (30 s) at Medium quality. Record the results.
+   Then pause, press **Hudson**, and run it again on the town map.
 7. Open `/?test=600&props=100` for the 10-minute run. Record the results, heat, and any reload or crash.
 8. Tricks (M4): tap Jump, then tap it again in the air. Repeat with the stick to the side and pulled down. Note whether the
    trick you wanted comes out, whether pulling down costs unwanted speed on landing, and any surprise wipeouts.

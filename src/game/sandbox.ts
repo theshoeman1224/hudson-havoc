@@ -1,5 +1,6 @@
 import { HANDLING, RIDER, SCORE, SIMULATION } from '../config/gameConfig';
 import { GameEventLog, type GameEvent } from '../core/gameEvent';
+import { yawPitchRotation } from '../core/pose';
 import { PoseTrack } from '../core/poseTrack';
 import { isInside } from '../core/region';
 import { assertValidEggs } from '../easter-eggs/easterEgg';
@@ -10,8 +11,8 @@ import { RiderSimulation } from '../player/riderSimulation';
 import type { RidePose } from '../player/safePoseHistory';
 import { SessionScore, type Award } from '../scoring/sessionScore';
 import type { Prop } from '../world/model';
-import { EASTER_EGGS, GADGETS, LANDMARKS, PROPS, type Landmark } from '../world/playground';
-import { createProps, createStaticObjects, SPAWN } from '../world/testBlock';
+import type { Place } from '../world/place';
+import type { Landmark } from '../world/playground';
 import { ToppleWatch } from '../world/toppleWatch';
 
 export interface SandboxProp extends Prop {
@@ -40,18 +41,19 @@ export interface SessionSummary {
   readonly found: readonly string[];
 }
 
-function createLandmarkBody(physics: PhysicsWorld, { at, collider }: Landmark): void {
+function createLandmarkBody(physics: PhysicsWorld, { at, collider, heading = 0 }: Landmark): void {
   if (collider) {
     physics.createBody({
       shape: { kind: 'box', size: collider },
       mass: null,
       position: { x: at.x, y: at.y + collider.y / 2, z: at.z },
+      rotation: yawPitchRotation(heading, 0),
     });
   }
 }
 
 /**
- * One session on the test block: rider, loose objects, gadgets, discoveries and score. It knows
+ * One session in a place: rider, loose objects, gadgets, discoveries and score. It knows
  * nothing about drawing, and creating a new one starts from zero. The physics world owns the
  * bodies and releases them.
  */
@@ -61,22 +63,25 @@ export class Sandbox {
   readonly #props: readonly WatchedProp[];
   readonly #physics: PhysicsWorld;
   readonly #events = new GameEventLog();
-  readonly #hunt = new EggHunt(EASTER_EGGS);
+  readonly #place: Place;
+  readonly #hunt: EggHunt;
   readonly #score = new SessionScore(SCORE);
   readonly #foot = { x: 0, y: 0, z: 0 };
   #step = 0;
 
-  constructor(physics: PhysicsWorld, looseProps: number, spawn: RidePose = SPAWN) {
-    const props = [...createProps(looseProps), ...PROPS];
-    assertValidEggs(EASTER_EGGS, {
+  constructor(physics: PhysicsWorld, place: Place, spawn: RidePose = place.spawn) {
+    const { props, landmarks, gadgets, eggs } = place;
+    assertValidEggs(eggs, {
       objectIds: new Set(props.map(({ id }) => id)),
-      landmarkIds: new Set(LANDMARKS.map(({ id }) => id)),
+      landmarkIds: new Set(landmarks.map(({ id }) => id)),
     });
+    this.#place = place;
+    this.#hunt = new EggHunt(eggs);
     this.#physics = physics;
-    for (const { body } of createStaticObjects()) {
+    for (const { body } of place.statics) {
       physics.createBody(body);
     }
-    for (const landmark of [...LANDMARKS, ...GADGETS]) {
+    for (const landmark of [...landmarks, ...gadgets]) {
       createLandmarkBody(physics, landmark);
     }
     this.#props = props.map((prop) => {
@@ -90,7 +95,7 @@ export class Sandbox {
     this.rider = new RiderSimulation({
       physics,
       handling: HANDLING,
-      config: RIDER,
+      config: { ...RIDER, fallLimitY: place.fallLimitY },
       spawn,
       stepSeconds: SIMULATION.stepSeconds,
       events: this.#events,
@@ -146,7 +151,7 @@ export class Sandbox {
   #useGadgets(): void {
     this.rider.readFoot(this.#foot);
     const speed = Math.abs(this.rider.speed);
-    for (const { id, pad, upSpeed, minSpeed } of GADGETS) {
+    for (const { id, pad, upSpeed, minSpeed } of this.#place.gadgets) {
       if (speed >= minSpeed && isInside(pad, this.#foot) && this.rider.launch(upSpeed)) {
         this.#events.add(this.#step, { type: 'launched', objectId: id });
       }

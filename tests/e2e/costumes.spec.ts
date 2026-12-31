@@ -135,6 +135,16 @@ test('fits the wardrobe and its preview on a phone in either orientation', async
       .getByRole('dialog')
       .evaluate((box) => [box.scrollWidth - box.clientWidth, box.scrollHeight - box.clientHeight]);
     expect(overflow, `wardrobe at ${width} × ${height}`).toEqual([0, 0]);
+    // Both characters side by side below their title, which Safari once put into the first tile.
+    const [title, man, woman] = await Promise.all(
+      [
+        page.getByText('Character', { exact: true }),
+        page.getByRole('radio', { name: 'Man', exact: true }),
+        page.getByRole('radio', { name: 'Woman' }),
+      ].map((part) => part.boundingBox()),
+    );
+    expect(man?.y).toBeCloseTo(woman?.y ?? 0, 0);
+    expect(man?.y).toBeGreaterThanOrEqual((title?.y ?? 0) + (title?.height ?? 0) - 4);
     await expect(page.getByRole('img', { name: 'Woman · Rocker, front' })).toBeInViewport({
       ratio: 0.99,
     });

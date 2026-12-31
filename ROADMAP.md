@@ -114,14 +114,23 @@ See [the wardrobe decision](docs/decisions/0008-wardrobe.md). Physical phone ver
 
 ### M5 — Geographic prototype and streaming
 
-- [ ] Build offline Python GIS/asset generation tool with synthetic test fixtures and documented input metadata/licensing.
-- [ ] Obtain licensed/permitted geographic and elevation inputs, generate metric-coordinate terrain, road and generic building meshes.
-- [ ] Introduce chunk manifest, stable IDs, simplified collisions, async loading/unloading and a failure fallback.
-- [ ] Pilot a small representative town area; verify geographic resemblance without loading excessive assets.
-- [ ] Keep fictional gameplay placements independent of source map data.
-- [ ] Document source attribution, data dates, corrections, generated files and reproducibility.
+- [x] Build offline Python GIS/asset generation tool with synthetic test fixtures and documented input metadata/licensing.
+- [x] Obtain licensed/permitted geographic and elevation inputs, generate metric-coordinate terrain, road and generic building meshes.
+- [x] Introduce chunk manifest, stable IDs, simplified collisions, async loading/unloading and a failure fallback.
+- [x] Pilot a small representative town area; verify geographic resemblance without loading excessive assets.
+- [x] Keep fictional gameplay placements independent of source map data.
+- [x] Document source attribution, data dates, corrections, generated files and reproducibility.
 
 Exit gate: pilot area is navigable without holes, blocking road seams or uncontrolled memory growth; coordinate transforms and chunk rules tested. If pilot performance fails, optimize or simplify before expansion.
+
+**Status (2026-12-31): implemented for the pilot; waiting for the user to ride it, and not yet tried on a phone.**
+- Pilot: 1152 x 1024 m, 72 chunks, streets from OpenStreetMap; hills, roofs, trees and pavement from USGS lidar. Open it with **Hudson** in the pause menu.
+- Exit gate evidence: a test with real physics finds no holes, rides every public road in both directions without a bump,
+  and ends five laps with the same number of objects as one. Coordinates and chunk rules have their own tests.
+- Performance on this desktop is better than on the test block, also with a 6x slowdown.
+- Decision: [docs/decisions/0009-geographic-data-and-streaming.md](docs/decisions/0009-geographic-data-and-streaming.md). Baseline:
+  [docs/testing/m5-baseline.md](docs/testing/m5-baseline.md).
+- Not checked: phones, slow mobile connections, and whether it resembles the place to someone who knows it.
 
 ### M6 — Moving traffic
 
