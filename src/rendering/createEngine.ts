@@ -28,23 +28,43 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
   return engine;
 }
 
-/**
- * Keeps the drawing buffer matched to the canvas while capping device pixel density.
- * Returns a function that stops observing.
- */
-export function fitEngineToCanvas(
-  engine: Engine,
-  canvas: HTMLCanvasElement,
-  maxPixelRatio: number,
-): () => void {
-  const fit = (): void => {
-    engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio, maxPixelRatio));
-    engine.resize();
-  };
-  const observer = new ResizeObserver(fit);
-  observer.observe(canvas);
-  fit();
-  return () => {
-    observer.disconnect();
-  };
+/** Keeps the drawing buffer matched to the canvas while capping device pixel density. */
+export class CanvasFitter {
+  readonly #engine: Engine;
+  readonly #observer: ResizeObserver;
+  readonly #onResized: () => void;
+  #maxPixelRatio: number;
+
+  constructor(
+    engine: Engine,
+    canvas: HTMLCanvasElement,
+    maxPixelRatio: number,
+    onResized: () => void,
+  ) {
+    this.#engine = engine;
+    this.#maxPixelRatio = maxPixelRatio;
+    this.#onResized = onResized;
+    this.#fit();
+    this.#observer = new ResizeObserver(() => {
+      this.#fit();
+      onResized();
+    });
+    this.#observer.observe(canvas);
+  }
+
+  setMaxPixelRatio(maxPixelRatio: number): void {
+    this.#maxPixelRatio = maxPixelRatio;
+    this.#fit();
+    this.#onResized();
+  }
+
+  dispose(): void {
+    this.#observer.disconnect();
+  }
+
+  #fit(): void {
+    const ratio = Math.min(window.devicePixelRatio, this.#maxPixelRatio);
+    this.#engine.setHardwareScalingLevel(1 / ratio);
+    this.#engine.resize();
+  }
 }

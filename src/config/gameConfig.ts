@@ -1,6 +1,8 @@
 /** Proposed tuning values for the M1 test block. They are playtest inputs, not requirements. */
 import type { HandlingConfig } from '../scooter/handling';
 import type { ChaseCameraConfig } from '../camera/chaseCamera';
+import type { StickConfig } from '../input/thumbStick';
+import type { Quality } from '../platform/localSettings';
 import type { RiderConfig } from '../player/riderSimulation';
 
 export const SIMULATION = {
@@ -51,31 +53,57 @@ export const CHASE_CAMERA: ChaseCameraConfig = {
   followRate: 12,
   turnRate: 5,
   minDistance: 1.2,
+  minElevation: 0.05,
+  maxElevation: 1.2,
+  recenterDelay: 0.8,
+  recenterRate: 3,
 };
 
-export interface GameSettings {
-  /** Number of loose physics props; high values are a performance stress test. */
+/** Proposed values, taken from the layout mock-up; tune them with real thumbs. */
+export const TOUCH_STICK: StickConfig = {
+  radius: 56,
+  deadZone: 0.12,
+  curve: 1.4,
+  throttle: { press: 14, release: 6 },
+  brake: { press: 22, release: 12 },
+};
+export const CAMERA_RADIANS_PER_PIXEL = 0.006;
+
+/** Cap on rendered pixels per CSS pixel; high-density phones are fill-rate bound. */
+export const QUALITY_PIXEL_RATIO: Readonly<Record<Quality, number>> = {
+  low: 1,
+  medium: 1.5,
+  high: 2.5,
+};
+
+export const PERFORMANCE_TEST = { seconds: 30, props: 100 } as const;
+
+/** Developer overrides from the page address. */
+export interface UrlOptions {
+  /** Number of loose physics props; high values are a stress test. */
   readonly props: number;
-  /** Cap on rendered pixels per CSS pixel; high-density phones are fill-rate bound. */
-  readonly maxPixelRatio: number;
+  /** Replaces the pixel ratio of the chosen quality level. */
+  readonly pixelRatio: number | undefined;
+  /** Starts a performance test of this many seconds straight away. */
+  readonly testSeconds: number | undefined;
 }
 
-export const DEFAULT_SETTINGS: GameSettings = { props: 24, maxPixelRatio: 1.5 };
+const DEFAULT_PROPS = 24;
 
-function readNumber(raw: string | null, fallback: number, min: number, max: number): number {
+function readNumber(raw: string | null, min: number, max: number): number | undefined {
   if (raw === null || raw.trim() === '') {
-    return fallback;
+    return undefined;
   }
   const value = Number(raw);
-  return Number.isFinite(value) ? Math.min(Math.max(value, min), max) : fallback;
+  return Number.isFinite(value) ? Math.min(Math.max(value, min), max) : undefined;
 }
 
-/** Reads `?props=` and `?dpr=` overrides so one build can run every benchmark scenario. */
-export function parseSettings(search: string): GameSettings {
+/** Reads `?props=`, `?dpr=` and `?test=`. Malformed values are ignored. */
+export function parseUrlOptions(search: string): UrlOptions {
   const params = new URLSearchParams(search);
-  const defaults = DEFAULT_SETTINGS;
   return {
-    props: Math.round(readNumber(params.get('props'), defaults.props, 0, 500)),
-    maxPixelRatio: readNumber(params.get('dpr'), defaults.maxPixelRatio, 0.5, 3),
+    props: Math.round(readNumber(params.get('props'), 0, 500) ?? DEFAULT_PROPS),
+    pixelRatio: readNumber(params.get('dpr'), 0.5, 3),
+    testSeconds: readNumber(params.get('test'), 1, 900),
   };
 }

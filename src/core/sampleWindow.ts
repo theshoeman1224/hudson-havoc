@@ -24,6 +24,16 @@ export class SampleWindow {
     this.#count = Math.min(this.#count + 1, this.#samples.length);
   }
 
+  /** Fraction of samples greater than `limit`, or 0 when empty. */
+  shareAbove(limit: number): number {
+    if (this.#count === 0) {
+      return 0;
+    }
+    return (
+      this.#samples.slice(0, this.#count).filter((value) => value > limit).length / this.#count
+    );
+  }
+
   /** Nearest-rank percentile summary. Returns zeros when nothing has been recorded. */
   summarize(): SampleSummary {
     if (this.#count === 0) {

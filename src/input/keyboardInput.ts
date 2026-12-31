@@ -1,4 +1,5 @@
 import type { InputSnapshot } from './inputSnapshot';
+import type { InputSource } from './inputSource';
 
 type HeldAction = 'left' | 'right' | 'throttle' | 'brake';
 
@@ -19,8 +20,8 @@ function isFormControl(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('button, input, select, summary, a') !== null;
 }
 
-/** Turns keyboard events into input snapshots. Losing focus releases every key. */
-export class KeyboardInput {
+/** Turns keyboard events into input snapshots. The owner calls `release` on focus loss. */
+export class KeyboardInput implements InputSource {
   readonly #held = new Set<string>();
   readonly #listeners = new AbortController();
   #jumpQueued = false;
@@ -29,8 +30,6 @@ export class KeyboardInput {
     const { signal } = this.#listeners;
     target.addEventListener('keydown', this.#onKeyDown, { signal });
     target.addEventListener('keyup', this.#onKeyUp, { signal });
-    target.addEventListener('blur', this.release, { signal });
-    target.document.addEventListener('visibilitychange', this.release, { signal });
   }
 
   /** Reads the current intent. A jump press is reported once, even if already released. */
@@ -45,10 +44,10 @@ export class KeyboardInput {
     };
   }
 
-  readonly release = (): void => {
+  release(): void {
     this.#held.clear();
     this.#jumpQueued = false;
-  };
+  }
 
   dispose(): void {
     this.#listeners.abort();

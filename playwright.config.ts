@@ -10,8 +10,8 @@ export default defineConfig({
   forbidOnly: isCi,
   retries: 0,
   fullyParallel: true,
-  // Software-rendered WebGL is CPU-heavy, so use a quarter of the cores rather than half.
-  workers: isCi ? 2 : '25%',
+  // Software-rendered WebGL is CPU-heavy, so leave most cores free for it.
+  workers: isCi ? 2 : '40%',
   timeout: 60_000,
   expect: { timeout: 20_000 },
   reporter: isCi ? [['list'], ['html', { open: 'never' }]] : 'list',

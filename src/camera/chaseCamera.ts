@@ -1,4 +1,5 @@
 import type { Vec3 } from '../core/pose';
+import type { CameraLook } from '../input/cameraDrag';
 
 export interface ChaseCameraConfig {
   readonly distance: number;
@@ -9,6 +10,12 @@ export interface ChaseCameraConfig {
   readonly followRate: number;
   readonly turnRate: number;
   readonly minDistance: number;
+  /** Limits of the viewing angle above the horizon, in radians. */
+  readonly minElevation: number;
+  readonly maxElevation: number;
+  /** After looking around, seconds until the view swings back, and how fast. */
+  readonly recenterDelay: number;
+  readonly recenterRate: number;
 }
 
 /** Returns how far along the segment the view is unobstructed, from 0 to 1. */
@@ -30,9 +37,34 @@ export class ChaseCamera {
   readonly #config: ChaseCameraConfig;
   #yaw = 0;
   #reach = 1;
+  /** Player's look-around offset from the ideal view. */
+  #lookYaw = 0;
+  #lookPitch = 0;
+  #lookIdleSeconds = 0;
+  readonly #baseElevation: number;
+  readonly #radius: number;
 
   constructor(config: ChaseCameraConfig) {
     this.#config = config;
+    const rise = config.height - config.targetHeight;
+    this.#baseElevation = Math.atan2(rise, config.distance);
+    this.#radius = Math.hypot(rise, config.distance);
+  }
+
+  /** Applies player camera movement for this frame. The view returns behind the rider later. */
+  look({ yaw, pitch, held }: CameraLook, seconds: number): void {
+    const { minElevation, maxElevation, recenterDelay, recenterRate } = this.#config;
+    this.#lookYaw = shortestTurn(0, this.#lookYaw + yaw);
+    this.#lookPitch = Math.min(
+      Math.max(this.#lookPitch + pitch, minElevation - this.#baseElevation),
+      maxElevation - this.#baseElevation,
+    );
+    this.#lookIdleSeconds = held ? 0 : this.#lookIdleSeconds + seconds;
+    if (this.#lookIdleSeconds > recenterDelay) {
+      const keep = Math.exp(-recenterRate * seconds);
+      this.#lookYaw *= keep;
+      this.#lookPitch *= keep;
+    }
   }
 
   /** Jumps straight to the ideal view, e.g. when a session starts. */
@@ -68,9 +100,12 @@ export class ChaseCamera {
   }
 
   #place(): void {
-    const { distance, height, targetHeight } = this.#config;
-    this.position.x = this.target.x - Math.sin(this.#yaw) * distance * this.#reach;
-    this.position.y = this.target.y + (height - targetHeight) * this.#reach;
-    this.position.z = this.target.z - Math.cos(this.#yaw) * distance * this.#reach;
+    const yaw = this.#yaw + this.#lookYaw;
+    const elevation = this.#baseElevation + this.#lookPitch;
+    const reach = this.#radius * this.#reach;
+    const across = Math.cos(elevation) * reach;
+    this.position.x = this.target.x - Math.sin(yaw) * across;
+    this.position.y = this.target.y + Math.sin(elevation) * reach;
+    this.position.z = this.target.z - Math.cos(yaw) * across;
   }
 }

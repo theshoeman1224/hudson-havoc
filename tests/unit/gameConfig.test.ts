@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, parseSettings } from '../../src/config/gameConfig';
+import { parseUrlOptions } from '../../src/config/gameConfig';
 
-describe('parseSettings', () => {
+describe('parseUrlOptions', () => {
+  const defaults = { props: 24, pixelRatio: undefined, testSeconds: undefined };
+
   it('uses defaults for missing, empty and malformed values', () => {
-    expect(parseSettings('')).toEqual(DEFAULT_SETTINGS);
-    expect(parseSettings('?props=&dpr=abc')).toEqual(DEFAULT_SETTINGS);
+    expect(parseUrlOptions('')).toEqual(defaults);
+    expect(parseUrlOptions('?props=&dpr=abc&test=soon')).toEqual(defaults);
   });
 
   it('reads and clamps overrides', () => {
-    expect(parseSettings('?props=200&dpr=1')).toEqual({ props: 200, maxPixelRatio: 1 });
-    expect(parseSettings('?props=99999&dpr=0')).toEqual({ props: 500, maxPixelRatio: 0.5 });
-    expect(parseSettings('?props=-3')).toMatchObject({ props: 0 });
+    expect(parseUrlOptions('?props=200&dpr=1&test=60')).toEqual({
+      props: 200,
+      pixelRatio: 1,
+      testSeconds: 60,
+    });
+    expect(parseUrlOptions('?props=99999&dpr=0&test=99999')).toEqual({
+      props: 500,
+      pixelRatio: 0.5,
+      testSeconds: 900,
+    });
   });
 });

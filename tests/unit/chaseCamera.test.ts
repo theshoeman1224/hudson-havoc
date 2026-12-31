@@ -61,4 +61,31 @@ describe('ChaseCamera', () => {
     camera.update(ORIGIN, 0, 1 / 60, () => 0);
     expect(gap(camera)).toBeCloseTo(CHASE_CAMERA.minDistance);
   });
+
+  it('looks around while held, then swings back behind the rider', () => {
+    const camera = new ChaseCamera(CHASE_CAMERA);
+    camera.snap(ORIGIN, 0);
+    const frame = 1 / 60;
+    const drag = (yaw: number, held: boolean): void => {
+      camera.look({ yaw, pitch: 0, held }, frame);
+      camera.update(ORIGIN, 0, frame, clear);
+    };
+    drag(1, true);
+    for (let i = 0; i < 180; i += 1) drag(0, true);
+    // Looking right moves the camera to the rider's left.
+    expect(camera.position.x).toBeCloseTo(-Math.sin(1) * CHASE_CAMERA.distance);
+    for (let i = 0; i < 240; i += 1) drag(0, false);
+    expect(camera.position.x).toBeCloseTo(0, 1);
+  });
+
+  it('keeps the camera above the ground and below straight down', () => {
+    const camera = new ChaseCamera(CHASE_CAMERA);
+    camera.snap(ORIGIN, 0);
+    camera.look({ yaw: 0, pitch: -10, held: true }, 1 / 60);
+    camera.update(ORIGIN, 0, 1 / 60, clear);
+    expect(camera.position.y).toBeGreaterThan(CHASE_CAMERA.targetHeight);
+    camera.look({ yaw: 0, pitch: 20, held: true }, 1 / 60);
+    camera.update(ORIGIN, 0, 1 / 60, clear);
+    expect(gap(camera)).toBeGreaterThan(1);
+  });
 });

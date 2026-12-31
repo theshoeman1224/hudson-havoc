@@ -1,6 +1,6 @@
 /**
  * Repeatable desktop baseline: builds the app, serves it on localhost, and measures fixed
- * scenarios in full Chromium. Usage: `npm run bench`. See docs/testing/m1-baseline.md.
+ * scenarios in full Chromium. Usage: `npm run bench`. See docs/testing/m2-baseline.md.
  *
  * CPU throttling is a stress test, not a substitute for measuring a phone.
  */
@@ -12,8 +12,8 @@ import { build, preview } from 'vite';
 
 const PORT = 4198;
 const URL_ROOT = `http://localhost:${PORT}/`;
-/** Frames sampled per scenario; the throttle is held, so riding is included. */
-const MIN_STEPS = 330;
+/** Long enough to ride over the first ramp and jump. */
+const TEST_SECONDS = 6;
 const SCENARIOS = [
   { props: 60, cpuSlowdown: 1 },
   { props: 200, cpuSlowdown: 1 },
@@ -41,14 +41,8 @@ try {
       const session = await page.context().newCDPSession(page);
       await session.send('Emulation.setCPUThrottlingRate', { rate: scenario.cpuSlowdown });
     }
-    await page.goto(`${URL_ROOT}?props=${scenario.props}`);
-    await page.waitForSelector('[data-state=running]');
-    await page.keyboard.down('KeyW');
-    await page.waitForFunction(
-      (steps) => Number(document.getElementById('ui-root')?.dataset.steps) >= steps,
-      MIN_STEPS,
-      { timeout: 45_000 },
-    );
+    await page.goto(`${URL_ROOT}?props=${scenario.props}&test=${TEST_SECONDS}`);
+    await page.waitForSelector('[data-state=results]', { state: 'attached', timeout: 45_000 });
     const { json, readyMs } = await page.evaluate(() => ({
       json: document.getElementById('ui-root')?.dataset.report ?? '',
       readyMs: performance.getEntriesByName('game-ready')[0]?.startTime ?? Number.NaN,
@@ -72,7 +66,7 @@ try {
       'frame p95 ms': Number(report.frame.p95.toFixed(1)),
       'CPU mean ms': Number(report.work.mean.toFixed(2)),
       'CPU p95 ms': Number(report.work.p95.toFixed(2)),
-      'physics p95 ms': Number(report.physicsStep.p95.toFixed(2)),
+      'physics p95 ms': Number(report.step.p95.toFixed(2)),
     })),
   );
   const environment = {

@@ -1,0 +1,81 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+export function uiOf(page: Page): Locator {
+  return page.locator('#ui-root');
+}
+
+export async function numberFrom(page: Page, attribute: string): Promise<number> {
+  return Number(await uiOf(page).getAttribute(`data-${attribute}`));
+}
+
+export async function openGame(page: Page, query = ''): Promise<void> {
+  await page.goto(`./${query}`);
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+}
+
+export async function pauseGame(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'paused');
+}
+
+/**
+ * Checks that the rider is coasting. A stuck throttle also ends at speed 0 eventually, by crashing
+ * into something, so slowing down only counts without a new crash. Waiting for a full stop would
+ * be unreliable: from top speed that takes about 40 m, which can reach a fence.
+ */
+export async function expectCoasting(page: Page): Promise<void> {
+  const crashes = await numberFrom(page, 'crashed');
+  const speed = await numberFrom(page, 'speed');
+  await expect.poll(() => numberFrom(page, 'speed')).toBeLessThan(speed - 1.5);
+  expect(await numberFrom(page, 'crashed')).toBe(crashes);
+}
+
+/**
+ * Counts distinct coarse colors in the drawn scene. `middle` avoids the HUD and touch controls;
+ * `left-edge` stays visible beside an open menu.
+ */
+async function countSceneColors(
+  page: Page,
+  area: 'middle' | 'left-edge' = 'middle',
+): Promise<number> {
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  const image = await page.screenshot({
+    clip:
+      area === 'middle'
+        ? { x: width * 0.3, y: height * 0.2, width: width * 0.35, height: height * 0.7 }
+        : { x: 0, y: 0, width: width * 0.12, height },
+  });
+  return page.evaluate(async (base64) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${base64}`;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('2D canvas unavailable');
+    }
+    context.drawImage(picture, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const colors = new Set<number>();
+    for (let i = 0; i < data.length; i += 4) {
+      const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3);
+      colors.add(((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5));
+    }
+    return colors.size;
+  }, image.toString('base64'));
+}
+
+/**
+ * Checks that the 3D scene is visible. It retries because WebKit on Linux sometimes captures an
+ * empty canvas under load although the game drew the frame (see docs/testing/m2-baseline.md).
+ * A canvas that stays blank still fails.
+ */
+export async function expectSceneVisible(
+  page: Page,
+  area: 'middle' | 'left-edge' = 'middle',
+): Promise<void> {
+  // Sky, grass, road and rider; a blank canvas has one or two colors.
+  await expect.poll(() => countSceneColors(page, area)).toBeGreaterThan(area === 'middle' ? 4 : 2);
+}

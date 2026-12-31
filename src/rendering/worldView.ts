@@ -1,5 +1,6 @@
 // Registers Mesh.createInstance; required for the deep-import build.
 import '@babylonjs/core/Meshes/instancedMesh';
+import { Camera } from '@babylonjs/core/Cameras/camera';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
@@ -79,6 +80,12 @@ export class WorldView {
     const decal = this.addPart('box', { x: width, y: DECAL_THICKNESS, z: length }, color);
     // Stack overlapping decals so that they do not flicker against each other.
     decal.position.set(x, layer * 0.01, z);
+  }
+
+  /** Keeps the scene from being cropped at the sides when a phone is held upright. */
+  setAspect(width: number, height: number): void {
+    this.#camera.fovMode =
+      width < height ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
   }
 
   lookFrom(position: Vec3, target: Vec3): void {

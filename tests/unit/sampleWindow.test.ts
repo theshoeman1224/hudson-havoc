@@ -22,6 +22,15 @@ describe('SampleWindow', () => {
     expect(new SampleWindow(3).summarize()).toEqual({ count: 0, mean: 0, p95: 0, max: 0 });
   });
 
+  it('reports the share of samples above a limit', () => {
+    const window = new SampleWindow(4);
+    expect(window.shareAbove(0)).toBe(0);
+    [10, 20, 35, 40].forEach((value) => {
+      window.record(value);
+    });
+    expect(window.shareAbove(35)).toBe(0.25);
+  });
+
   it('rejects an invalid capacity', () => {
     expect(() => new SampleWindow(0)).toThrow(RangeError);
   });

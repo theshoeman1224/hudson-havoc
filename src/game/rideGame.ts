@@ -1,11 +1,12 @@
 import { Scene } from '@babylonjs/core/scene';
 import { ChaseCamera, type SightCheck } from '../camera/chaseCamera';
-import { CHASE_CAMERA, HANDLING, RIDER, SIMULATION, type GameSettings } from '../config/gameConfig';
+import { CHASE_CAMERA, HANDLING, RIDER, SIMULATION } from '../config/gameConfig';
 import { FixedStepClock } from '../core/fixedStepClock';
+import { FrameRecorder, type FrameSummary } from '../core/frameRecorder';
 import type { GameEvent } from '../core/gameEvent';
 import { copyPose, createPose, interpolatePose, type Pose, type Vec3 } from '../core/pose';
-import { SampleWindow, type SampleSummary } from '../core/sampleWindow';
-import { KeyboardInput } from '../input/keyboardInput';
+import type { CameraDrag } from '../input/cameraDrag';
+import type { InputSource } from '../input/inputSource';
 import { HavokPhysicsWorld } from '../physics/havokPhysicsWorld';
 import { loadHavok } from '../physics/loadHavok';
 import {
@@ -13,23 +14,18 @@ import {
   type NativeObjectCounts,
   type PhysicsBodyHandle,
 } from '../physics/physicsWorld';
-import { watchPageVisibility } from '../platform/pageVisibility';
 import { RiderSimulation, type RiderMode } from '../player/riderSimulation';
-import { createEngine, fitEngineToCanvas } from '../rendering/createEngine';
+import { CanvasFitter, createEngine } from '../rendering/createEngine';
 import { RiderView } from '../rendering/riderView';
 import { applyPose, WorldView } from '../rendering/worldView';
 import { createProps, createStaticObjects, ROADS, SPAWN } from '../world/testBlock';
 
 const STATS_WINDOW_FRAMES = 300;
 const SHADOW_REACH = 30;
+/** Sizes the measurement buffer; faster displays keep only the most recent frames. */
+const MAX_MEASURED_FPS = 144;
 
-export interface GameReport {
-  /** Time between displayed frames, in milliseconds. */
-  readonly frame: SampleSummary;
-  /** Main-thread time spent simulating and submitting one frame, in milliseconds. */
-  readonly work: SampleSummary;
-  /** Time spent in one fixed physics step, in milliseconds. */
-  readonly physicsStep: SampleSummary;
+export interface GameReport extends FrameSummary {
   readonly steps: number;
   readonly props: number;
   readonly native: NativeObjectCounts;
@@ -41,13 +37,35 @@ export interface GameReport {
     readonly speed: number;
     readonly foot: Readonly<Vec3>;
   };
+  readonly camera: Readonly<Vec3>;
   /** Events so far this session, by type. */
   readonly eventCounts: Readonly<Record<GameEvent['type'], number>>;
 }
 
 export interface RideGame {
   report(): GameReport;
+  /** Freezes the simulation and keeps the last image on screen. */
+  pause(): void;
+  resume(): void;
+  setMaxPixelRatio(maxPixelRatio: number): void;
   dispose(): void;
+}
+
+export interface RideGameOptions {
+  readonly props: number;
+  readonly maxPixelRatio: number;
+  readonly input: InputSource;
+  readonly cameraDrag: CameraDrag;
+  readonly onEvent: (event: GameEvent) => void;
+  /** The browser took the graphics device away; the game has paused itself. */
+  readonly onGraphicsLost: () => void;
+  /** Graphics are back and the scene is redrawn; the game stays paused. */
+  readonly onGraphicsRestored: () => void;
+  /** Measures every frame of a run of fixed length, then pauses and reports. */
+  readonly measurement?: {
+    readonly seconds: number;
+    readonly onDone: (report: GameReport) => void;
+  };
 }
 
 /** A simulated pose with the previous step kept for interpolation. */
@@ -76,8 +94,7 @@ interface MovingProp {
 /** Builds the test block and runs the game loop until disposed. */
 export async function startRideGame(
   canvas: HTMLCanvasElement,
-  settings: GameSettings,
-  onEvent: (event: GameEvent) => void,
+  options: RideGameOptions,
 ): Promise<RideGame> {
   // Create the engine first: an unsupported browser should not download the physics module.
   const engine = createEngine(canvas);
@@ -94,7 +111,6 @@ export async function startRideGame(
 
   try {
     const havok = await loadHavok();
-    cleanups.push(fitEngineToCanvas(engine, canvas, settings.maxPixelRatio));
     const scene = new Scene(engine);
     cleanups.push(() => {
       scene.dispose();
@@ -113,7 +129,7 @@ export async function startRideGame(
       physics.createBody(body).readPose(pose);
       applyPose(worldView.add(body.shape, color), pose);
     }
-    const props = createProps(settings.props).map(({ body, color }): MovingProp => {
+    const props = createProps(options.props).map(({ body, color }): MovingProp => {
       const handle = physics.createBody(body);
       const track = new PoseTrack();
       handle.readPose(track.current);
@@ -136,10 +152,6 @@ export async function startRideGame(
       stepSeconds: SIMULATION.stepSeconds,
     });
     const riderView = new RiderView(scene, worldView);
-    const input = new KeyboardInput(window);
-    cleanups.push(() => {
-      input.dispose();
-    });
 
     const camera = new ChaseCamera(CHASE_CAMERA);
     camera.snap(SPAWN.foot, SPAWN.heading);
@@ -149,9 +161,10 @@ export async function startRideGame(
     const shadowHit = createRayHit();
 
     const clock = new FixedStepClock(SIMULATION);
-    const frameTimes = new SampleWindow(STATS_WINDOW_FRAMES);
-    const workTimes = new SampleWindow(STATS_WINDOW_FRAMES);
-    const stepTimes = new SampleWindow(STATS_WINDOW_FRAMES);
+    const { measurement } = options;
+    const recorder = new FrameRecorder(
+      measurement ? Math.ceil(measurement.seconds * MAX_MEASURED_FPS) : STATS_WINDOW_FRAMES,
+    );
     const eventCounts = { jumped: 0, landed: 0, crashed: 0, recovered: 0 };
 
     // The foot track stores only a position; heading is tracked beside it.
@@ -169,12 +182,12 @@ export async function startRideGame(
     const step = (): void => {
       const startedAt = performance.now();
       previousHeading = rider.heading;
-      for (const event of rider.step(input.consume())) {
+      for (const event of rider.step(options.input.consume())) {
         eventCounts[event.type] += 1;
-        onEvent(event);
+        options.onEvent(event);
       }
       physics.step(clock.stepSeconds);
-      stepTimes.record(performance.now() - startedAt);
+      recorder.recordStep(performance.now() - startedAt);
       steps += 1;
 
       for (const { handle, track } of props) {
@@ -238,6 +251,8 @@ export async function startRideGame(
         position.z,
         position.y - shadowHit.point.y,
       );
+      worldView.setAspect(engine.getRenderWidth(), engine.getRenderHeight());
+      camera.look(options.cameraDrag.consume(), seconds);
       camera.update(position, heading, seconds, sight);
       worldView.lookFrom(camera.position, camera.target);
     };
@@ -246,7 +261,7 @@ export async function startRideGame(
       const now = performance.now();
       const elapsed = lastFrameAt === undefined ? 0 : now - lastFrameAt;
       if (lastFrameAt !== undefined) {
-        frameTimes.record(elapsed);
+        recorder.recordFrame(elapsed);
       }
       lastFrameAt = now;
       for (let due = clock.advance(elapsed / 1000); due > 0; due -= 1) {
@@ -254,49 +269,76 @@ export async function startRideGame(
       }
       draw(elapsed / 1000);
       scene.render();
-      workTimes.record(performance.now() - now);
+      recorder.recordWork(performance.now() - now);
+      if (measurement && steps >= measurement.seconds / clock.stepSeconds) {
+        pause();
+        measurement.onDone(report());
+      }
     };
 
+    let isRunning = false;
+    const pause = (): void => {
+      isRunning = false;
+      engine.stopRenderLoop(renderFrame);
+    };
     const resume = (): void => {
+      if (isRunning) {
+        return;
+      }
+      isRunning = true;
       lastFrameAt = undefined;
       clock.reset();
       engine.runRenderLoop(renderFrame);
     };
-    const pause = (): void => {
-      engine.stopRenderLoop(renderFrame);
+    /** Resizing clears the canvas, so a paused game must draw its frame again. */
+    const redrawIfPaused = (): void => {
+      if (!isRunning) {
+        draw(0);
+        scene.render();
+      }
     };
-    cleanups.push(
-      watchPageVisibility((visible) => {
-        pause();
-        if (visible) {
-          resume();
-        }
-      }),
-    );
+    const fitter = new CanvasFitter(engine, canvas, options.maxPixelRatio, redrawIfPaused);
+    cleanups.push(() => {
+      fitter.dispose();
+    });
+    engine.onContextLostObservable.add(() => {
+      pause();
+      options.onGraphicsLost();
+    });
+    engine.onContextRestoredObservable.add(() => {
+      redrawIfPaused();
+      options.onGraphicsRestored();
+    });
+
+    const report = (): GameReport => ({
+      ...recorder.summarize(),
+      steps,
+      props: props.length,
+      native: physics.nativeObjectCounts(),
+      renderSize: [engine.getRenderWidth(), engine.getRenderHeight()],
+      renderer: engine.getGlInfo().renderer,
+      rider: {
+        mode: rider.mode,
+        grounded: rider.grounded,
+        speed: rider.speed,
+        foot: { ...foot.current.position },
+      },
+      camera: { ...camera.position },
+      eventCounts: { ...eventCounts },
+    });
 
     draw(0);
     await scene.whenReadyAsync();
     resume();
 
     return {
+      report,
+      pause,
+      resume,
+      setMaxPixelRatio: (maxPixelRatio) => {
+        fitter.setMaxPixelRatio(maxPixelRatio);
+      },
       dispose,
-      report: () => ({
-        frame: frameTimes.summarize(),
-        work: workTimes.summarize(),
-        physicsStep: stepTimes.summarize(),
-        steps,
-        props: props.length,
-        native: physics.nativeObjectCounts(),
-        renderSize: [engine.getRenderWidth(), engine.getRenderHeight()],
-        renderer: engine.getGlInfo().renderer,
-        rider: {
-          mode: rider.mode,
-          grounded: rider.grounded,
-          speed: rider.speed,
-          foot: { ...foot.current.position },
-        },
-        eventCounts: { ...eventCounts },
-      }),
     };
   } catch (error) {
     dispose();

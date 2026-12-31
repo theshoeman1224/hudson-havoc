@@ -90,7 +90,7 @@ docs/
 .github/workflows/
 ```
 
-As of M1, `src/` contains `core`, `config`, `input`, `scooter`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (composition and loop), `platform` and `ui`.
+As of M2, `src/` contains `app` (session state), `core`, `config`, `input`, `scooter`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (composition and loop), `platform` and `ui`.
 
 No folders should be created solely to match the layout before they have a purpose. Prefer straightforward modules over premature framework abstractions.
 
@@ -198,5 +198,7 @@ No login, analytics, telemetry, server or precise user location by default. No s
 Decided in M0: [dependency versions](docs/decisions/0001-toolchain.md) and [physics stepping](docs/decisions/0002-physics-boundary-and-stepping.md). Havok on mobile still needs physical-device measurement.
 
 Decided in M1: [rider controller, crash detection and chase camera](docs/decisions/0003-rider-controller.md).
+
+Decided in M2: [touch controls, pausing, saved settings and graphics recovery](docs/decisions/0004-mobile-controls-and-lifecycle.md).
 
 Compressed asset formats, PWA caching, asset budgets and minimum device support remain engineering decisions to be confirmed during implementation. Record significant choices as short ADRs in docs/decisions/. See GAME_DESIGN.md and ROADMAP.md.

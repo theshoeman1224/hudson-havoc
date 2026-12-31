@@ -1,0 +1,162 @@
+import { QUALITY_LEVELS, type LocalSettings, type Quality } from '../platform/localSettings';
+import { renderRows, type StatRow } from './statsList';
+
+export type MenuView =
+  | { readonly kind: 'paused' }
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'graphics-lost' }
+  | { readonly kind: 'error'; readonly reason: string }
+  | { readonly kind: 'results'; readonly rows: readonly StatRow[] };
+
+export interface MenuActions {
+  readonly resume: () => void;
+  readonly restart: () => void;
+  readonly runTest: () => void;
+  readonly changeSettings: (settings: LocalSettings) => void;
+  readonly usesTouch: () => boolean;
+}
+
+const QUALITY_LABELS: Readonly<Record<Quality, string>> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+};
+
+const KEYBOARD_HELP = 'WASD or arrows to ride, Space to jump, drag to look around.';
+const TOUCH_HELP =
+  'Left thumb: push up to go, pull down to brake, and lean to steer. Right thumb: tap to jump. Drag the upper part of the view to look around.';
+
+function createButton(label: string, onClick: () => void, className = ''): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.textContent = label;
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+/** The one modal dialog: pause menu, loading, errors and test results. */
+export class Menu {
+  readonly #dialog = document.createElement('dialog');
+  readonly #title = document.createElement('h1');
+  readonly #text = document.createElement('p');
+  readonly #results = document.createElement('dl');
+  readonly #settings = document.createElement('form');
+  readonly #buttons = document.createElement('div');
+  readonly #resume: HTMLButtonElement;
+  readonly #restart: HTMLButtonElement;
+  readonly #test: HTMLButtonElement;
+  readonly #actions: MenuActions;
+  #view: MenuView = { kind: 'loading' };
+
+  constructor(root: HTMLElement, settings: LocalSettings, actions: MenuActions) {
+    this.#actions = actions;
+    this.#resume = createButton('Resume', actions.resume, 'primary');
+    this.#restart = createButton('Restart', actions.restart);
+    this.#test = createButton('Performance test (30 s)', actions.runTest);
+    this.#buildSettings(settings);
+    this.#dialog.className = 'menu';
+    this.#dialog.setAttribute('aria-labelledby', 'menu-title');
+    this.#title.id = 'menu-title';
+    this.#buttons.className = 'menu-buttons';
+    this.#buttons.append(this.#resume, this.#restart, this.#test);
+    this.#dialog.append(this.#title, this.#text, this.#results, this.#settings, this.#buttons);
+    // Escape closes a dialog by itself; route it through the game state instead.
+    this.#dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      if (this.#view.kind === 'paused') {
+        actions.resume();
+      }
+    });
+    root.append(this.#dialog);
+  }
+
+  show(view: MenuView): void {
+    this.#view = view;
+    const { title, text } = this.#describe(view);
+    this.#title.textContent = title;
+    this.#text.textContent = text;
+    this.#text.hidden = text === '';
+    renderRows(this.#results, view.kind === 'results' ? view.rows : []);
+    this.#results.hidden = view.kind !== 'results';
+    this.#settings.hidden = view.kind !== 'paused';
+    this.#resume.hidden = view.kind !== 'paused';
+    this.#restart.hidden = view.kind === 'loading';
+    this.#restart.textContent = view.kind === 'results' ? 'Back to the game' : 'Restart';
+    this.#test.hidden = view.kind !== 'paused' && view.kind !== 'results';
+    this.#test.textContent = view.kind === 'results' ? 'Run again' : 'Performance test (30 s)';
+    if (!this.#dialog.open) {
+      this.#dialog.showModal();
+    }
+  }
+
+  hide(): void {
+    this.#dialog.close();
+  }
+
+  #describe(view: MenuView): { title: string; text: string } {
+    switch (view.kind) {
+      case 'paused':
+        return {
+          title: 'Paused',
+          text: this.#actions.usesTouch() ? TOUCH_HELP : KEYBOARD_HELP,
+        };
+      case 'loading':
+        return { title: 'Loading…', text: '' };
+      case 'graphics-lost':
+        return {
+          title: 'Graphics interrupted',
+          text: 'Your device paused the graphics. Waiting for them to come back. If nothing happens, restart.',
+        };
+      case 'error':
+        return { title: 'Could not start', text: view.reason };
+      case 'results':
+        return { title: 'Performance test', text: '' };
+    }
+  }
+
+  #buildSettings(settings: LocalSettings): void {
+    const quality = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = 'Graphics quality';
+    quality.append(legend);
+    for (const level of QUALITY_LEVELS) {
+      quality.append(
+        this.#createOption(
+          'radio',
+          'quality',
+          level,
+          QUALITY_LABELS[level],
+          level === settings.quality,
+        ),
+      );
+    }
+    this.#settings.append(
+      quality,
+      this.#createOption('checkbox', 'stats', 'on', 'Show performance numbers', settings.showStats),
+    );
+    this.#settings.addEventListener('change', () => {
+      const data = new FormData(this.#settings);
+      this.#actions.changeSettings({
+        quality: QUALITY_LEVELS.find((level) => level === data.get('quality')) ?? settings.quality,
+        showStats: data.has('stats'),
+      });
+    });
+  }
+
+  #createOption(
+    type: 'radio' | 'checkbox',
+    name: string,
+    value: string,
+    text: string,
+    checked: boolean,
+  ): HTMLLabelElement {
+    const input = document.createElement('input');
+    Object.assign(input, { type, name, value, checked });
+    // Without this, Firefox may restore an old choice after a reload.
+    input.autocomplete = 'off';
+    const label = document.createElement('label');
+    label.append(input, text);
+    return label;
+  }
+}

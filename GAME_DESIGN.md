@@ -42,14 +42,14 @@ No time limit, missions required for progress, grind, currencies, levels or lock
 
 | Action | Desktop proposal | Mobile proposal |
 |---|---|---|
-| Steer | A/D or arrow keys | Virtual joystick |
-| Accelerate / brake | W/S | Separate touch buttons |
-| Jump | Space | Jump button |
+| Steer | A/D or arrow keys | Left stick, sideways |
+| Accelerate / brake | W/S | Same left stick: up to go, down to brake |
+| Jump | Space | Jump button, right thumb |
 | Trick | Optional key or airborne input | Optional trick button or airborne input |
 | Camera | Mouse/keyboard; chase follow default | Drag camera area |
 | Pause | Escape | Pause button |
 
-These bindings are suggested initial defaults, not final requirements. Use a shared input action interface. Avoid accidental input when using menus; clear input on focus loss/touch cancellation. Test simultaneous steering, acceleration and jumping on actual phones. Controller support can be added later.
+The one-stick mobile layout was chosen by the user on 2026-12-31 after trying the M2 buttons on a phone and comparing playable mock-ups. The other bindings are suggested initial defaults, not final requirements. Use a shared input action interface. Avoid accidental input when using menus; clear input on focus loss/touch cancellation. Test simultaneous steering, acceleration and jumping on actual phones. Controller support can be added later.
 
 ### Scooter feel
 
