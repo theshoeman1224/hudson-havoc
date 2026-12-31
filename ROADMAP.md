@@ -95,8 +95,8 @@ Exit gate: fun free-roam slice with tricks, replayable discoveries and current-s
   four discoveries is found by actually riding there. The same input gives the same events and score. In five minutes of
   random riding, nothing pays twice.
 - Nothing about the score is stored or sent; a browser test checks storage, cookies and requests.
-- 191 unit/integration tests and 90 browser tests pass in Chromium, emulated mobile Chromium and Firefox. WebKit was not run
-  for M4: this computer lacks its system libraries, so it is left to CI.
+- 191 unit/integration tests and 90 browser tests pass in Chromium, emulated mobile Chromium and Firefox. WebKit
+  runs only in CI, because this computer lacks its system libraries.
 - Decision: [docs/decisions/0007-scoring-and-sandbox.md](docs/decisions/0007-scoring-and-sandbox.md). Baseline:
   [docs/testing/m4-baseline.md](docs/testing/m4-baseline.md).
 - Not checked: tricks with real thumbs, the new sounds by ear, and performance on a phone.

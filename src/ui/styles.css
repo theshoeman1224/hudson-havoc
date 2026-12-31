@@ -510,7 +510,16 @@ dd {
     gap: 0.5rem;
   }
 
+  /* Tight enough for one row each, even in a wide font. */
   .menu-buttons button {
-    padding: 0 0.75rem;
+    padding: 0 0.5rem;
+  }
+
+  .costume-option {
+    padding: 0 0.375rem 0 0.25rem;
+  }
+
+  .menu .costume-option {
+    gap: 0.375rem;
   }
 }

@@ -176,6 +176,8 @@ test('stops riding when the browser cancels the pointer', async ({ page }) => {
 
 test('keeps every control on screen and separate in both orientations', async ({ page }) => {
   await openGame(page, '?props=5&dpr=1');
+  // The system font differs between devices. This is a wide one that CI and most Linux systems have.
+  await page.addStyleTag({ content: ':root { font-family: "DejaVu Sans", sans-serif; }' });
   await touchScreen(page);
   for (const size of [
     { width: 568, height: 320 },
