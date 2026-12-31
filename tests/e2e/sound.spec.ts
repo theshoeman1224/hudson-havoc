@@ -3,6 +3,8 @@ import { activeSounds, numberFrom, openGame, pauseGame, soundLevel, test, uiOf }
 
 const AUDIBLE = 0.005;
 const SILENT = 0.0001;
+/** Look often: some effects last only a quarter of a second. */
+const OFTEN = { intervals: [100] };
 
 test('is silent until the first input, then follows the ride and the pause menu', async ({
   page,
@@ -10,17 +12,17 @@ test('is silent until the first input, then follows the ride and the pause menu'
   await openGame(page, '?props=0');
   expect(await activeSounds(page)).toBe(0);
   await page.keyboard.down('KeyW');
-  await expect.poll(() => soundLevel(page)).toBeGreaterThan(AUDIBLE);
+  await expect.poll(() => soundLevel(page), OFTEN).toBeGreaterThan(AUDIBLE);
 
   await page.keyboard.press('Escape');
   await expect(uiOf(page)).toHaveAttribute('data-state', 'paused');
-  await expect.poll(() => soundLevel(page)).toBeLessThan(SILENT);
+  await expect.poll(() => soundLevel(page), OFTEN).toBeLessThan(SILENT);
   await expect.poll(() => activeSounds(page)).toBe(0);
 
   await page.keyboard.up('KeyW');
   await page.getByRole('button', { name: 'Resume' }).click();
   await page.keyboard.press('Space');
-  await expect.poll(() => soundLevel(page)).toBeGreaterThan(AUDIBLE);
+  await expect.poll(() => soundLevel(page), OFTEN).toBeGreaterThan(AUDIBLE);
 });
 
 test('honors and remembers mute and volume', async ({ page }) => {
@@ -30,7 +32,7 @@ test('honors and remembers mute and volume', async ({ page }) => {
   const volume = page.getByRole('slider', { name: 'Volume' });
   // Changing the volume plays a sample.
   await volume.fill('100');
-  await expect.poll(() => soundLevel(page)).toBeGreaterThan(AUDIBLE);
+  await expect.poll(() => soundLevel(page), OFTEN).toBeGreaterThan(AUDIBLE);
   await volume.fill('30');
   await mute.check();
   await page.getByRole('button', { name: 'Resume' }).click();
@@ -46,7 +48,7 @@ test('honors and remembers mute and volume', async ({ page }) => {
   await expect(mute).toBeChecked();
   await expect(volume).toHaveValue('30');
   await mute.uncheck();
-  await expect.poll(() => soundLevel(page)).toBeGreaterThan(AUDIBLE / 5);
+  await expect.poll(() => soundLevel(page), OFTEN).toBeGreaterThan(AUDIBLE / 5);
 });
 
 test('leaves no sounds behind when the session restarts', async ({ page }) => {

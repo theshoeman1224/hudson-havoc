@@ -18,7 +18,8 @@ function probeSound(): void {
     }
     const meter = to.context.createAnalyser();
     const silence = to.context.createGain();
-    meter.fftSize = 8192;
+    // The longest window there is, so that slow machines do not look too late for a short effect.
+    meter.fftSize = 32768;
     silence.gain.value = 0;
     probe.meters.push(meter);
     connect.call(this, meter);
@@ -44,7 +45,7 @@ export const test = base.extend({
   },
 });
 
-/** Loudness of the last 0.2 s, or 0 while audio is stopped. */
+/** Loudness of the last 0.7 s, or 0 while audio is stopped. */
 export function soundLevel(page: Page): Promise<number> {
   return page.evaluate(() => {
     const levels = ((window as ProbedWindow).soundProbe?.meters ?? []).map((meter) => {
