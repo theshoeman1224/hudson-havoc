@@ -12,10 +12,10 @@ import sys
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 from .chunks import MapArea
+from .maps import download_folder, map_config, map_names
 from .projection import LocalProjection
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
@@ -142,17 +142,20 @@ def _request(url: str, data: bytes | None = None) -> bytes:
 
 def main(arguments: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Gets the inputs of a map.")
-    parser.add_argument("config", type=Path)
-    parser.add_argument("--osm", type=Path, help="a saved Overpass answer that covers the map")
+    parser.add_argument("map", choices=map_names())
+    parser.add_argument(
+        "--saved", action="store_true", help="use overpass.json from the download folder of the map"
+    )
     options = parser.parse_args(arguments)
-    config = json.loads(options.config.read_text())
-    folder, inputs = options.config.parent, config["inputs"]
+    config_path = map_config(options.map)
+    config = json.loads(config_path.read_text())
+    folder, inputs = config_path.parent, config["inputs"]
     projection = LocalProjection(config["origin"]["lat"], config["origin"]["lon"])
     area = MapArea(config["chunkSize"], **config["area"])
     bounds = Bounds.around(area, projection, _MARGIN)
 
-    if options.osm:
-        answer = json.loads(options.osm.read_text())
+    if options.saved:
+        answer = json.loads((download_folder(options.map) / "overpass.json").read_text())
     else:
         query = urllib.parse.urlencode({"data": osm_query(bounds)}).encode()
         answer = json.loads(_request(OVERPASS, query))

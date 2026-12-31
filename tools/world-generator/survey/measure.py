@@ -1,4 +1,4 @@
-"""Measures roofs, streets, pavement and trees: survey/measure.py <map.json> <folder of download.py>
+"""Measures roofs, streets, pavement and trees: survey/measure.py <map name>, after download.py
 
 Writes the survey input of a map. Run by hand, rarely; the result is kept beside the map. Unlike the
 generator it needs packages: numpy, scipy, laspy, lazrs and pillow. All thresholds were tuned by eye.
@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 from worldgen.chunks import MapArea  # noqa: E402
 from worldgen.elevation import ElevationGrid  # noqa: E402
 from worldgen.geometry import Polygon, clean_ring, crosses_itself, signed_area  # noqa: E402
+from worldgen.maps import download_folder, map_config  # noqa: E402
 from worldgen.osm import ROAD_WIDTHS, read_features  # noqa: E402
 from worldgen.projection import LocalProjection  # noqa: E402
 
@@ -332,7 +333,7 @@ def measure_buildings(
 
     # Roofs that the map does not have, as rectangles.
     known = survey.mask(moved, 2)
-    labels, count = ndimage.label(ndimage.binary_opening((roofs > 0) & ~known, iterations=3))
+    labels, _ = ndimage.label(ndimage.binary_opening((roofs > 0) & ~known, iterations=3))
     extra = []
     for index, box in enumerate(ndimage.find_objects(labels), 1):
         cells = labels[box] == index
@@ -497,9 +498,10 @@ def measure_trees(survey: Survey, streets: np.ndarray, buildings: np.ndarray) ->
     return sorted(result)
 
 
-def main(config_path: Path, folder: Path) -> None:
+def main(name: str) -> None:
+    config_path = map_config(name)
     config = json.loads(config_path.read_text())
-    survey = Survey(config, folder)
+    survey = Survey(config, download_folder(name))
     check_elevation(survey, ElevationGrid.load(config_path.parent / config["inputs"]["elevation"]))
     osm = json.loads((config_path.parent / config["inputs"]["osm"]).read_text())
     features = read_features(osm, survey.projection)
@@ -535,4 +537,4 @@ def main(config_path: Path, folder: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(sys.argv[1])

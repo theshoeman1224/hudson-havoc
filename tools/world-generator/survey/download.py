@@ -1,10 +1,12 @@
-"""Downloads what measure.py needs: python3 survey/download.py <map.json> <folder>
+"""Downloads what measure.py needs: python3 survey/download.py <map name>
 
 Both sources are in the public domain: laser scans of the USGS 3D Elevation Program, and aerial
-photos of the USGS National Map. Around 250 MB; keep the folder outside of the project.
+photos of the USGS National Map. Around 250 MB per square kilometer, kept in
+the folder .downloads, which is not under version control.
 """
 
 import json
+import re
 import sys
 import time
 import urllib.parse
@@ -16,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from worldgen.chunks import MapArea  # noqa: E402
+from worldgen.maps import download_folder, map_config  # noqa: E402
 from worldgen.projection import LocalProjection  # noqa: E402
 
 SCANS = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public"
@@ -72,16 +75,21 @@ def scan_nodes(root: str, bounds: Bounds) -> list[str]:
     found, waiting = [], ["0-0-0-0"]
     while waiting:
         for name, count in json.loads(get(f"{root}/ept-hierarchy/{waiting.pop()}.json")).items():
+            if not re.fullmatch(r"\d+-\d+-\d+-\d+", name):
+                raise ValueError(f"not a part of a scan: {name}")
             if touches(name) and int(name.split("-")[0]) <= DEPTH:
                 (waiting if count == -1 else found).append(name)
     return found
 
 
-def main(config_path: Path, folder: Path) -> None:
-    config = json.loads(config_path.read_text())
+def main(name: str) -> None:
+    config = json.loads(map_config(name).read_text())
+    folder = download_folder(name)
     west, south, east, north = bounds = mercator_bounds(config)
     jobs: list[tuple[str, Path]] = []
     for scan in config["survey"]["scans"]:
+        if not re.fullmatch(r"\w+", scan):
+            raise ValueError(f"not the name of a scan: {scan}")
         root = f"{SCANS}/{scan}"
         jobs += [(f"{root}/ept-data/{n}.laz", folder / "scans" / scan / f"{n}.laz") for n in scan_nodes(root, bounds)]
     width, height = (east - west) / PHOTO_TILES, (north - south) / PHOTO_TILES
@@ -115,4 +123,4 @@ def main(config_path: Path, folder: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(sys.argv[1])

@@ -14,3 +14,5 @@ benchmark-results/
 .DS_Store
 .wrangler/
 __pycache__/
+# Scans and photos for tools/world-generator/survey
+tools/world-generator/.downloads/

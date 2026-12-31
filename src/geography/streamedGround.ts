@@ -37,6 +37,14 @@ const SIDES = [
   { name: 'south', column: 0, row: -1 },
 ] as const;
 
+/** Grid position of a point on one side of a chunk, along one axis. */
+function alongEdge(direction: number, index: number, cells: number): number {
+  if (direction === 0) {
+    return index;
+  }
+  return direction > 0 ? cells : 0;
+}
+
 /**
  * The solid ground around the player: colliders for loaded chunks, and barriers wherever the next
  * chunk is missing. Nobody can ride or fall into a part of the map that is not there.
@@ -195,8 +203,8 @@ export class StreamedGround {
     const { heights = [] } = this.#active.get(chunkId(column, row)) ?? {};
     const cells = chunkSize / terrainStep;
     return Array.from({ length: cells + 1 }, (_, index) => {
-      const c = side.column === 0 ? index : side.column > 0 ? cells : 0;
-      const r = side.row === 0 ? index : side.row > 0 ? cells : 0;
+      const c = alongEdge(side.column, index, cells);
+      const r = alongEdge(side.row, index, cells);
       const height = heights[r * (cells + 1) + c];
       if (height === undefined) {
         throw new Error(`No ground below barrier ${id}`);

@@ -6,9 +6,10 @@ import unittest
 from pathlib import Path
 
 from tests.fixture import ADDED, OSM, OUTPUT, PROJECTION, hills, way, write_inputs
-from worldgen.build import build_map, main
+from worldgen.build import build_map, write_map
 from worldgen.chunks import LAYERS
 from worldgen.geometry import distance_to_ring, distance_to_segment, is_inside, signed_area
+from worldgen.maps import map_config, map_names
 from worldgen.osm import read_features
 
 SIZE, STEP, CELLS = 64, 4, 16
@@ -214,21 +215,27 @@ class BuildTest(unittest.TestCase):
 
     def test_committed_fixture_is_up_to_date(self) -> None:
         with tempfile.TemporaryDirectory() as name:
-            path = write_inputs(Path(name))
-            self.assertEqual(main([str(path), "--output", str(OUTPUT), "--check"]), 0)
+            self.assertEqual(write_map(write_inputs(Path(name)), OUTPUT, check=True), 0)
 
     def test_check_notices_changed_missing_and_left_over_files(self) -> None:
         with tempfile.TemporaryDirectory() as name, contextlib.redirect_stdout(io.StringIO()):
             folder = Path(name)
-            arguments = [str(write_inputs(folder)), "--output", str(folder / "out")]
-            self.assertEqual(main([*arguments, "--check"]), 1)
-            self.assertEqual(main(arguments), 0)
-            self.assertEqual(main([*arguments, "--check"]), 0)
+            files = write_inputs(folder), folder / "out"
+            self.assertEqual(write_map(*files, check=True), 1)
+            self.assertEqual(write_map(*files), 0)
+            self.assertEqual(write_map(*files, check=True), 0)
             extra = folder / "out/assets/world/fixture/old.json"
             extra.write_text("{}")
-            self.assertEqual(main([*arguments, "--check"]), 1)
-            main(arguments)
+            self.assertEqual(write_map(*files, check=True), 1)
+            write_map(*files)
             self.assertFalse(extra.exists())
+
+    def test_only_takes_the_names_of_known_maps(self) -> None:
+        self.assertIn("hudson-pilot", map_names())
+        self.assertTrue(map_config("hudson-pilot").is_file())
+        for name in ("nowhere", "../maps/hudson-pilot", "/etc", ""):
+            with self.assertRaises(ValueError):
+                map_config(name)
 
 
 if __name__ == "__main__":

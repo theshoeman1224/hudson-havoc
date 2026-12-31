@@ -20,7 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:world": "cd tools/world-generator && python3 -m unittest && python3 -m worldgen.build maps/hudson-pilot/map.json --check",
+    "test:world": "cd tools/world-generator && python3 -m unittest && python3 -m worldgen.build hudson-pilot --check",
     "bench": "node tools/benchmark.mjs",
     "check": "npm run lint && npm run test && npm run test:world && npm run build && npm run test:e2e"
   },

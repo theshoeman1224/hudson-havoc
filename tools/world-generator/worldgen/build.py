@@ -1,4 +1,4 @@
-"""Builds a map: python3 -m worldgen.build <map.json> [--check]"""
+"""Builds a map: python3 -m worldgen.build <name> [--check]"""
 
 import argparse
 import hashlib
@@ -10,6 +10,7 @@ from typing import Any
 from .chunks import FORMAT_VERSION, LAYERS, ChunkBuilder, MapArea, chunk_id
 from .elevation import ElevationGrid
 from .geometry import is_inside
+from .maps import map_config, map_names
 from .osm import read_features
 from .projection import LocalProjection
 from .survey import apply_survey
@@ -107,26 +108,22 @@ def _existing(output: Path, map_id: str) -> dict[str, Path]:
     }
 
 
-def main(arguments: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Builds a map for the game.")
-    parser.add_argument("config", type=Path)
-    parser.add_argument("--output", type=Path, default=Path(__file__).parents[3] / "public")
-    parser.add_argument("--check", action="store_true", help="only compare with the existing files")
-    options = parser.parse_args(arguments)
-    files, notes = build_map(options.config)
-    existing = _existing(options.output, json.loads(options.config.read_text())["id"])
+def write_map(config_path: Path, output: Path, check: bool = False) -> int:
+    """Brings the files in `output` up to date, or only compares them. Returns an exit code."""
+    files, notes = build_map(config_path)
+    existing = _existing(output, json.loads(config_path.read_text())["id"])
     stale = sorted(set(existing) - set(files))
     changed = sorted(
         name for name, data in files.items() if name not in existing or existing[name].read_bytes() != data
     )
-    if options.check:
+    if check:
         for name in stale + changed:
             print(f"out of date: {name}")
         return 1 if stale or changed else 0
     for name in stale:
         existing[name].unlink()
     for name in changed:
-        path = options.output / name
+        path = output / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(files[name])
     for note in notes:
@@ -134,6 +131,14 @@ def main(arguments: list[str]) -> int:
     total = sum(map(len, files.values()))
     print(f"{len(files)} files, {total / 1024:.0f} KB; {len(changed)} written, {len(stale)} removed")
     return 0
+
+
+def main(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="Builds a map for the game.")
+    parser.add_argument("map", choices=map_names())
+    parser.add_argument("--check", action="store_true", help="only compare with the existing files")
+    options = parser.parse_args(arguments)
+    return write_map(map_config(options.map), Path(__file__).parents[3] / "public", options.check)
 
 
 if __name__ == "__main__":

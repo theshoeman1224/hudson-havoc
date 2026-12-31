@@ -10,7 +10,7 @@ from math import cos, sin
 from pathlib import Path
 from typing import Any
 
-from worldgen.build import main
+from worldgen.build import write_map
 from worldgen.projection import LocalProjection
 
 OUTPUT = Path(__file__).parents[3] / "tests/fixtures/world"
@@ -93,4 +93,4 @@ def write_inputs(folder: Path, osm: dict[str, Any] = OSM, **changes: Any) -> Pat
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as name:
-        sys.exit(main([str(write_inputs(Path(name))), "--output", str(OUTPUT), *sys.argv[1:]]))
+        sys.exit(write_map(write_inputs(Path(name)), OUTPUT))
