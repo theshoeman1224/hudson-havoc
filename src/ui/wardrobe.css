@@ -52,8 +52,10 @@
   font-size: 15px;
 }
 .wardrobe-figure {
-  height: min(76dvh, 670px, 64vw);
-  aspect-ratio: 5/7;
+  --height: min(76dvh, 670px, 64vw);
+  height: var(--height);
+  /* Not aspect-ratio: Safari keeps the old width when the phone is turned. */
+  width: calc(var(--height) * 5 / 7);
   position: relative;
 }
 .wardrobe-figure::before {
@@ -288,7 +290,7 @@
     grid-template-columns: 1fr;
   }
   .wardrobe-figure {
-    height: clamp(155px, calc(100dvh - 370px - var(--edge-top) - var(--edge-bottom)), 520px);
+    --height: clamp(155px, calc(100dvh - 370px - var(--edge-top) - var(--edge-bottom)), 520px);
   }
 }
 @media (max-width: 370px) {

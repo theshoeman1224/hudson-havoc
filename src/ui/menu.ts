@@ -175,6 +175,13 @@ export class Menu {
 
   hide(): void {
     this.#dialog.close();
+    // Safari leaves the focus in the closed dialog for a moment, which would swallow the first key.
+    if (
+      document.activeElement instanceof HTMLElement &&
+      this.#dialog.contains(document.activeElement)
+    ) {
+      document.activeElement.blur();
+    }
   }
 
   #describe(view: MenuView): { title: string; text: string } {
