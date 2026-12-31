@@ -52,8 +52,10 @@
   font-size: 15px;
 }
 .wardrobe-figure {
-  height: min(76dvh, 670px, 64vw);
-  aspect-ratio: 5/7;
+  --height: min(76dvh, 670px, 64vw);
+  height: var(--height);
+  /* Not aspect-ratio: Safari keeps the old width when the phone is turned. */
+  width: calc(var(--height) * 5 / 7);
   position: relative;
 }
 .wardrobe-figure::before {
@@ -166,8 +168,13 @@
   gap: 9px;
 }
 .wardrobe legend {
+  /*
+   * Safari lays titles out as one of the tiles, other browsers above the grid. Floating makes it a
+   * tile everywhere, and this one is as wide as the grid.
+   */
+  float: left;
+  grid-column: 1 / -1;
   font-weight: 700;
-  margin-bottom: 8px;
   padding: 0;
   font-size: 15px;
 }
@@ -247,9 +254,6 @@
     gap: 6px;
     margin-bottom: 12px;
   }
-  .wardrobe legend {
-    margin-bottom: 5px;
-  }
 }
 @media (max-height: 460px), (max-width: 540px) {
   .wardrobe-status {
@@ -271,7 +275,7 @@
   }
   .wardrobe legend {
     font-size: 14px;
-    margin-bottom: 3px;
+    margin-bottom: -3px;
   }
 }
 @media (max-width: 540px) and (orientation: portrait) {
@@ -279,14 +283,14 @@
     width: min(386px, calc(100vw - var(--edge-left) - var(--edge-right)));
   }
   .choosing::backdrop {
-    background-size: auto clamp(240px, calc((100dvh - 392px) * 1.3), 780px);
+    background-size: auto clamp(240px, calc((100dvh - 370px) * 1.3), 780px);
     background-position: center top;
   }
   .wardrobe {
     grid-template-columns: 1fr;
   }
   .wardrobe-figure {
-    height: clamp(155px, calc(100dvh - 392px - var(--edge-top) - var(--edge-bottom)), 520px);
+    --height: clamp(155px, calc(100dvh - 370px - var(--edge-top) - var(--edge-bottom)), 520px);
   }
 }
 @media (max-width: 370px) {

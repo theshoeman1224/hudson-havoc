@@ -410,6 +410,9 @@ dd {
 }
 
 .menu legend {
+  /* A line of its own in Safari too, see wardrobe.css. */
+  float: left;
+  width: 100%;
   padding: 0;
   font-weight: 600;
 }
