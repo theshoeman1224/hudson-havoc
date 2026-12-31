@@ -69,3 +69,13 @@ export function yawPitchRotation(yaw: number, pitch: number): Quat {
     w: cosYaw * cosPitch,
   };
 }
+
+/** Turns a vector by a rotation of length 1. */
+export function rotateInto(q: Readonly<Quat>, { x, y, z }: Readonly<Vec3>, out: Vec3): void {
+  const tx = 2 * (q.y * z - q.z * y);
+  const ty = 2 * (q.z * x - q.x * z);
+  const tz = 2 * (q.x * y - q.y * x);
+  out.x = x + q.w * tx + q.y * tz - q.z * ty;
+  out.y = y + q.w * ty + q.z * tx - q.x * tz;
+  out.z = z + q.w * tz + q.x * ty - q.y * tx;
+}

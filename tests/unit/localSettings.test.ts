@@ -9,6 +9,7 @@ describe('local settings', () => {
   it('survives a round trip', () => {
     const settings = {
       quality: 'high',
+      traffic: 'busy',
       showStats: true,
       character: 'woman',
       costume: 'emo',

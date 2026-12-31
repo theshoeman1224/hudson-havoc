@@ -46,6 +46,8 @@ export interface MapManifest {
     readonly heading: number;
   };
   readonly attribution: readonly Credit[];
+  /** File with the lanes for traffic. */
+  readonly lanes: string;
   readonly chunks: readonly ChunkEntry[];
 }
 
@@ -121,6 +123,11 @@ function readIntegers(value: unknown, where: string): readonly number[] {
     : fail(where, 'expected whole numbers');
 }
 
+function readFileName(value: unknown, where: string): string {
+  const file = readText(value, where);
+  return /^[\w-]+\.json$/.test(file) ? file : fail(where, 'the file must be a plain name');
+}
+
 function assertVersion({ version }: Json, where: string): void {
   if (version !== FORMAT_VERSION) {
     fail(where, `version ${String(version)} is not supported`);
@@ -141,13 +148,10 @@ export function parseManifest(value: unknown): MapManifest {
     const at = `${where}.chunks[${index}]`;
     const entry = readObject(item, at);
     const id = readText(entry.id, `${at}.id`);
-    const file = readText(entry.file, `${at}.file`);
+    const file = readFileName(entry.file, `${at}.file`);
     const [column, row] = readIntegers([entry.column, entry.row], at) as [number, number];
     if (id !== chunkId(column, row) || ids.has(id)) {
       fail(at, `wrong or repeated id "${id}"`);
-    }
-    if (!/^[\w-]+\.json$/.test(file)) {
-      fail(at, 'the file must be a plain name');
     }
     ids.add(id);
     return { id, column, row, file };
@@ -180,6 +184,7 @@ export function parseManifest(value: unknown): MapManifest {
     highest: readNumber(data.highest, `${where}.highest`),
     spawn: { x, y, z, heading },
     attribution,
+    lanes: readFileName(data.lanes, `${where}.lanes`),
     chunks,
   };
 }

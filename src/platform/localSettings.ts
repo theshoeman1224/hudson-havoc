@@ -2,10 +2,13 @@ import { CHARACTER_IDS, COSTUME_IDS, type Appearance } from '../config/costumes'
 
 export const QUALITY_LEVELS = ['low', 'medium', 'high'] as const;
 export type Quality = (typeof QUALITY_LEVELS)[number];
+export const TRAFFIC_LEVELS = ['off', 'light', 'normal', 'busy'] as const;
+export type TrafficLevel = (typeof TRAFFIC_LEVELS)[number];
 
 /** Preferences kept between visits. Never holds scores or progress. */
 export interface LocalSettings extends Appearance {
   readonly quality: Quality;
+  readonly traffic: TrafficLevel;
   readonly showStats: boolean;
   /** From 0 to 100. */
   readonly volume: number;
@@ -14,6 +17,7 @@ export interface LocalSettings extends Appearance {
 
 export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
   quality: 'medium',
+  traffic: 'normal',
   showStats: false,
   character: 'man',
   costume: 'hot-dog',
@@ -46,6 +50,8 @@ export function parseLocalSettings(raw: string | null): LocalSettings {
   return {
     quality:
       QUALITY_LEVELS.find((level) => level === data.quality) ?? DEFAULT_LOCAL_SETTINGS.quality,
+    traffic:
+      TRAFFIC_LEVELS.find((level) => level === data.traffic) ?? DEFAULT_LOCAL_SETTINGS.traffic,
     showStats:
       typeof data.showStats === 'boolean' ? data.showStats : DEFAULT_LOCAL_SETTINGS.showStats,
     character:

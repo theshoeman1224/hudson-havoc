@@ -10,6 +10,7 @@ export type SoundName =
   | 'crash'
   | 'bump'
   | 'squish'
+  | 'horn'
   | 'recovery';
 
 /** Loudness per sound, balanced by measurement so that none of them sticks out. */
@@ -23,6 +24,7 @@ const LEVELS: Readonly<Record<SoundName | 'motor' | 'rolling', number>> = {
   crash: 0.76,
   bump: 1.52,
   squish: 1.62,
+  horn: 1,
   recovery: 1.47,
   // 10% below the measured balance: a lasting hum tires the ear sooner than an effect.
   motor: 0.441,
@@ -175,6 +177,12 @@ const RECIPES: Readonly<Record<SoundName, (output: AudioNode, at: number) => voi
   },
   squish: (output, at) => {
     melody(output, at, [494, 587, 494, 587, 494], 0.045, 0.22);
+  },
+  horn: (output, at) => {
+    for (const start of [at, at + 0.17]) {
+      beep(output, start, { from: 392, seconds: 0.14, peak: 0.2, lowpass: 2600 });
+      beep(output, start, { from: 494, seconds: 0.14, peak: 0.2, lowpass: 2600 });
+    }
   },
   recovery: (output, at) => {
     melody(output, at, [262, 330, 392, 523, 659, 784], 0.07, 0.26);

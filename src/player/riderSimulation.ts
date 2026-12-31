@@ -479,7 +479,10 @@ export class RiderSimulation {
   /** The world may have changed since a pose was recorded, so check for room and ground again. */
   #isStandable({ foot: { x, y, z } }: RidePose): boolean {
     const center = { x, y: y + this.#halfHeight + RECOVERY_LIFT, z };
-    const hasGround = this.#physics.castRay(center, { x, y: y - 0.3, z }, this.#ground);
+    const hasGround = this.#physics.castRay(center, { x, y: y - 0.3, z }, this.#ground, {
+      // The roof of a vehicle that has driven on since is no place to stand.
+      staticOnly: true,
+    });
     return (
       hasGround &&
       this.#ground.normal.y >= SAFE_GROUND_NORMAL_Y &&

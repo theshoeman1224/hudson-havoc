@@ -35,6 +35,8 @@ export interface RideSoundConfig {
   readonly squishLandingSeconds: number;
   /** Impulse of the loudest bump into a loose object, in N·s. */
   readonly loudBumpImpulse: number;
+  /** Distance at which a horn is at its quietest, in meters. */
+  readonly hornReach: number;
 }
 
 /** From this share of top speed on, the scooter is no longer accelerating. */
@@ -91,6 +93,9 @@ export class RideSounds {
         } else {
           this.#output.play('bump', clamp(event.impulse / loudBumpImpulse, 0.4, 1));
         }
+        break;
+      case 'honked':
+        this.#output.play('horn', clamp(1 - event.distance / this.#config.hornReach, 0.25, 1));
         break;
       case 'crashed':
         this.#output.play('crash');

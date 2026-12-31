@@ -24,8 +24,7 @@ afterEach(() => {
 function startAt(x: number, z: number, heading = 0, looseProps = 0): Sandbox {
   events = [];
   return new Sandbox(harness.replaceWorld(), createTestBlock(looseProps), {
-    foot: { x, y: 0, z },
-    heading,
+    spawn: { foot: { x, y: 0, z }, heading },
   });
 }
 

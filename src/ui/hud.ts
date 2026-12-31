@@ -27,6 +27,8 @@ function describe(event: GameEvent): string | undefined {
       return 'Back on the scooter';
     case 'launched':
       return 'Pop! Up you go';
+    case 'honked':
+      return 'Beep beep!';
     case 'discovered':
       return 'You found a secret!';
     default:

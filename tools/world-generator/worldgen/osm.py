@@ -32,6 +32,8 @@ class Road:
     is_street: bool = False
     # The value of the tag in the source data.
     highway: str = ""
+    # 1 along the line, -1 against it, 0 for both ways.
+    oneway: int = 0
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,14 @@ def _building_height(tags: dict[str, str], ring_id: int) -> float:
     return 5.2 if ring_id % 3 == 0 else 7.4
 
 
+def _oneway(tags: dict[str, str]) -> int:
+    value = tags.get("oneway", "no")
+    if value == "-1":
+        return -1
+    is_circle = tags.get("junction") in ("roundabout", "circular")
+    return 1 if value in ("yes", "1", "true") or is_circle or tags.get("highway") == "motorway" else 0
+
+
 def _area_kind(tags: dict[str, str]) -> str | None:
     if tags.get("amenity") == "parking" and tags.get("parking", "surface") == "surface":
         return "parking"
@@ -139,7 +149,9 @@ def read_features(data: dict[str, Any], projection: LocalProjection) -> Features
                 width = tagged
             kind = "road" if highway in ROAD_WIDTHS else "path"
             is_street = kind == "road" and highway != "service"
-            result.roads.append(Road(way_id, kind, points, width, is_street, highway))
+            result.roads.append(
+                Road(way_id, kind, points, width, is_street, highway, _oneway(tags))
+            )
             continue
         ring = clean_ring(points)
         kind = _area_kind(tags)

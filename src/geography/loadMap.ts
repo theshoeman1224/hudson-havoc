@@ -1,4 +1,6 @@
+import { parseLaneGraph, type LaneGraph } from '../traffic/laneGraph';
 import {
+  FORMAT_VERSION,
   parseChunk,
   parseManifest,
   type ChunkData,
@@ -37,4 +39,8 @@ export async function loadChunk(
 ): Promise<ChunkData> {
   const data = await fetchJson(`assets/world/${manifest.id}/${entry.file}`, signal);
   return parseChunk(data, entry, manifest);
+}
+
+export async function loadLanes({ id, lanes }: MapManifest): Promise<LaneGraph> {
+  return parseLaneGraph(await fetchJson(`assets/world/${id}/${lanes}`), FORMAT_VERSION);
 }

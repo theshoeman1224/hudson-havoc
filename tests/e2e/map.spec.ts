@@ -4,11 +4,11 @@ import { expectSceneVisible, numberFrom, openGame, pauseGame, test, uiOf } from 
 
 const FIXTURES = new URL('../fixtures/world/', import.meta.url);
 
-/** Serves the invented test map, except for the given chunks. */
+/** Serves the invented test map, except for files whose names begin like the given ones. */
 async function serveFixtureMap(page: Page, missing: readonly string[] = []): Promise<void> {
   await page.route(/\/world\/fixture\//, async (route) => {
     const { pathname } = new URL(route.request().url());
-    if (missing.some((id) => pathname.includes(`/${id}-`))) {
+    if (missing.some((name) => pathname.includes(`/${name}-`))) {
       await route.abort();
       return;
     }
@@ -21,7 +21,7 @@ async function serveFixtureMap(page: Page, missing: readonly string[] = []): Pro
 
 test('rides on a generated map with its roads, credits and own session', async ({ page }) => {
   await serveFixtureMap(page);
-  await openGame(page, '?map=fixture');
+  await openGame(page, '?map=fixture&traffic=0');
   await expect(uiOf(page)).toHaveAttribute('data-chunks', '9');
   await expect(page.locator('.credits')).toHaveText('Invented data');
   await expectSceneVisible(page);
@@ -38,7 +38,7 @@ test('rides on a generated map with its roads, credits and own session', async (
 test('keeps the rider out of a part of the map that does not load', async ({ page }) => {
   test.slow();
   await serveFixtureMap(page, ['0_0']);
-  await openGame(page, '?map=fixture');
+  await openGame(page, '?map=fixture&traffic=0');
   expect(await numberFrom(page, 'chunks')).toBe(8);
   await page.keyboard.down('KeyW');
   await expect.poll(() => numberFrom(page, 'crashed')).toBeGreaterThan(0);
@@ -82,4 +82,42 @@ test('switches between the test block and the pilot map in the menu', async ({ p
   await expect(uiOf(page)).toHaveAttribute('data-map', '');
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
   expect(await numberFrom(page, 'native-bodies')).toBe(before);
+});
+
+test('drives traffic on the streets, as much as the player likes', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', ({ message }) => problems.push(message));
+  await serveFixtureMap(page);
+  await openGame(page, '?map=fixture');
+  await expect.poll(() => numberFrom(page, 'vehicles')).toBeGreaterThan(2);
+  await expectSceneVisible(page);
+  await pauseGame(page);
+  const traffic = page.getByRole('combobox', { name: 'Traffic' });
+  await expect(traffic).toHaveValue('normal');
+  await traffic.selectOption('Off');
+  // Applies to the ride at hand too, but vehicles in sight drive on.
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await expect(uiOf(page)).toHaveAttribute('data-runs', '2');
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expect.poll(() => numberFrom(page, 'steps')).toBeGreaterThan(30);
+  await expect(uiOf(page)).toHaveAttribute('data-vehicles', '0');
+  await page.reload();
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expect(uiOf(page)).toHaveAttribute('data-vehicles', '0');
+  expect(problems).toEqual([]);
+});
+
+test('rides without traffic when its lanes do not load', async ({ page }) => {
+  await serveFixtureMap(page, ['lanes']);
+  await openGame(page, '?map=fixture');
+  await expect.poll(() => numberFrom(page, 'steps')).toBeGreaterThan(30);
+  await expect(uiOf(page)).toHaveAttribute('data-vehicles', '0');
+  await pauseGame(page);
+  // The block without streets does not offer the choice at all.
+  await expect(page.getByRole('combobox', { name: 'Traffic' })).toBeVisible();
+  await page.getByRole('button', { name: 'Test block' }).click();
+  await expect(uiOf(page)).toHaveAttribute('data-map', '');
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await pauseGame(page);
+  await expect(page.getByRole('combobox', { name: 'Traffic' })).toBeHidden();
 });

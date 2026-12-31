@@ -20,6 +20,8 @@ type GameEventData =
   | { readonly type: 'toppled'; readonly objectId: string }
   /** A gadget threw the rider into the air. */
   | { readonly type: 'launched'; readonly objectId: string }
+  /** A driver complained about the rider, this many meters away. */
+  | { readonly type: 'honked'; readonly distance: number }
   | { readonly type: 'discovered'; readonly eggId: string; readonly points: number };
 
 export type GameEventType = GameEventData['type'];

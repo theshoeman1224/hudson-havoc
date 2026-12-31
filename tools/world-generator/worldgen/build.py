@@ -10,6 +10,7 @@ from typing import Any
 from .chunks import FORMAT_VERSION, LAYERS, ChunkBuilder, MapArea, chunk_id
 from .elevation import ElevationGrid
 from .geometry import is_inside
+from .lanes import lanes_of
 from .maps import map_config, map_names
 from .osm import read_features
 from .projection import LocalProjection
@@ -44,6 +45,7 @@ def build_map(config_path: Path) -> tuple[dict[str, bytes], list[str]]:
 
     features = read_features(osm, projection)
     survey = None
+    mapped = features.roads
     if "survey" in config["inputs"]:
         survey = json.loads((folder / config["inputs"]["survey"]).read_text())
         features = apply_survey(features, survey)
@@ -74,6 +76,11 @@ def build_map(config_path: Path) -> tuple[dict[str, bytes], list[str]]:
         entries.append(
             {"id": chunk["id"], "column": column, "row": row, "file": name, "bytes": len(data)}
         )
+    lanes = _encode(
+        {"version": FORMAT_VERSION, **lanes_of(mapped, features.roads, terrain.height_at, area.contains)}
+    )
+    lanes_name = f"lanes-{hashlib.sha256(lanes).hexdigest()[:10]}.json"
+    files[f"assets/world/{config['id']}/{lanes_name}"] = lanes
     spawn = config["spawn"]
     if not area.contains(spawn["x"], spawn["z"], 5):
         raise ValueError("the spawn point is outside the map")
@@ -92,6 +99,7 @@ def build_map(config_path: Path) -> tuple[dict[str, bytes], list[str]]:
             "spawn": {**spawn, "y": round(terrain.height_at(spawn["x"], spawn["z"]), 2)},
             "attribution": config["attribution"],
             "sources": config["sources"],
+            "lanes": lanes_name,
             "chunks": entries,
         }
     )

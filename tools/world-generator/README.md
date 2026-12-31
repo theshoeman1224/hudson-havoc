@@ -47,7 +47,7 @@ python3 survey/download.py hudson-pilot
 ## Modules
 
 `projection` (coordinates) · `elevation` and `osm` (inputs) · `geometry` · `terrain` (heights, level roads) · `survey` (applies measurements) · `shells` (walls, roofs, canopies)
-· `facades` (windows, doors) · `houses` (hand-made models) · `markings` (lane lines) · `chunks`
+· `facades` (windows, doors) · `houses` (hand-made models) · `markings` (lane lines) · `lanes` (where traffic drives, and who goes first) · `chunks`
 (meshes, trees, surfaces) · `maps` (finds a map by name) · `build` (files and manifest) · `fetch` (the only one that uses the network)
 
 See [decision 0009](../../docs/decisions/0009-geographic-data-and-streaming.md).
