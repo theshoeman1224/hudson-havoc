@@ -55,3 +55,17 @@ export function interpolatePose(from: Pose, to: Pose, alpha: number, out: Pose):
   out.rotation.z = z * inverseLength;
   out.rotation.w = w * inverseLength;
 }
+
+/** Rotation that turns +Z towards +X by `yaw`, then raises the nose by `pitch`. */
+export function yawPitchRotation(yaw: number, pitch: number): Quat {
+  const sinYaw = Math.sin(yaw / 2);
+  const cosYaw = Math.cos(yaw / 2);
+  const sinPitch = Math.sin(-pitch / 2);
+  const cosPitch = Math.cos(-pitch / 2);
+  return {
+    x: cosYaw * sinPitch,
+    y: sinYaw * cosPitch,
+    z: -sinYaw * sinPitch,
+    w: cosYaw * cosPitch,
+  };
+}

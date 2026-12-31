@@ -90,7 +90,7 @@ docs/
 .github/workflows/
 ```
 
-As of M0, `src/` contains `core`, `config`, `physics`, `platform`, `ui`, `rendering` (engine creation and canvas sizing) and `spike` (a disposable demo that M1 replaces).
+As of M1, `src/` contains `core`, `config`, `input`, `scooter`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (composition and loop), `platform` and `ui`.
 
 No folders should be created solely to match the layout before they have a purpose. Prefer straightforward modules over premature framework abstractions.
 
@@ -197,4 +197,6 @@ No login, analytics, telemetry, server or precise user location by default. No s
 
 Decided in M0: [dependency versions](docs/decisions/0001-toolchain.md) and [physics stepping](docs/decisions/0002-physics-boundary-and-stepping.md). Havok on mobile still needs physical-device measurement.
 
-Camera controller, the gameplay physics API (contacts, queries, forces), compressed asset formats, PWA caching, asset budgets and minimum device support remain engineering decisions to be confirmed during implementation. Record significant choices as short ADRs in docs/decisions/. See GAME_DESIGN.md and ROADMAP.md.
+Decided in M1: [rider controller, crash detection and chase camera](docs/decisions/0003-rider-controller.md).
+
+Compressed asset formats, PWA caching, asset budgets and minimum device support remain engineering decisions to be confirmed during implementation. Record significant choices as short ADRs in docs/decisions/. See GAME_DESIGN.md and ROADMAP.md.

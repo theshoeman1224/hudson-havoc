@@ -23,14 +23,20 @@ Exit gate: production build passes; CI checks can run from clean checkout; test 
 
 ### M1 — Rideable vertical slice
 
-- [ ] Create a primitive electric stand-up scooter and test block with ground, slopes, simple ramps and obstacles.
-- [ ] Shared action input; desktop direction, acceleration/brake and jump.
-- [ ] Arcade handling with fixed simulation timing and third-person chase camera.
-- [ ] Implement graphical rider placeholder, grounding, collision and jump/land events.
-- [ ] Add crash/ragdoll-like visual and automatic recovery through a clear-pose strategy.
-- [ ] Add configurable handling parameters and automated tests for key state transitions.
+- [x] Create a primitive electric stand-up scooter and test block with ground, slopes, simple ramps and obstacles.
+- [x] Shared action input; desktop direction, acceleration/brake and jump.
+- [x] Arcade handling with fixed simulation timing and third-person chase camera.
+- [x] Implement graphical rider placeholder, grounding, collision and jump/land events.
+- [x] Add crash/ragdoll-like visual and automatic recovery through a clear-pose strategy.
+- [x] Add configurable handling parameters and automated tests for key state transitions.
 
 Exit gate: ride, steer, jump, land, collide and automatically recover repeatably without getting stuck. Character and scooter art can remain primitive.
+
+**Status (2026-12-31): complete. The user played it on desktop and found the scooter movement smooth.**
+- Exit gate evidence: four seeded five-minute random rides through the real physics engine stay in bounds, keep moving
+  and recover from every crash. Browser tests ride, jump, crash and recover by keyboard in four browser setups.
+- 74 unit/integration tests and 32 browser tests pass. Baseline: [docs/testing/m1-baseline.md](docs/testing/m1-baseline.md).
+- Design and tradeoffs: [docs/decisions/0003-rider-controller.md](docs/decisions/0003-rider-controller.md).
 
 ### M2 — Mobile-first controls and performance
 

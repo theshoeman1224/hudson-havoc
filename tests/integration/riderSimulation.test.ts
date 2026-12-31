@@ -1,0 +1,288 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { HANDLING, RIDER, SIMULATION } from '../../src/config/gameConfig';
+import type { GameEvent } from '../../src/core/gameEvent';
+import type { Vec3 } from '../../src/core/pose';
+import { NEUTRAL_INPUT, type InputSnapshot } from '../../src/input/inputSnapshot';
+import type { BodyDescriptor } from '../../src/physics/physicsWorld';
+import { RiderSimulation } from '../../src/player/riderSimulation';
+import type { RidePose } from '../../src/player/safePoseHistory';
+import { BLOCK_SIZE, createProps, createStaticObjects, SPAWN } from '../../src/world/testBlock';
+import { createPhysicsHarness, type PhysicsHarness } from './physicsHarness';
+
+const GO: InputSnapshot = { ...NEUTRAL_INPUT, throttle: 1 };
+const BRAKE: InputSnapshot = { ...NEUTRAL_INPUT, brake: 1 };
+const JUMP: InputSnapshot = { ...NEUTRAL_INPUT, jumpPressed: true };
+const FLOOR: BodyDescriptor = {
+  shape: { kind: 'box', size: { x: 200, y: 1, z: 200 } },
+  mass: null,
+  position: { x: 0, y: -0.5, z: 0 },
+};
+
+let harness: PhysicsHarness;
+let events: GameEvent[];
+
+beforeEach(async () => {
+  harness = await createPhysicsHarness();
+  events = [];
+});
+
+afterEach(() => {
+  harness.dispose();
+});
+
+function wallAt(z: number): BodyDescriptor {
+  return {
+    shape: { kind: 'box', size: { x: 40, y: 4, z: 1 } },
+    mass: null,
+    position: { x: 0, y: 2, z },
+  };
+}
+
+function createRider(
+  bodies: readonly BodyDescriptor[],
+  spawn: RidePose = { foot: { x: 0, y: 0, z: 0 }, heading: 0 },
+): RiderSimulation {
+  bodies.forEach((body) => harness.world.createBody(body));
+  return new RiderSimulation({
+    physics: harness.world,
+    handling: HANDLING,
+    config: RIDER,
+    spawn,
+    stepSeconds: SIMULATION.stepSeconds,
+  });
+}
+
+function run(rider: RiderSimulation, seconds: number, input = NEUTRAL_INPUT): void {
+  for (let step = 0; step < Math.round(seconds * 60); step += 1) {
+    events.push(...rider.step(input));
+    harness.world.step(SIMULATION.stepSeconds);
+  }
+}
+
+/** Runs until `done`, failing instead of hanging if that never happens. */
+function runUntil(rider: RiderSimulation, done: () => boolean, input = NEUTRAL_INPUT): void {
+  for (let step = 0; step < 60 * 30; step += 1) {
+    if (done()) return;
+    run(rider, 1 / 60, input);
+  }
+  throw new Error('Condition not reached within 30 simulated seconds');
+}
+
+function footOf(rider: RiderSimulation): Vec3 {
+  const foot = { x: 0, y: 0, z: 0 };
+  rider.readFoot(foot);
+  return foot;
+}
+
+const typesOf = (list: readonly GameEvent[]): string[] => list.map(({ type }) => type);
+
+describe('RiderSimulation riding', () => {
+  it('accelerates to top speed, brakes to a stop and then reverses', () => {
+    const rider = createRider([FLOOR]);
+    run(rider, 3, GO);
+    expect(rider.speed).toBeCloseTo(HANDLING.maxSpeed, 0);
+    expect(footOf(rider).z).toBeGreaterThan(20);
+    run(rider, 0.75, BRAKE);
+    expect(Math.abs(rider.speed)).toBeLessThan(1);
+    run(rider, 1, BRAKE);
+    expect(rider.speed).toBeCloseTo(-HANDLING.maxReverseSpeed, 0);
+    expect(events).toEqual([]);
+  });
+
+  it('turns right towards +X when steering right', () => {
+    const rider = createRider([FLOOR]);
+    run(rider, 1.5, { ...GO, steer: 1 });
+    expect(rider.heading).toBeGreaterThan(1);
+    expect(footOf(rider).x).toBeGreaterThan(2);
+  });
+
+  it('jumps once per press and reports the landing', () => {
+    const rider = createRider([FLOOR]);
+    run(rider, 0.5);
+    run(rider, 1 / 60, JUMP);
+    run(rider, 0.4);
+    expect(footOf(rider).y).toBeGreaterThan(1.5);
+    expect(rider.grounded).toBe(false);
+    run(rider, 1.5);
+    expect(rider.grounded).toBe(true);
+    expect(typesOf(events)).toEqual(['jumped', 'landed']);
+  });
+
+  it('buffers a jump pressed just before landing', () => {
+    const rider = createRider([FLOOR]);
+    run(rider, 0.5);
+    run(rider, 1 / 60, JUMP);
+    runUntil(rider, () => footOf(rider).y >= 0.7);
+    runUntil(rider, () => footOf(rider).y <= 0.5);
+    run(rider, 1 / 60, JUMP);
+    run(rider, 0.3);
+    expect(typesOf(events)).toEqual(['jumped', 'landed', 'jumped']);
+  });
+
+  it('ignores a jump pressed in mid-air', () => {
+    const rider = createRider([FLOOR]);
+    run(rider, 0.5);
+    run(rider, 1 / 60, JUMP);
+    run(rider, 0.3);
+    run(rider, 1 / 60, JUMP);
+    run(rider, 1.5);
+    expect(typesOf(events)).toEqual(['jumped', 'landed']);
+  });
+
+  it('stays parked on a slope without input', () => {
+    const slope: BodyDescriptor = {
+      shape: { kind: 'box', size: { x: 20, y: 1, z: 40 } },
+      mass: null,
+      position: { x: 0, y: -0.5, z: 0 },
+      rotation: { x: Math.sin(-0.1), y: 0, z: 0, w: Math.cos(-0.1) },
+    };
+    const rider = createRider([slope]);
+    run(rider, 1);
+    const before = footOf(rider);
+    run(rider, 4);
+    expect(Math.abs(footOf(rider).z - before.z)).toBeLessThan(0.3);
+  });
+});
+
+describe('RiderSimulation crashes', () => {
+  it('goes riding, crashed, recovering, riding after hitting a wall', () => {
+    const rider = createRider([FLOOR, wallAt(20)]);
+    const modes: string[] = [];
+    for (let step = 0; step < 360; step += 1) {
+      run(rider, 1 / 60, modes.includes('crashed') ? NEUTRAL_INPUT : GO);
+      if (modes.at(-1) !== rider.mode) modes.push(rider.mode);
+    }
+    expect(modes).toEqual(['riding', 'crashed', 'recovering', 'riding']);
+    expect(typesOf(events)).toEqual(['crashed', 'recovered']);
+    expect(events[0]).toMatchObject({ cause: 'impact' });
+    // Recovered on the ground, clear of the wall, and rideable.
+    const foot = footOf(rider);
+    expect(foot.y).toBeCloseTo(0, 1);
+    expect(foot.z).toBeLessThan(20 - RIDER.recoveryClearance);
+    run(rider, 0.5, GO);
+    expect(rider.speed).toBeGreaterThan(3);
+  });
+
+  it('only bumps when touching a wall slowly', () => {
+    const rider = createRider([FLOOR, wallAt(2)]);
+    run(rider, 3, GO);
+    expect(rider.mode).toBe('riding');
+    expect(events).toEqual([]);
+  });
+
+  it('does not crash when landing from a high drop', () => {
+    const rider = createRider([FLOOR], { foot: { x: 0, y: 12, z: 0 }, heading: 0 });
+    run(rider, 3, GO);
+    expect(typesOf(events)).toEqual(['landed']);
+  });
+
+  it('returns to safety after falling out of the world', () => {
+    const island = { ...FLOOR, shape: { kind: 'box', size: { x: 20, y: 1, z: 20 } } } as const;
+    const rider = createRider([island]);
+    run(rider, 3, GO);
+    run(rider, 4);
+    expect(events).toMatchObject([{ type: 'crashed', cause: 'fell' }, { type: 'recovered' }]);
+    expect(footOf(rider).y).toBeCloseTo(0, 1);
+  });
+
+  it('avoids recovery poses that have since been blocked', () => {
+    const rider = createRider([FLOOR, wallAt(20)]);
+    runUntil(rider, () => rider.mode !== 'riding', GO);
+    // Bury the whole approach, leaving only the area behind the spawn point.
+    harness.world.createBody({
+      shape: { kind: 'box', size: { x: 40, y: 4, z: 20 } },
+      mass: null,
+      position: { x: 0, y: 2, z: 11 },
+    });
+    run(rider, 3);
+    expect(rider.mode).toBe('riding');
+    expect(footOf(rider).z).toBeLessThan(1);
+    expect(footOf(rider).y).toBeCloseTo(0, 1);
+  });
+
+  it('releases tumbling bodies after each recovery and on disposal', () => {
+    const rider = createRider([FLOOR, wallAt(20)]);
+    const before = harness.world.nativeObjectCounts();
+    runUntil(rider, () => rider.mode !== 'riding', GO);
+    expect(harness.world.nativeObjectCounts().bodies).toBe(before.bodies + 1);
+    run(rider, 3);
+    expect(harness.world.nativeObjectCounts()).toEqual(before);
+    rider.dispose();
+    expect(harness.world.nativeObjectCounts().bodies).toBe(before.bodies - 1);
+  });
+
+  it('gives every event a unique, increasing id', () => {
+    const rider = createRider([FLOOR, wallAt(20)]);
+    run(rider, 20, GO);
+    const ids = events.map(({ id }) => id);
+    expect(ids.length).toBeGreaterThan(3);
+    expect(ids).toEqual(ids.map((_, index) => index + 1));
+  });
+});
+
+describe('RiderSimulation on the test block', () => {
+  const bodies = (): BodyDescriptor[] =>
+    [...createStaticObjects(), ...createProps(24)].map(({ body }) => body);
+
+  it('flies off the first ramp and lands without crashing', () => {
+    const rider = createRider(bodies(), SPAWN);
+    let peak = 0;
+    for (let step = 0; step < 300; step += 1) {
+      run(rider, 1 / 60, GO);
+      peak = Math.max(peak, footOf(rider).y);
+    }
+    expect(peak).toBeGreaterThan(2);
+    expect(typesOf(events)[0]).toBe('landed');
+  });
+
+  it('climbs the hill, crosses the top and rides down', () => {
+    const rider = createRider(bodies(), { foot: { x: -28, y: 0, z: -45 }, heading: 0 });
+    let peak = 0;
+    const crossed = (): boolean => {
+      const { y, z } = footOf(rider);
+      peak = Math.max(peak, y);
+      return z >= 28;
+    };
+    runUntil(rider, crossed, { ...GO, throttle: 0.6 });
+    expect(events.filter(({ type }) => type === 'crashed')).toEqual([]);
+    expect(peak).toBeCloseTo(20 * Math.sin((11 * Math.PI) / 180), 0);
+  });
+
+  // The M1 exit gate: ride, steer, jump, land, collide and recover repeatedly without sticking.
+  it.each([1, 2, 3, 4])('survives five minutes of random riding (seed %i)', (seed) => {
+    let state = seed * 7919;
+    const random = (): number => {
+      state = (state * 48271) % 2147483647;
+      return state / 2147483647;
+    };
+    const rider = createRider(bodies(), SPAWN);
+    let input = GO;
+    let farthest = 0;
+    let anchor = footOf(rider);
+    for (let second = 0; second < 300; second += 1) {
+      const steer = Math.round(random() * 2 - 1);
+      input = { ...input, steer, throttle: random() < 0.85 ? 1 : 0, brake: random() < 0.1 ? 1 : 0 };
+      run(rider, 1 / 60, { ...input, jumpPressed: random() < 0.3 });
+      run(rider, 59 / 60, input);
+      const foot = footOf(rider);
+      expect(foot.y).toBeGreaterThan(-1);
+      expect(Math.abs(foot.x)).toBeLessThan(BLOCK_SIZE / 2);
+      expect(Math.abs(foot.z)).toBeLessThan(BLOCK_SIZE / 2);
+      farthest = Math.max(farthest, Math.hypot(foot.x - anchor.x, foot.z - anchor.z));
+      if (second % 30 === 29) {
+        // In every half minute the rider must have been able to get somewhere.
+        expect(farthest).toBeGreaterThan(5);
+        farthest = 0;
+        anchor = foot;
+      }
+    }
+    const count = (type: GameEvent['type']): number =>
+      events.filter((event) => event.type === type).length;
+    expect(count('crashed')).toBeGreaterThan(3);
+    expect(count('landed')).toBeGreaterThan(10);
+    expect(count('crashed') - count('recovered')).toBeLessThanOrEqual(1);
+    expect(events.filter((event) => event.type === 'crashed' && event.cause === 'fell')).toEqual(
+      [],
+    );
+  });
+});

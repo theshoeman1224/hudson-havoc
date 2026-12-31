@@ -22,7 +22,7 @@ body {
   touch-action: none;
 }
 
-.spike-panel {
+.game-panel {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 0.5rem);
   left: calc(env(safe-area-inset-left) + 0.5rem);
@@ -36,11 +36,11 @@ body {
   line-height: 1.35;
 }
 
-.spike-panel p {
+.game-panel p {
   margin: 0 0 0.5rem;
 }
 
-.spike-panel dl {
+.game-panel dl {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.125rem 0.75rem;
@@ -48,20 +48,20 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.spike-panel dl[hidden] {
+.game-panel [hidden] {
   display: none;
 }
 
-.spike-panel dt {
+.game-panel dt {
   color: #b9c7d6;
 }
 
-.spike-panel dd {
+.game-panel dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.spike-panel button {
+.game-panel button {
   min-height: 2.75rem;
   padding: 0 1rem;
   border: 0;
@@ -73,11 +73,29 @@ body {
   touch-action: manipulation;
 }
 
-.spike-panel button:focus-visible {
+.game-panel button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 2px;
 }
 
-.spike-panel button:disabled {
+.game-panel button:disabled {
   opacity: 0.5;
+}
+
+.game-panel output {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-panel .game-event {
+  min-height: 1.35em;
+  color: #ffc93c;
+  font-weight: 600;
+}
+
+.game-panel summary {
+  padding: 0.375rem 0;
+  cursor: pointer;
 }

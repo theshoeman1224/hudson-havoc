@@ -1,6 +1,6 @@
 /**
  * Repeatable desktop baseline: builds the app, serves it on localhost, and measures fixed
- * scenarios in full Chromium. Usage: `npm run bench`. See docs/testing/m0-baseline.md.
+ * scenarios in full Chromium. Usage: `npm run bench`. See docs/testing/m1-baseline.md.
  *
  * CPU throttling is a stress test, not a substitute for measuring a phone.
  */
@@ -12,14 +12,14 @@ import { build, preview } from 'vite';
 
 const PORT = 4198;
 const URL_ROOT = `http://localhost:${PORT}/`;
-/** Frames sampled per scenario; starts at spawn so that falling and colliding is included. */
+/** Frames sampled per scenario; the throttle is held, so riding is included. */
 const MIN_STEPS = 330;
 const SCENARIOS = [
-  { bodies: 60, cpuSlowdown: 1 },
-  { bodies: 200, cpuSlowdown: 1 },
-  { bodies: 500, cpuSlowdown: 1 },
-  { bodies: 60, cpuSlowdown: 6 },
-  { bodies: 200, cpuSlowdown: 6 },
+  { props: 60, cpuSlowdown: 1 },
+  { props: 200, cpuSlowdown: 1 },
+  { props: 500, cpuSlowdown: 1 },
+  { props: 60, cpuSlowdown: 6 },
+  { props: 200, cpuSlowdown: 6 },
 ];
 
 await build({ logLevel: 'warn' });
@@ -41,7 +41,9 @@ try {
       const session = await page.context().newCDPSession(page);
       await session.send('Emulation.setCPUThrottlingRate', { rate: scenario.cpuSlowdown });
     }
-    await page.goto(`${URL_ROOT}?bodies=${scenario.bodies}`);
+    await page.goto(`${URL_ROOT}?props=${scenario.props}`);
+    await page.waitForSelector('[data-state=running]');
+    await page.keyboard.down('KeyW');
     await page.waitForFunction(
       (steps) => Number(document.getElementById('ui-root')?.dataset.steps) >= steps,
       MIN_STEPS,
@@ -49,7 +51,7 @@ try {
     );
     const { json, readyMs } = await page.evaluate(() => ({
       json: document.getElementById('ui-root')?.dataset.report ?? '',
-      readyMs: performance.getEntriesByName('spike-ready')[0]?.startTime ?? Number.NaN,
+      readyMs: performance.getEntriesByName('game-ready')[0]?.startTime ?? Number.NaN,
     }));
     const files = await Promise.all(bodies);
     download = {
@@ -63,7 +65,7 @@ try {
 
   console.table(
     results.map(({ scenario, readyMs, report }) => ({
-      bodies: scenario.bodies,
+      props: scenario.props,
       'CPU slowdown': `${scenario.cpuSlowdown}x`,
       'ready ms': Math.round(readyMs),
       'mean FPS': Math.round(1000 / report.frame.mean),

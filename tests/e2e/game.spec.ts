@@ -1,7 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-const STATIC_BODIES = 6;
-
 function panelOf(page: Page): Locator {
   return page.locator('#ui-root');
 }
@@ -10,7 +8,7 @@ async function numberFrom(page: Page, attribute: string): Promise<number> {
   return Number(await panelOf(page).getAttribute(`data-${attribute}`));
 }
 
-async function openSpike(page: Page, query = ''): Promise<void> {
+async function openGame(page: Page, query = ''): Promise<void> {
   await page.goto(`./${query}`);
   await expect(panelOf(page)).toHaveAttribute('data-state', 'running');
 }
@@ -44,7 +42,7 @@ async function countSceneColors(page: Page): Promise<number> {
   }, image.toString('base64'));
 }
 
-test('renders the scene and simulates falling bodies', async ({ page, baseURL }) => {
+test('renders the test block and settles the rider', async ({ page, baseURL }) => {
   const problems: string[] = [];
   const foreignRequests: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
@@ -60,31 +58,62 @@ test('renders the scene and simulates falling bodies', async ({ page, baseURL })
     }
   });
 
-  await openSpike(page);
-  // Bodies spawn at 7 m or higher and must end up at rest, stacked low but above the ground.
-  await expect.poll(() => numberFrom(page, 'highest')).toBeLessThan(6);
-  expect(await numberFrom(page, 'lowest')).toBeGreaterThan(0.2);
-  // Sky, ground, fence, ramp and props; a blank or failed canvas has one or two.
+  await openGame(page);
+  await expect(panelOf(page)).toHaveAttribute('data-grounded', 'true');
+  await expect.poll(async () => Math.abs(await numberFrom(page, 'y'))).toBeLessThan(0.03);
+  // Sky, grass, road, fence and obstacles; a blank or failed canvas has one or two.
   expect(await countSceneColors(page)).toBeGreaterThan(4);
   expect(problems).toEqual([]);
   expect(foreignRequests).toEqual([]);
 });
 
 test('restarts repeatedly without leaking native physics objects', async ({ page }) => {
-  await openSpike(page, '?bodies=20');
+  await openGame(page, '?props=20');
   const panel = panelOf(page);
+  const bodies = await numberFrom(page, 'native-bodies');
   const shapes = await numberFrom(page, 'native-shapes');
+  expect(bodies).toBeGreaterThan(20);
   for (let run = 2; run <= 6; run += 1) {
     await expect.poll(() => numberFrom(page, 'steps')).toBeGreaterThan(5);
-    await page.getByRole('button', { name: 'Restart scene' }).click();
+    await page.getByRole('button', { name: 'Restart' }).click();
     await expect(panel).toHaveAttribute('data-runs', String(run));
   }
-  expect(await numberFrom(page, 'native-bodies')).toBe(20 + STATIC_BODIES);
+  expect(await numberFrom(page, 'native-bodies')).toBe(bodies);
   expect(await numberFrom(page, 'native-shapes')).toBe(shapes);
 });
 
+test('rides, jumps, crashes and recovers with the keyboard', async ({ page }) => {
+  await openGame(page);
+  const panel = panelOf(page);
+  await expect(panel).toHaveAttribute('data-grounded', 'true');
+
+  await page.keyboard.press('Space');
+  await expect(panel).toHaveAttribute('data-jumped', '1');
+  await expect(panel).toHaveAttribute('data-landed', '1');
+
+  // Turn towards the nearby side fence and hold the throttle until impact.
+  await page.keyboard.down('KeyW');
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(() => numberFrom(page, 'x')).toBeLessThan(-4);
+  await page.keyboard.up('ArrowLeft');
+  await expect.poll(() => numberFrom(page, 'crashed')).toBeGreaterThan(0);
+  await page.keyboard.up('KeyW');
+  await expect.poll(() => numberFrom(page, 'recovered')).toBeGreaterThan(0);
+  await expect(panel).toHaveAttribute('data-mode', 'riding');
+  await expect(panel).toHaveAttribute('data-grounded', 'true');
+});
+
+test('stops accelerating when the window loses focus', async ({ page }) => {
+  await openGame(page);
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => numberFrom(page, 'speed')).toBeGreaterThan(2);
+  // The key is still physically held; only the blur can release it.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(() => numberFrom(page, 'speed')).toBe(0);
+});
+
 test('pauses the simulation while the page is hidden', async ({ page }) => {
-  await openSpike(page, '?bodies=5');
+  await openGame(page, '?props=5');
   const setVisibility = (state: DocumentVisibilityState): Promise<void> =>
     page.evaluate((value) => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, value });
@@ -113,18 +142,18 @@ test('explains when WebGL 2 is unavailable', async ({ page }) => {
 
 test('recovers from a failed physics download', async ({ page }) => {
   await page.route('**/*.wasm', (route) => route.abort());
-  await page.goto('./?bodies=5');
+  await page.goto('./?props=5');
   const panel = panelOf(page);
   await expect(panel).toHaveAttribute('data-state', 'error');
   await expect(page.getByRole('status')).toContainText('Could not start');
 
   await page.unroute('**/*.wasm');
-  await page.getByRole('button', { name: 'Restart scene' }).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
   await expect(panel).toHaveAttribute('data-state', 'running');
 });
 
 test('fits the viewport after a resize', async ({ page }) => {
-  await openSpike(page, '?bodies=5&dpr=1');
+  await openGame(page, '?props=5&dpr=1');
   for (const size of [
     { width: 400, height: 800 },
     { width: 800, height: 400 },
@@ -137,7 +166,7 @@ test('fits the viewport after a resize', async ({ page }) => {
       y: document.documentElement.scrollHeight - window.innerHeight,
     }));
     expect(overflow).toEqual({ x: 0, y: 0 });
-    const button = await page.getByRole('button', { name: 'Restart scene' }).boundingBox();
+    const button = await page.getByRole('button', { name: 'Restart' }).boundingBox();
     expect(button && button.y + button.height).toBeLessThanOrEqual(size.height);
   }
 });

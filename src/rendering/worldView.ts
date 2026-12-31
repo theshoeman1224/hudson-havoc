@@ -1,0 +1,88 @@
+// Registers Mesh.createInstance; required for the deep-import build.
+import '@babylonjs/core/Meshes/instancedMesh';
+import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Scene } from '@babylonjs/core/scene';
+import type { Pose, Vec3 } from '../core/pose';
+import type { Decal, Rgb, SolidShape } from '../world/testBlock';
+
+const DECAL_THICKNESS = 0.02;
+
+/** Applies a simulated pose to a node that has a rotation quaternion. */
+export function applyPose(node: TransformNode, { position, rotation }: Pose): void {
+  node.position.set(position.x, position.y, position.z);
+  node.rotationQuaternion ??= Quaternion.Identity();
+  node.rotationQuaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+}
+
+/** Lights, camera and instanced primitives. Draws what it is told and holds no game state. */
+export class WorldView {
+  readonly #prototypes: Record<SolidShape['kind'], Mesh>;
+  readonly #camera: TargetCamera;
+  readonly #cameraTarget = new Vector3();
+
+  constructor(scene: Scene) {
+    scene.clearColor = new Color4(0.56, 0.77, 0.91, 1);
+    this.#camera = new TargetCamera('chase', Vector3.Zero(), scene);
+    this.#camera.minZ = 0.1;
+    this.#camera.maxZ = 250;
+
+    const sky = new HemisphericLight('sky', new Vector3(0, 1, 0), scene);
+    sky.intensity = 0.75;
+    sky.groundColor = new Color3(0.45, 0.48, 0.5);
+    const sun = new DirectionalLight('sun', new Vector3(-0.5, -1, 0.35), scene);
+    sun.intensity = 0.6;
+
+    const material = new StandardMaterial('matte', scene);
+    material.specularColor = Color3.Black();
+    const prepare = (mesh: Mesh): Mesh => {
+      mesh.material = material;
+      mesh.isVisible = false;
+      mesh.isPickable = false;
+      mesh.registerInstancedBuffer('color', 4);
+      return mesh;
+    };
+    // Unit-sized prototypes: every object is an instance, so draw calls do not grow with count.
+    this.#prototypes = {
+      box: prepare(CreateBox('box', { size: 1 }, scene)),
+      sphere: prepare(CreateSphere('sphere', { diameter: 1, segments: 8 }, scene)),
+    };
+  }
+
+  add(shape: SolidShape, color: Rgb): InstancedMesh {
+    const { x, y, z } =
+      shape.kind === 'box'
+        ? shape.size
+        : { x: shape.radius * 2, y: shape.radius * 2, z: shape.radius * 2 };
+    return this.addPart(shape.kind, { x, y, z }, color);
+  }
+
+  /** Adds a primitive stretched to `size`, for building simple models. */
+  addPart(kind: SolidShape['kind'], size: Vec3, color: Rgb): InstancedMesh {
+    const instance = this.#prototypes[kind].createInstance(kind);
+    instance.scaling.set(size.x, size.y, size.z);
+    instance.isPickable = false;
+    instance.instancedBuffers.color = new Color4(color[0], color[1], color[2], 1);
+    return instance;
+  }
+
+  addDecal({ x, z, width, length, color }: Decal, layer: number): void {
+    const decal = this.addPart('box', { x: width, y: DECAL_THICKNESS, z: length }, color);
+    // Stack overlapping decals so that they do not flicker against each other.
+    decal.position.set(x, layer * 0.01, z);
+  }
+
+  lookFrom(position: Vec3, target: Vec3): void {
+    this.#camera.position.set(position.x, position.y, position.z);
+    this.#camera.setTarget(this.#cameraTarget.set(target.x, target.y, target.z));
+  }
+}

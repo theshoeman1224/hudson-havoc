@@ -3,6 +3,8 @@
 Measured 2026-12-31 with `npm run bench`. **Desktop only. These numbers do not predict phone performance**; phone
 results belong in [mobile-verification.md](mobile-verification.md).
 
+_Historical: M1 replaced this scene. Current numbers are in [m1-baseline.md](m1-baseline.md)._
+
 ## Environment
 
 - AMD Ryzen 9 9950X, NVIDIA GeForce RTX 5060 Ti, Linux, Node 22.22.1

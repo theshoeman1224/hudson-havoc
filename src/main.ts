@@ -1,11 +1,13 @@
 import './ui/styles.css';
-import { parseSpikeSettings } from './config/spikeConfig';
-import { startEngineSpike, type EngineSpike } from './spike/engineSpike';
-import { SpikePanel } from './ui/spikePanel';
+import { parseSettings } from './config/gameConfig';
+import { startRideGame, type RideGame } from './game/rideGame';
+import { GamePanel } from './ui/gamePanel';
 
-const REPORT_INTERVAL_MS = 500;
+const REPORT_INTERVAL_MS = 200;
 /** User-timing mark read by tools/benchmark.mjs. */
-const READY_MARK = 'spike-ready';
+const READY_MARK = 'game-ready';
+const KEYBOARD_HINT = 'WASD or arrows to ride, Space to jump.';
+const TOUCH_HINT = 'Needs a keyboard for now. Touch controls are the next milestone.';
 
 function requireElement<T extends HTMLElement>(id: string, type: new () => T): T {
   const element = document.getElementById(id);
@@ -15,19 +17,22 @@ function requireElement<T extends HTMLElement>(id: string, type: new () => T): T
   return element;
 }
 
-const settings = parseSpikeSettings(window.location.search);
+const settings = parseSettings(window.location.search);
 const canvas = requireElement('game-canvas', HTMLCanvasElement);
-let spike: EngineSpike | undefined;
+const hint = window.matchMedia('(any-pointer: fine)').matches ? KEYBOARD_HINT : TOUCH_HINT;
+let game: RideGame | undefined;
 
 async function start(): Promise<void> {
-  panel.setState('loading', 'Loading engine…');
-  spike?.dispose();
-  spike = undefined;
+  panel.setState('loading', 'Loading…');
+  game?.dispose();
+  game = undefined;
   try {
-    spike = await startEngineSpike(canvas, settings);
+    game = await startRideGame(canvas, settings, (event) => {
+      panel.showEvent(event);
+    });
     performance.mark(READY_MARK);
-    panel.showReport(spike.report());
-    panel.setState('running', 'M0 engine spike. Drag to orbit.');
+    panel.showReport(game.report());
+    panel.setState('running', hint);
   } catch (error) {
     console.error(error);
     const reason = error instanceof Error ? error.message : 'Unknown error';
@@ -35,11 +40,11 @@ async function start(): Promise<void> {
   }
 }
 
-const panel = new SpikePanel(requireElement('ui-root', HTMLDivElement), () => void start());
+const panel = new GamePanel(requireElement('ui-root', HTMLDivElement), () => void start());
 
 setInterval(() => {
-  if (spike) {
-    panel.showReport(spike.report());
+  if (game) {
+    panel.showReport(game.report());
   }
 }, REPORT_INTERVAL_MS);
 

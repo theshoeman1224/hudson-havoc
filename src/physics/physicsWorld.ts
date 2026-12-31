@@ -3,7 +3,15 @@ import type { Pose, Quat, Vec3 } from '../core/pose';
 /** Collider geometry in meters. Deliberately independent of any visual mesh. */
 export type ColliderShape =
   | { readonly kind: 'box'; readonly size: Readonly<Vec3> }
-  | { readonly kind: 'sphere'; readonly radius: number };
+  | { readonly kind: 'sphere'; readonly radius: number }
+  | CapsuleShape;
+
+/** Upright capsule; `height` includes both rounded ends. */
+export interface CapsuleShape {
+  readonly kind: 'capsule';
+  readonly radius: number;
+  readonly height: number;
+}
 
 export interface BodyDescriptor {
   readonly shape: ColliderShape;
@@ -13,12 +21,38 @@ export interface BodyDescriptor {
   readonly rotation?: Readonly<Quat>;
   readonly friction?: number;
   readonly restitution?: number;
+  readonly linearVelocity?: Readonly<Vec3>;
+  readonly angularVelocity?: Readonly<Vec3>;
+  /**
+   * For bodies driven by a controller through `setVelocity`: never rotates, sleeps, rubs or
+   * bounces, so the controller alone decides how it moves.
+   */
+  readonly character?: boolean;
 }
 
 export interface PhysicsBodyHandle {
   /** Copies the pose as of the latest completed step into `out`. */
   readPose(out: Pose): void;
+  readVelocity(out: Vec3): void;
+  setVelocity(velocity: Readonly<Vec3>): void;
   dispose(): void;
+}
+
+export interface RayHit {
+  readonly point: Vec3;
+  readonly normal: Vec3;
+  /** Distance along the ray, from 0 at the start to 1 at the end. */
+  fraction: number;
+}
+
+export interface RayFilter {
+  readonly ignore?: PhysicsBodyHandle | undefined;
+  /** Only hit static bodies, passing through props and characters. */
+  readonly staticOnly?: boolean;
+}
+
+export function createRayHit(): RayHit {
+  return { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 }, fraction: 1 };
 }
 
 /** Objects alive inside the native physics library, across every world. Used to detect leaks. */
@@ -34,6 +68,10 @@ export interface NativeObjectCounts {
 export interface PhysicsWorld {
   createBody(descriptor: BodyDescriptor): PhysicsBodyHandle;
   step(seconds: number): void;
+  /** Finds the first body between two points. Fills `out` and returns true on a hit. */
+  castRay(from: Readonly<Vec3>, to: Readonly<Vec3>, out: RayHit, filter?: RayFilter): boolean;
+  /** True when an unrotated shape at `position` would touch nothing. */
+  isClear(shape: ColliderShape, position: Readonly<Vec3>): boolean;
   nativeObjectCounts(): NativeObjectCounts;
   /** Releases the world and every body created from it. Safe to call twice. */
   dispose(): void;
@@ -52,7 +90,11 @@ export function assertValidBody({ shape, mass, position }: BodyDescriptor): void
     throw new RangeError('Body mass must be positive, or null for a static body');
   }
   const dimensions =
-    shape.kind === 'box' ? [shape.size.x, shape.size.y, shape.size.z] : [shape.radius];
+    shape.kind === 'box'
+      ? [shape.size.x, shape.size.y, shape.size.z]
+      : shape.kind === 'sphere'
+        ? [shape.radius]
+        : [shape.radius, shape.height - 2 * shape.radius];
   if (!dimensions.every(isPositive)) {
     throw new RangeError(`Collider ${shape.kind} dimensions must be positive`);
   }
