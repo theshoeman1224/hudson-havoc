@@ -2,6 +2,8 @@
 
 Status: accepted for M3 | 2026-12-31
 
+The [wardrobe extension](0008-wardrobe.md) supersedes the single-rider, shell-only and asset-file assumptions below.
+
 ## Decision
 
 - **Costumes look like a person wearing a costume.** This is a user requirement. The user chose the "foam mascot" style from three

@@ -10,11 +10,20 @@ describe('local settings', () => {
     const settings = {
       quality: 'high',
       showStats: true,
-      costume: 'pickle',
+      character: 'woman',
+      costume: 'emo',
       volume: 35,
       muted: true,
     } as const;
     expect(parseLocalSettings(serializeLocalSettings(settings))).toEqual(settings);
+  });
+
+  it('preserves a mascot from an older save or an unknown character', () => {
+    for (const character of [undefined, 'invalid']) {
+      expect(
+        parseLocalSettings(JSON.stringify({ version: 1, character, costume: 'pickle' })),
+      ).toEqual({ ...DEFAULT_LOCAL_SETTINGS, costume: 'pickle' });
+    }
   });
 
   it.each([null, '', '{broken', '[]', '7', '{"version":99,"quality":"low"}'])(

@@ -21,7 +21,7 @@ A lighthearted, third-person arcade scooter sandbox set in a recognizable styliz
 | Time | Fixed daytime |
 | Buildings | Exterior exploration only |
 | Traffic | Moving fictional vehicles |
-| Character | One predefined character with interchangeable silly costumes |
+| Character | Two preset riders, each with all four outfits |
 | Progression | Every available costume and feature accessible from the start |
 | Scores | Current session only; no lifetime score, ranking or leaderboard |
 | Audio | Scooter, environmental and comedic sound effects; no background music required |
@@ -30,7 +30,7 @@ A lighthearted, third-person arcade scooter sandbox set in a recognizable styliz
 
 ## 3. Core loop
 
-1. Choose a costume and enter free roam.
+1. Start riding with the last selection. Change rider and outfit from Pause.
 2. Explore streets and surroundings, interact with props and perform tricks.
 3. Earn points through successful stunts, cartoon chaos and discoveries.
 4. Recover automatically from crashes and continue exploring.
@@ -65,18 +65,21 @@ The one-stick mobile layout was chosen by the user on 2026-12-31 after trying th
 Riding -> crash/ragdoll -> automatic recovery -> riding.
 During a crash, temporarily disable control and move the camera to safe follow behavior. Recover after a tunable short interval at a clear, nearby gameplay pose; avoid repeated collision loops. Retain the score across recovery. A manual reset can be a convenience feature, not required for normal recovery.
 
-## 5. Costumes
+## 5. Riders and outfits
 
-Initial outfits:
-- Hot dog.
-- Pickle.
+**Pause → Rider & outfit** offers Man and Woman. The two choices are independent, so changing the rider keeps the outfit.
+Both riders have all four outfits immediately. The initial selection is Man in Hot dog.
+
+- **Hot dog and Pickle** keep the foam shells. The woman's black fringe shows through both openings.
+- **Rocker** has a studded jacket with a lightning bolt, ripped jeans and red shoes. The man wears a red mohawk and the woman has curly black hair.
+- **Emo** has a pink streak, striped sleeves, a purple hood and a broken heart on the front and back.
 
 A costume must look like a person wearing it: face, arms and legs stay visible. The user chose the foam mascot style on
 2026-12-31 from playable mock-ups.
 
 Future optional additions: banana, dinosaur and other silly costume concepts. They are not prerequisites for the first release.
 
-Use one stylized fictional character and shared skeleton, animation set and gameplay collider. Interchangeable costume visuals must not grant gameplay advantages. No character creator, body customization or unlock mechanics. Keep silhouette readable and avoid obscuring riding controls.
+Both fictional riders share a skeleton, animation set and gameplay collider. Interchangeable costume visuals must not grant gameplay advantages. No character creator, body customization or unlock mechanics. Keep silhouette readable and avoid obscuring riding controls.
 
 ## 6. World
 
@@ -115,7 +118,7 @@ Award points once per eligible event and avoid repeatedly awarding points for re
 
 - Landscape-first gameplay is a proposed default; support responsive desktop and mobile displays and handle orientation gracefully.
 - Minimal HUD: session score, optional current combo, pause, and mobile touch controls.
-- Start screen: costume choice, play, and essential settings.
+- Open directly into play. Change rider, outfit and settings from Pause.
 - Sound effects: electric motor hum, rolling surface, jump/landing, arcade crash, environment and comedic interaction feedback.
 - Sound style: retro arcade, chosen by the user on 2026-12-31 from three styles on a listening page.
 - The motor hum stays in the background: the user asked on 2026-12-31 for 10% less volume, and another 25% less at full

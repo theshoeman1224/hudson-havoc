@@ -32,6 +32,10 @@ Repeat on one Android phone (Chrome) and one iPhone (Safari).
 9. Score (M4): the points above the rider are readable without hiding the way ahead, upright and sideways. Pause, then
    **End ride**, and check that the summary fits.
 
+10. Open **Pause → Rider & outfit** in both orientations. Check the face and hair inside Hot dog and Pickle.
+    Switch riders in Rocker and Emo. Check both preview angles, tap Done and Resume, then jump and crash.
+    Verify that the player keeps the same score when changing clothes and the same rider and outfit after reload.
+
 If more than a few percent of frames are below 30 FPS, repeat step 6 at Low quality. A large gain means the limit is
 pixel fill rate; little change points to CPU or physics cost.
 

@@ -129,7 +129,7 @@ export class GameApp {
       this.#game = await startRideGame(this.#canvas, {
         props: isTest ? this.#testProps() : this.#options.props,
         maxPixelRatio: this.#pixelRatio(),
-        costume: this.#settings.costume,
+        appearance: this.#settings,
         input: isTest ? new ScriptedInput() : this.#playerInput,
         cameraDrag: this.#cameraDrag,
         sounds: this.#sounds,
@@ -226,12 +226,13 @@ export class GameApp {
   }
 
   #changeSettings(settings: LocalSettings): void {
+    const qualityChanged = settings.quality !== this.#settings.quality;
     this.#settings = settings;
     saveLocalSettings(settings);
     this.#hud.setStatsVisible(settings.showStats);
     this.#player.changeSettings(settings);
-    this.#game?.setMaxPixelRatio(this.#pixelRatio());
-    this.#game?.setCostume(settings.costume);
+    if (qualityChanged) this.#game?.setMaxPixelRatio(this.#pixelRatio());
+    this.#game?.setAppearance(settings);
     if (this.#game) {
       this.#publish(this.#game.report());
     }
@@ -300,6 +301,7 @@ export class GameApp {
       nativeBodies: String(native.bodies),
       nativeShapes: String(native.shapes),
       meshes: String(report.meshes),
+      character: this.#settings.character,
       costume: this.#settings.costume,
       audible: String(this.#player.isAudible),
       report: JSON.stringify(report),

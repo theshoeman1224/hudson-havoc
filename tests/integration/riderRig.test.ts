@@ -3,7 +3,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { COSTUME_IDS } from '../../src/config/costumes';
+import { CHARACTER_IDS, COSTUME_IDS } from '../../src/config/costumes';
 import { RIDER } from '../../src/config/gameConfig';
 import { RiderAnimator } from '../../src/player/riderAnimator';
 import { RiderRig } from '../../src/rendering/character/riderRig';
@@ -17,7 +17,10 @@ let rig: RiderRig;
 beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
-  rig = new RiderRig(scene, new StandardMaterial('test', scene), COSTUME_IDS[0]);
+  rig = new RiderRig(scene, new StandardMaterial('test', scene), {
+    character: 'man',
+    costume: COSTUME_IDS[0],
+  });
   rig.apply(new RiderAnimator().pose, true);
 });
 
@@ -38,7 +41,7 @@ function boundsOf(name: string) {
   const target = mesh(name);
   target.computeWorldMatrix(true);
   const { minimumWorld, maximumWorld } = target.getBoundingInfo().boundingBox;
-  return { min: minimumWorld, max: maximumWorld };
+  return { min: minimumWorld.clone(), max: maximumWorld.clone() };
 }
 
 const LIMBS = ['upper-arm', 'forearm', 'thigh', 'shin', 'shoe'].flatMap((name) => [
@@ -46,9 +49,13 @@ const LIMBS = ['upper-arm', 'forearm', 'thigh', 'shin', 'shoe'].flatMap((name) =
   `${name}-right`,
 ]);
 
-describe.each(COSTUME_IDS)('%s costume', (id) => {
+const outfits = CHARACTER_IDS.flatMap((character) =>
+  COSTUME_IDS.map((costume) => ({ character, costume })),
+);
+describe.each(outfits)('$character in $costume', ({ character, costume: id }) => {
   beforeEach(() => {
-    rig.setCostume(id);
+    rig.setAppearance({ character, costume: id });
+    rig.apply(new RiderAnimator().pose, true);
   });
 
   it('leaves the person visible: face in front, arms at the sides, legs below', () => {
@@ -67,6 +74,13 @@ describe.each(COSTUME_IDS)('%s costume', (id) => {
 
   it('is about as big as the shared crash body', () => {
     const { min, max } = boundsOf(`costume-${id}`);
+    // A jacket ends at the waist. Include hair and legs when there is no foam shell.
+    if (id === 'rocker' || id === 'emo') {
+      const head = boundsOf('head');
+      max.maximizeInPlace(head.max);
+      min.minimizeInPlace(head.min);
+      min.minimizeInPlace(boundsOf('thigh').min);
+    }
     const { size, centerY } = RIDER.riderWreck;
     expect(Math.abs((min.y + max.y) / 2 - centerY)).toBeLessThan(0.1);
     expect(max.y - min.y).toBeLessThan(size.y + 0.15);
@@ -91,8 +105,8 @@ it('moves arms and legs identically in every costume', () => {
     rig.apply(animator.pose, true);
     return LIMBS.flatMap((name) => [...mesh(name).computeWorldMatrix(true).asArray()]);
   };
-  const [first, ...others] = COSTUME_IDS.map((id) => {
-    rig.setCostume(id);
+  const [first, ...others] = outfits.map((appearance) => {
+    rig.setAppearance(appearance);
     return poseOf();
   });
   for (const other of others) {
@@ -104,8 +118,8 @@ it('does not leak meshes, geometry or materials when switching back and forth', 
   const count = () => [scene.meshes, scene.geometries, scene.materials].map((list) => list.length);
   const before = count();
   for (let round = 0; round < 10; round += 1) {
-    for (const id of COSTUME_IDS) {
-      rig.setCostume(id);
+    for (const appearance of outfits) {
+      rig.setAppearance(appearance);
     }
   }
   expect(count()).toEqual(before);
@@ -116,4 +130,20 @@ it('shows a shocked face only during a crash', () => {
   expect(visible()).toEqual([true, false]);
   rig.setShocked(true);
   expect(visible()).toEqual([false, true]);
+  rig.setAppearance({ character: 'woman', costume: 'rocker' });
+  expect(visible()).toEqual([false, true]);
+});
+
+it.each(['hot-dog', 'pickle'] as const)('shows black hair in the %s face opening', (costume) => {
+  rig.setAppearance({ character: 'woman', costume });
+  const head = mesh('head');
+  const colors = head.getVerticesData('color') ?? [];
+  const positions = head.getVerticesData('position') ?? [];
+  let fringe = 0;
+  for (let i = 0; i < colors.length; i += 4) {
+    const [r, g, b] = Array.from(colors.slice(i, i + 3), (channel) => Math.round(channel * 255));
+    const y = positions[(i / 4) * 3 + 1] ?? 0;
+    if (r === 17 && g === 17 && b === 24 && y > 0.83) fringe++;
+  }
+  expect(fringe).toBeGreaterThan(10);
 });

@@ -1,7 +1,7 @@
 import { Scene } from '@babylonjs/core/scene';
 import { ChaseCamera, type SightCheck } from '../camera/chaseCamera';
 import type { RideSounds } from '../audio/rideSounds';
-import type { CostumeId } from '../config/costumes';
+import type { Appearance } from '../config/costumes';
 import { CHASE_CAMERA, RIDER, SIMULATION } from '../config/gameConfig';
 import { FixedStepClock } from '../core/fixedStepClock';
 import { FrameRecorder, type FrameSummary } from '../core/frameRecorder';
@@ -58,7 +58,7 @@ export interface RideGame {
   resume(): void;
   setMaxPixelRatio(maxPixelRatio: number): void;
   /** Changes looks only, at any time. */
-  setCostume(costume: CostumeId): void;
+  setAppearance(appearance: Appearance): void;
   dispose(): void;
 }
 
@@ -66,7 +66,7 @@ export interface RideGameOptions {
   /** Loose crates and balls, in addition to the props that belong to the playground. */
   readonly props: number;
   readonly maxPixelRatio: number;
-  readonly costume: CostumeId;
+  readonly appearance: Appearance;
   readonly input: InputSource;
   readonly cameraDrag: CameraDrag;
   readonly sounds: RideSounds;
@@ -126,7 +126,7 @@ export async function startRideGame(
     const sandbox = new Sandbox(physics, options.props);
     const { rider, props } = sandbox;
     const playground = new PlaygroundView(worldView, props, LANDMARKS, GADGETS);
-    const riderView = new RiderView(scene, options.costume, {
+    const riderView = new RiderView(scene, options.appearance, {
       rider: RIDER.riderWreck.centerY,
       scooter: RIDER.scooterWreck.centerY,
     });
@@ -363,9 +363,8 @@ export async function startRideGame(
       setMaxPixelRatio: (maxPixelRatio) => {
         fitter.setMaxPixelRatio(maxPixelRatio);
       },
-      setCostume: (costume) => {
-        riderView.setCostume(costume);
-        redrawIfPaused();
+      setAppearance: (appearance) => {
+        if (riderView.setAppearance(appearance)) redrawIfPaused();
       },
       dispose,
     };

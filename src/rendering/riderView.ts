@@ -4,7 +4,7 @@ import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import type { CostumeId } from '../config/costumes';
+import type { Appearance } from '../config/costumes';
 import type { Pose, Vec3 } from '../core/pose';
 import type { ActiveTrick } from '../scooter/tricks';
 import { RiderAnimator, SKELETON, type RidingMotion } from '../player/riderAnimator';
@@ -55,7 +55,7 @@ export class RiderView {
   #pitch = 0;
   #trick: ActiveTrick | undefined;
 
-  constructor(scene: Scene, costume: CostumeId, heights: WreckHeights) {
+  constructor(scene: Scene, appearance: Appearance, heights: WreckHeights) {
     this.#heights = heights;
     this.#root = new TransformNode('rider-root', scene);
     this.#stunt = new TransformNode('stunt', scene);
@@ -66,7 +66,7 @@ export class RiderView {
 
     const material = new StandardMaterial('character', scene);
     material.specularColor = new Color3(0.06, 0.06, 0.06);
-    this.#rig = new RiderRig(scene, material, costume);
+    this.#rig = new RiderRig(scene, material, appearance);
     this.#rig.root.parent = this.#rider;
     this.#rig.root.position.y = -heights.rider;
     const { deck, bars } = buildScooter(scene, material);
@@ -88,8 +88,8 @@ export class RiderView {
     this.#shadow.isPickable = false;
   }
 
-  setCostume(costume: CostumeId): void {
-    this.#rig.setCostume(costume);
+  setAppearance(appearance: Appearance): boolean {
+    return this.#rig.setAppearance(appearance);
   }
 
   showRiding(state: RidingPresentation, seconds: number): void {

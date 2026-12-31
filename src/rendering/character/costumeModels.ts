@@ -120,7 +120,8 @@ const PICKLE_SUIT: CostumeModel = {
   },
 };
 
-const MODELS: Readonly<Record<CostumeId, CostumeModel>> = {
+type Mascot = Extract<CostumeId, 'hot-dog' | 'pickle'>;
+const MODELS: Readonly<Record<Mascot, CostumeModel>> = {
   'hot-dog': HOT_DOG,
   pickle: PICKLE_SUIT,
 };
@@ -129,7 +130,7 @@ const MODELS: Readonly<Record<CostumeId, CostumeModel>> = {
 export function buildCostume(
   scene: Scene,
   material: Material,
-  id: CostumeId,
+  id: Mascot,
   origin: Point,
 ): { readonly mesh: Mesh; readonly faceZ: number } {
   const { sculpt, faceZ } = MODELS[id];

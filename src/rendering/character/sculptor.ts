@@ -8,6 +8,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { Material } from '@babylonjs/core/Materials/material';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 
@@ -32,9 +33,17 @@ export class Sculptor {
     this.#scene = scene;
   }
 
-  ball(color: string, at: Point, diameter: number, stretch: Point = [1, 1, 1], segments = 8): this {
+  ball(
+    color: string,
+    at: Point,
+    diameter: number,
+    stretch: Point = [1, 1, 1],
+    segments = 8,
+    tilt = 0,
+  ): this {
     const mesh = CreateSphere('part', { diameter, segments }, this.#scene);
     mesh.scaling.set(...stretch);
+    mesh.rotation.z = tilt;
     return this.#add(mesh, color, at);
   }
 
@@ -79,15 +88,57 @@ export class Sculptor {
   }
 
   /** A closed round body whose thickness varies along a path. */
-  loaf(color: string, points: readonly Point[], radii: readonly number[], depth: number): this {
+  loaf(
+    color: string,
+    points: readonly Point[],
+    radii: readonly number[],
+    depth: number,
+    sides = 24,
+  ): this {
     const path = points.map((point) => new Vector3(...point));
     const mesh = CreateTube(
       'part',
-      { path, radiusFunction: (index) => radii[index] ?? 0, tessellation: 24 },
+      { path, radiusFunction: (index) => radii[index] ?? 0, tessellation: sides },
       this.#scene,
     );
     mesh.scaling.z = depth;
     return this.#add(mesh, color);
+  }
+
+  /** A flat applique on the front or back of the jacket. Points fan out from the first corner. */
+  patch(color: string, points: readonly Point[]): this {
+    const mesh = new Mesh('patch', this.#scene);
+    const data = new VertexData();
+    data.positions = points.flat();
+    data.uvs = new Float32Array(points.length * 2);
+    const facing = Math.sign(points[0]?.[2] ?? 1);
+    data.normals = points.flatMap(() => [0, 0, facing]);
+    const indices: number[] = [];
+    for (let i = 2; i < points.length; i++) {
+      // Double-sided triangles for mirrored lapels and asymmetric patches.
+      indices.push(0, i - 1, i, 0, i, i - 1);
+    }
+    data.indices = indices;
+    data.applyToMesh(mesh);
+    return this.#add(mesh, color);
+  }
+
+  /** A short elliptical band for cuffs, belts and soles. */
+  band(color: string, y: number, z: number, width: number, height: number, depth: number): this {
+    const low = y - height / 2,
+      high = y + height / 2;
+    return this.loaf(
+      color,
+      [
+        [0, low, z],
+        [0, low + 0.001, z],
+        [0, high - 0.001, z],
+        [0, high, z],
+      ],
+      [0, width / 2, width / 2, 0],
+      depth / width,
+      12,
+    );
   }
 
   /** Merges everything, moved so that `origin` becomes the mesh's own origin. */

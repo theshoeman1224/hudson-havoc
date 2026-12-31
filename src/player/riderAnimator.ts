@@ -5,8 +5,8 @@ export const SKELETON = {
   hips: { x: 0, y: 0.93, z: -0.03 },
   /** Sideways distance of each hip and shoulder joint from the middle. */
   hipX: 0.1,
-  shoulderX: 0.4,
-  shoulderY: 1.36,
+  shoulderX: 0.25,
+  shoulderY: 1.31,
   thigh: 0.32,
   shin: 0.31,
   upperArm: 0.31,

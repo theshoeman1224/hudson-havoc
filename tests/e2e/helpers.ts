@@ -143,7 +143,15 @@ export async function expectSceneVisible(
   await expect.poll(() => countSceneColors(page, area)).toBeGreaterThan(area === 'middle' ? 4 : 2);
 }
 
-/** Chooses a costume in the open pause menu. */
-export async function chooseCostume(page: Page, name: 'Hot dog' | 'Pickle'): Promise<void> {
+export async function openWardrobe(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /Rider & outfit/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Rider & outfit' })).toBeVisible();
+}
+
+/** Chooses an outfit in the rider picker. */
+export async function chooseCostume(
+  page: Page,
+  name: 'Hot dog' | 'Pickle' | 'Rocker' | 'Emo',
+): Promise<void> {
   await page.getByRole('radio', { name }).check();
 }

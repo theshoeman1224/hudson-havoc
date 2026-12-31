@@ -1,0 +1,65 @@
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { Scene } from '@babylonjs/core/scene';
+import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CHARACTER_IDS, COSTUME_IDS } from '../src/config/costumes';
+import { RiderAnimator, SKELETON } from '../src/player/riderAnimator';
+import { buildScooter } from '../src/rendering/character/riderParts';
+import { RiderRig } from '../src/rendering/character/riderRig';
+
+/** Bake the real rig once for the menu. Rows are costumes, columns are front/back per character. */
+export async function render(): Promise<string> {
+  const width = 400,
+    height = 560;
+  const canvas = document.createElement('canvas');
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  const sheet = document.createElement('canvas');
+  sheet.width = width * CHARACTER_IDS.length * 2;
+  sheet.height = height * COSTUME_IDS.length;
+  const context = sheet.getContext('2d');
+  if (!context) throw new Error('Canvas unavailable');
+  context.imageSmoothingQuality = 'high';
+  const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, alpha: true });
+  const scene = new Scene(engine);
+  scene.clearColor = new Color4(0, 0, 0, 0);
+  const camera = new TargetCamera('studio', Vector3.Zero(), scene);
+  camera.fov = 0.382;
+  const sky = new HemisphericLight('sky', Vector3.Up(), scene);
+  sky.intensity = 0.71;
+  sky.groundColor = new Color3(0.52, 0.52, 0.65);
+  const sun = new DirectionalLight('key', new Vector3(0.52, -1, -0.84), scene);
+  sun.intensity = 0.79;
+  const rim = new DirectionalLight('rim', new Vector3(-0.82, -0.2, 0.9), scene);
+  rim.intensity = 0.56;
+  rim.diffuse = new Color3(0.78, 0.92, 1);
+  const material = new StandardMaterial('paint', scene);
+  material.specularColor = new Color3(0.063, 0.063, 0.063);
+  const { bars } = buildScooter(scene, material);
+  bars.position.z = SKELETON.columnZ;
+  const rig = new RiderRig(scene, material, {
+    character: CHARACTER_IDS[0],
+    costume: COSTUME_IDS[0],
+  });
+  for (const [row, costume] of COSTUME_IDS.entries()) {
+    for (const [index, character] of CHARACTER_IDS.entries()) {
+      rig.setAppearance({ character, costume });
+      rig.apply(new RiderAnimator().pose, true);
+      for (const back of [false, true]) {
+        camera.position.set(back ? -2.4 : 3.38, back ? 2.673 : 2.12, back ? -6.3 : 6.17);
+        camera.setTarget(new Vector3(0, 1.072, 0));
+        sun.direction.z = back ? 0.84 : -0.84;
+        rim.direction.z = back ? -0.9 : 0.9;
+        await scene.whenReadyAsync();
+        scene.render();
+        context.drawImage(canvas, (index * 2 + Number(back)) * width, row * height, width, height);
+      }
+    }
+  }
+  engine.dispose();
+  return sheet.toDataURL('image/webp', 0.94);
+}

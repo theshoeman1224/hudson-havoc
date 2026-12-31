@@ -81,6 +81,7 @@ test('never stores or sends the score', async ({ page }) => {
   }));
   expect(stored.local.map(([key]) => key)).toEqual(['hudson-havoc.settings']);
   expect(Object.keys(JSON.parse(String(stored.local[0]?.[1])) as object).sort()).toEqual([
+    'character',
     'costume',
     'muted',
     'quality',

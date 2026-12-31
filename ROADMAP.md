@@ -77,7 +77,7 @@ Exit gate: both costumes use the same handling/colliders, animations work, no sc
 - Sound: retro arcade style, chosen by the user on a listening page. Tests measure the sound output of real browsers: silent
   before the first input, while paused, muted or in the background, and nothing left playing after a restart.
 - Decision: [docs/decisions/0006-sound.md](docs/decisions/0006-sound.md).
-- Assets: the repository contains no image, model, audio or font files; see [assets/licenses](assets/licenses/README.md).
+- The original M3 build used procedural art and sound. The wardrobe adds local menu art. See [assets/licenses](assets/licenses/README.md).
 - Not included: background ambience such as birds or traffic. Environmental sound is the road surface and objects being hit.
 
 ### M4 — Scoring and environmental sandbox
@@ -100,6 +100,17 @@ Exit gate: fun free-roam slice with tricks, replayable discoveries and current-s
 - Decision: [docs/decisions/0007-scoring-and-sandbox.md](docs/decisions/0007-scoring-and-sandbox.md). Baseline:
   [docs/testing/m4-baseline.md](docs/testing/m4-baseline.md).
 - Not checked: tricks with real thumbs, the new sounds by ear, and performance on a phone.
+
+### Rider and outfit selection — user-requested M3 extension
+
+- [x] Add Man and Woman as independent choices for Hot dog, Pickle, Rocker and Emo.
+- [x] Show front and back previews inside Pause, and remember both choices without resetting the ride.
+- [x] Verify all eight models against the existing 16,000-vertex limit, shared animation and disposal checks.
+
+Lint, type checking, the production build and 212 unit and integration tests pass. Playwright passed 93 cases in
+desktop Chromium, emulated mobile Chromium and desktop Firefox. Six touch-only cases were skipped on desktop.
+The wardrobe fits the five tested phone sizes from 320 × 568 through 844 × 390. WebKit remains a CI check.
+See [the wardrobe decision](docs/decisions/0008-wardrobe.md). Physical phone verification remains open.
 
 ### M5 — Geographic prototype and streaming
 
@@ -169,7 +180,7 @@ Target test coverage is meaningful behavior/branch coverage for core simulation 
 
 A browser-based third-person single-player free-roam game with:
 - Electric scooter arcade handling and jumps.
-- Two silly interchangeable costumes, immediately available.
+- Two riders and four interchangeable outfits, immediately available.
 - Automatic recovery after comedic crashes.
 - Fixed daytime, exterior-only recognizable Hudson-inspired play area, moving fictional traffic.
 - Current session score, cartoon prop interactions and discoverable Easter eggs.

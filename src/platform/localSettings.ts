@@ -1,13 +1,12 @@
-import { COSTUME_IDS, DEFAULT_COSTUME, type CostumeId } from '../config/costumes';
+import { CHARACTER_IDS, COSTUME_IDS, type Appearance } from '../config/costumes';
 
 export const QUALITY_LEVELS = ['low', 'medium', 'high'] as const;
 export type Quality = (typeof QUALITY_LEVELS)[number];
 
 /** Preferences kept between visits. Never holds scores or progress. */
-export interface LocalSettings {
+export interface LocalSettings extends Appearance {
   readonly quality: Quality;
   readonly showStats: boolean;
-  readonly costume: CostumeId;
   /** From 0 to 100. */
   readonly volume: number;
   readonly muted: boolean;
@@ -16,7 +15,8 @@ export interface LocalSettings {
 export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
   quality: 'medium',
   showStats: false,
-  costume: DEFAULT_COSTUME,
+  character: 'man',
+  costume: 'hot-dog',
   volume: 70,
   muted: false,
 };
@@ -48,6 +48,8 @@ export function parseLocalSettings(raw: string | null): LocalSettings {
       QUALITY_LEVELS.find((level) => level === data.quality) ?? DEFAULT_LOCAL_SETTINGS.quality,
     showStats:
       typeof data.showStats === 'boolean' ? data.showStats : DEFAULT_LOCAL_SETTINGS.showStats,
+    character:
+      CHARACTER_IDS.find((id) => id === data.character) ?? DEFAULT_LOCAL_SETTINGS.character,
     costume: COSTUME_IDS.find((id) => id === data.costume) ?? DEFAULT_LOCAL_SETTINGS.costume,
     volume: isVolume(data.volume) ? data.volume : DEFAULT_LOCAL_SETTINGS.volume,
     muted: typeof data.muted === 'boolean' ? data.muted : DEFAULT_LOCAL_SETTINGS.muted,

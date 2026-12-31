@@ -2,7 +2,7 @@
 
 An original, browser-first 3D scooter arcade sandbox set in a stylized Hudson, New Hampshire. Working title.
 
-**Status: M4 implemented, waiting for the user to play it.** Ride a scooter in a hot dog or pickle costume around a small
+**Status: M4 implemented, waiting for the user to play it.** Choose a rider and one of four outfits, then explore a small
 fictional test block, by keyboard or touch. Land tricks, knock things over, get launched by giant toasters and find four
 hidden jokes for a session score. The Hudson map comes later. See [ROADMAP.md](ROADMAP.md).
 
@@ -21,7 +21,11 @@ hidden jokes for a session score. The Hudson map comes later. See [ROADMAP.md](R
 Finish a trick before landing, or you wipe out. Doing different things in a row builds a combo of up to ×5; a crash ends it
 but keeps the score. **End ride** in the pause menu shows the result, with hints for the discoveries you missed.
 
-The game also pauses itself when you switch apps or tabs. The pause menu has the costumes, volume and mute, graphics quality, live
+Open **Pause → Rider & outfit** to choose **Man** or **Woman** and **Hot dog**, **Pickle**, **Rocker** or **Emo**.
+Use **Show back** to see the chase view. Changes apply immediately. **Done** or Escape returns to Pause.
+The game remembers both choices on this browser. All eight combinations ride the same.
+
+The game also pauses itself when you switch apps or tabs. The pause menu has volume and mute, graphics quality, live
 performance numbers and a 30-second performance test. These choices are remembered in the browser; scores never are.
 
 ## Setup
@@ -45,6 +49,7 @@ npm run dev                               # http://localhost:5317
 | `npm run typecheck` | Strict TypeScript check |
 | `npm test` | Unit and integration tests (Vitest, real Havok module, no browser) |
 | `npm run test:e2e` | Browser tests (Playwright) against a fresh production build |
+| `node tools/render-wardrobe.mjs` | Regenerate the wardrobe previews from the 3D rig in local Playwright Chromium after art or option order changes |
 | `npm run bench` | Desktop performance baseline; writes `benchmark-results/latest.json` |
 | `npm run check` | Every quality gate in sequence |
 | `npm run dev:lan` / `npm run preview:lan` | Same servers, **exposed to your local network** for phone testing |
@@ -101,7 +106,7 @@ Objects, gadgets and discoveries are lists in `src/world/playground.ts`.
 
 ## Known limitations
 
-- Checked on one physical phone, a Samsung S24 Ultra in Firefox (66 FPS). Long sessions and iPhones are untested. See [the mobile checklist](docs/testing/mobile-verification.md).
+- The new wardrobe still needs a physical phone check. An earlier build was checked on one physical phone, a Samsung S24 Ultra in Firefox (66 FPS). Long sessions and iPhones are untested. See [the mobile checklist](docs/testing/mobile-verification.md).
 - Handling values are proposals. The user found scooter movement smooth on desktop; jumps, crashes and camera have had no specific feedback.
 - Trick timing, points and combo rules are proposals; the user has asked for one change so far (no points for plain jumps).
 - Browsers allow sound only after an input, and a touch counts when the finger lifts. On a phone the first ride is silent until then.
@@ -114,6 +119,6 @@ Objects, gadgets and discoveries are lists in `src/world/playground.ts`.
   [rider controller](docs/decisions/0003-rider-controller.md),
   [mobile controls and lifecycle](docs/decisions/0004-mobile-controls-and-lifecycle.md),
   [character and costumes](docs/decisions/0005-character-and-costumes.md), [sound](docs/decisions/0006-sound.md),
-  [scoring and sandbox](docs/decisions/0007-scoring-and-sandbox.md)
+  [scoring and sandbox](docs/decisions/0007-scoring-and-sandbox.md), [rider selection](docs/decisions/0008-wardrobe.md)
 - Testing: [M4 baseline](docs/testing/m4-baseline.md), [M3](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md)
 - [Third-party notices](assets/licenses/README.md)

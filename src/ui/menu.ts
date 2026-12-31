@@ -1,4 +1,4 @@
-import { COSTUME_IDS, COSTUME_LABELS } from '../config/costumes';
+import { Wardrobe } from './wardrobe';
 import { QUALITY_LEVELS, type LocalSettings, type Quality } from '../platform/localSettings';
 import { renderRows, type StatRow } from './statsList';
 
@@ -45,6 +45,8 @@ function createButton(label: string, onClick: () => void, className = ''): HTMLB
 /** The one modal dialog: pause menu, loading, errors and test results. */
 export class Menu {
   readonly #dialog = document.createElement('dialog');
+  readonly #main = document.createElement('div');
+  readonly #wardrobe: Wardrobe;
   readonly #title = document.createElement('h1');
   readonly #text = document.createElement('p');
   readonly #session = document.createElement('p');
@@ -61,11 +63,26 @@ export class Menu {
   constructor(root: HTMLElement, settings: LocalSettings, actions: MenuActions) {
     this.#actions = actions;
     this.#resume = createButton('Resume', actions.resume, 'primary');
-    // Otherwise the browser focuses the first costume, whichever one is worn.
+    // Keep Resume first for keyboard users.
     this.#resume.autofocus = true;
     this.#restart = createButton('Restart', actions.restart);
     this.#end = createButton('End ride', actions.endRide);
     this.#test = createButton('Performance test (30 s)', actions.runTest);
+    this.#wardrobe = new Wardrobe(
+      settings,
+      () => {
+        this.#changeSettings(settings);
+      },
+      () => {
+        this.#closeWardrobe();
+      },
+    );
+    this.#wardrobe.button.addEventListener('click', () => {
+      this.#main.hidden = true;
+      this.#dialog.className = 'choosing';
+      this.#dialog.setAttribute('aria-labelledby', 'wardrobe-title');
+      this.#wardrobe.open();
+    });
     this.#buildSettings(settings);
     this.#dialog.className = 'menu';
     this.#dialog.setAttribute('aria-labelledby', 'menu-title');
@@ -75,18 +92,33 @@ export class Menu {
     this.#session.className = 'menu-session';
     const header = document.createElement('header');
     header.append(this.#title, this.#session);
-    this.#dialog.append(header, this.#text, this.#results, this.#settings, this.#buttons);
+    this.#main.append(header, this.#text, this.#results, this.#settings, this.#buttons);
+    this.#dialog.append(this.#main, this.#wardrobe.panel);
+    // Leave arrow keys to the radio buttons and slider while paused.
+    this.#dialog.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+    });
     // Escape closes a dialog by itself; route it through the game state instead.
     this.#dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
-      if (this.#view.kind === 'paused') {
+      if (!this.#wardrobe.panel.hidden) this.#closeWardrobe();
+      else if (this.#view.kind === 'paused') {
         actions.resume();
       }
     });
     root.append(this.#dialog);
   }
 
+  #closeWardrobe(): void {
+    this.#wardrobe.panel.hidden = true;
+    this.#main.hidden = false;
+    this.#dialog.className = 'menu';
+    this.#dialog.setAttribute('aria-labelledby', 'menu-title');
+    this.#wardrobe.button.focus();
+  }
+
   show(view: MenuView): void {
+    if (!this.#wardrobe.panel.hidden) this.#closeWardrobe();
     this.#view = view;
     const { title, text } = this.#describe(view);
     this.#title.textContent = title;
@@ -140,21 +172,6 @@ export class Menu {
   }
 
   #buildSettings(settings: LocalSettings): void {
-    const costume = this.#createGroup('Costume');
-    for (const id of COSTUME_IDS) {
-      const option = this.#createOption(
-        'radio',
-        'costume',
-        id,
-        COSTUME_LABELS[id],
-        id === settings.costume,
-      );
-      const icon = document.createElement('span');
-      icon.className = `costume-icon costume-icon-${id}`;
-      option.className = 'costume-option';
-      option.querySelector('input')?.after(icon);
-      costume.append(option);
-    }
     const quality = this.#createGroup('Graphics quality');
     for (const level of QUALITY_LEVELS) {
       quality.append(
@@ -173,20 +190,24 @@ export class Menu {
     sound.append(volume, this.#createOption('checkbox', 'muted', 'on', 'Mute', settings.muted));
     sound.addEventListener('change', this.#actions.previewSound);
     this.#settings.append(
-      costume,
+      this.#wardrobe.button,
       quality,
       sound,
       this.#createOption('checkbox', 'stats', 'on', 'Show performance numbers', settings.showStats),
     );
     this.#settings.addEventListener('input', () => {
-      const data = new FormData(this.#settings);
-      this.#actions.changeSettings({
-        quality: QUALITY_LEVELS.find((level) => level === data.get('quality')) ?? settings.quality,
-        showStats: data.has('stats'),
-        costume: COSTUME_IDS.find((id) => id === data.get('costume')) ?? settings.costume,
-        volume: Number(data.get('volume')),
-        muted: data.has('muted'),
-      });
+      this.#changeSettings(settings);
+    });
+  }
+
+  #changeSettings(settings: LocalSettings): void {
+    const data = new FormData(this.#settings);
+    this.#actions.changeSettings({
+      quality: QUALITY_LEVELS.find((level) => level === data.get('quality')) ?? settings.quality,
+      showStats: data.has('stats'),
+      ...this.#wardrobe.appearance,
+      volume: Number(data.get('volume')),
+      muted: data.has('muted'),
     });
   }
 

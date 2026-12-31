@@ -6,11 +6,10 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import type { CostumeId } from '../../config/costumes';
+import type { Appearance } from '../../config/costumes';
 import type { Vec3 } from '../../core/pose';
 import { solveTwoBone } from '../../core/twoBone';
 import { SKELETON, type RiderPose } from '../../player/riderAnimator';
-import { buildCostume, FACE_Y } from './costumeModels';
 import { buildRiderParts, type RiderParts } from './riderParts';
 
 const DOWN = new Vector3(0, -1, 0);
@@ -29,7 +28,7 @@ interface Side {
 }
 
 /**
- * The shared character: one skeleton of rigid parts, with a replaceable foam shell. Hands and feet
+ * The shared character: one skeleton of rigid parts, with replaceable meshes. Hands and feet
  * go where the pose wants them, and elbows and knees follow.
  */
 export class RiderRig {
@@ -39,30 +38,58 @@ export class RiderRig {
   readonly #material: Material;
   /** Upper body: costume and head, turning around the hips. */
   readonly #body: TransformNode;
-  readonly #face: TransformNode;
-  readonly #parts: RiderParts;
-  readonly #sides: readonly [Side, Side];
+  #parts: RiderParts;
+  #sides: readonly [Side, Side];
   readonly #from = new Vector3();
   readonly #joint = new Vector3();
   readonly #end = new Vector3();
   readonly #direction = new Vector3();
   readonly #bodyTurn = new Quaternion();
   readonly #bend: Vec3 = { x: 0, y: 0, z: 0 };
-  #costume: Mesh | undefined;
-  #costumeId: CostumeId | undefined;
+  #appearance: Appearance;
 
-  constructor(scene: Scene, material: Material, costume: CostumeId) {
+  constructor(scene: Scene, material: Material, appearance: Appearance) {
     this.#scene = scene;
     this.#material = material;
     this.root = new TransformNode('rider-rig', scene);
     this.#body = new TransformNode('rider-body', scene);
     this.#body.parent = this.root;
-    this.#face = new TransformNode('rider-face', scene);
-    this.#face.parent = this.#body;
-    this.#parts = buildRiderParts(scene, material);
-    const { head, smile, shock, upperArm, forearm, thigh, shin, shoe } = this.#parts;
-    for (const mesh of [head, smile, shock]) {
-      mesh.parent = this.#face;
+    this.#appearance = appearance;
+    this.#parts = buildRiderParts(scene, material, appearance);
+    this.#sides = this.#attach(this.#parts);
+    this.setShocked(false);
+  }
+
+  /** Rebuild only on a selection change. The parent pose and material survive the swap. */
+  setAppearance(appearance: Appearance): boolean {
+    if (
+      appearance.character === this.#appearance.character &&
+      appearance.costume === this.#appearance.costume
+    )
+      return false;
+    const shocked = this.#parts.shock.isVisible;
+    // Disposing the source meshes also releases their right-side instances.
+    for (const mesh of Object.values(this.#parts) as Mesh[]) mesh.dispose();
+    this.#appearance = appearance;
+    this.#parts = buildRiderParts(this.#scene, this.#material, appearance);
+    this.#sides = this.#attach(this.#parts);
+    this.setShocked(shocked);
+    return true;
+  }
+
+  #attach({
+    body,
+    head,
+    smile,
+    shock,
+    upperArm,
+    forearm,
+    thigh,
+    shin,
+    shoe,
+  }: RiderParts): readonly [Side, Side] {
+    for (const mesh of [body, head, smile, shock]) {
+      mesh.parent = this.#body;
     }
     const attach = <T extends AbstractMesh>(mesh: T): T => {
       mesh.parent = this.root;
@@ -70,7 +97,7 @@ export class RiderRig {
       return mesh;
     };
     const other = (mesh: Mesh): AbstractMesh => attach(mesh.createInstance(`${mesh.name}-right`));
-    this.#sides = [
+    return [
       {
         sign: -1,
         arm: { upper: attach(upperArm), lower: attach(forearm) },
@@ -84,20 +111,6 @@ export class RiderRig {
         shoe: other(shoe),
       },
     ];
-    this.setShocked(false);
-    this.setCostume(costume);
-  }
-
-  setCostume(id: CostumeId): void {
-    if (id === this.#costumeId) {
-      return;
-    }
-    const { mesh, faceZ } = buildCostume(this.#scene, this.#material, id, [HIPS.x, HIPS.y, HIPS.z]);
-    this.#costume?.dispose();
-    this.#costume = mesh;
-    this.#costumeId = id;
-    mesh.parent = this.#body;
-    this.#face.position.set(0, FACE_Y - HIPS.y, faceZ - HIPS.z);
   }
 
   setShocked(isShocked: boolean): void {

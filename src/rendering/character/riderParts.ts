@@ -1,13 +1,16 @@
 import type { Material } from '@babylonjs/core/Materials/material';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import type { Appearance } from '../../config/costumes';
+import { buildCostume, FACE_Y } from './costumeModels';
+import { buildStreetwear } from './streetwear';
 import { SKELETON } from '../../player/riderAnimator';
 import { Sculptor, type Point } from './sculptor';
 
 const SKIN = '#e2a47c';
 const SKIN_DARK = '#c98660';
 const CHEEK = '#e08a70';
-const HAIR = '#4a2c1d';
+const BLACK_HAIR = '#111118';
 const INK = '#241612';
 const WHITE = '#ffffff';
 const HOODIE = '#4d7fc4';
@@ -21,6 +24,7 @@ const LAMP = '#fff3b0';
 
 /** The person inside every costume. Limbs hang down from their joint at the origin. */
 export interface RiderParts {
+  readonly body: Mesh;
   readonly head: Mesh;
   readonly smile: Mesh;
   readonly shock: Mesh;
@@ -31,7 +35,18 @@ export interface RiderParts {
   readonly forearm: Mesh;
 }
 
-export function buildRiderParts(scene: Scene, material: Material): RiderParts {
+export function buildRiderParts(
+  scene: Scene,
+  material: Material,
+  { character, costume }: Appearance,
+): RiderParts {
+  const woman = character === 'woman';
+  if (costume === 'rocker' || costume === 'emo')
+    return buildStreetwear(scene, material, woman, costume);
+  const { hips } = SKELETON;
+  const { mesh: body, faceZ } = buildCostume(scene, material, costume, [hips.x, hips.y, hips.z]);
+  const origin: Point = [0, hips.y - FACE_Y, hips.z - faceZ];
+  const hair = woman ? BLACK_HAIR : '#4a2c1d';
   const sculptor = new Sculptor(scene);
   const limb = (color: string, length: number, radius: number): Sculptor =>
     sculptor.cord(
@@ -53,7 +68,7 @@ export function buildRiderParts(scene: Scene, material: Material): RiderParts {
       .ball(INK, [side * 0.056, 0.033, 0.166], 0.038, [1, 1.15, 0.6], 6)
       .ball(CHEEK, [side * 0.095, -0.04, 0.128], 0.05, [1, 0.7, 0.4], 6)
       .cord(
-        HAIR,
+        hair,
         [
           [side * 0.032, 0.098, 0.152],
           [side * 0.062, 0.11, 0.144],
@@ -63,7 +78,31 @@ export function buildRiderParts(scene: Scene, material: Material): RiderParts {
         5,
       );
   }
-  const head = sculptor.finish('head', material);
+  // Keep the fringe and temples inside the foam opening, clear of the eyes.
+  if (woman) {
+    sculptor
+      .ball(hair, [0.028, 0.112, 0.112], 0.16, [1, 0.38, 0.41], 6, -0.24)
+      .ball(hair, [-0.065, 0.111, 0.105], 0.101, [1, 0.49, 0.62], 5, 0.35);
+    for (const side of [-1, 1]) {
+      sculptor
+        .ball(hair, [side * 0.109, 0.041, 0.108], 0.05, [1, 2.7, 1.18], 5, -side * 0.193)
+        .cord(
+          INK,
+          [
+            [side * 0.083, 0.062, 0.159],
+            [side * 0.099, 0.074, 0.142],
+          ],
+          0.005,
+          5,
+        )
+        .ball('#ffca3c', [side * 0.102, -0.074, 0.121], 0.027, [1, 1, 1], 3);
+    }
+  } else {
+    sculptor
+      .ball(hair, [0, 0.13, 0.093], 0.121, [1, 0.36, 0.5], 5)
+      .ball(hair, [0, -0.119, 0.126], 0.058, [1, 0.74, 0.48], 4);
+  }
+  const head = sculptor.finish('head', material, origin);
   const lips: Point[] = [
     [-0.058, -0.06, 0.143],
     [-0.03, -0.082, 0.146],
@@ -71,10 +110,12 @@ export function buildRiderParts(scene: Scene, material: Material): RiderParts {
     [0.03, -0.082, 0.146],
     [0.058, -0.06, 0.143],
   ];
-  const smile = sculptor.cord(INK, lips, 0.009, 5).finish('smile', material);
+  const smile = sculptor
+    .cord(woman ? '#912e40' : INK, lips, 0.009, 5)
+    .finish('smile', material, origin);
   const shock = sculptor
     .ball(INK, [0, -0.085, 0.138], 0.075, [0.9, 1.1, 0.5])
-    .finish('shock', material);
+    .finish('shock', material, origin);
 
   const thigh = limb(JEANS, SKELETON.thigh, 0.076).finish('thigh', material);
   const shin = limb(JEANS, SKELETON.shin, 0.07)
@@ -89,7 +130,7 @@ export function buildRiderParts(scene: Scene, material: Material): RiderParts {
     .ball(CUFF, [0, -SKELETON.forearm + 0.07, 0], 0.13, [1, 0.7, 1])
     .ball(SKIN, [0, -SKELETON.forearm, 0], 0.115)
     .finish('forearm', material);
-  return { head, smile, shock, thigh, shin, shoe, upperArm, forearm };
+  return { body, head, smile, shock, thigh, shin, shoe, upperArm, forearm };
 }
 
 /** Deck and wheels, plus the handlebars with their origin on the steering column. */

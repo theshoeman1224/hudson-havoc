@@ -102,7 +102,7 @@ Define typed and testable contracts:
 - GameEvent: type, unique event ID, fixed-step timestamp, stable object ID when relevant, event-specific data.
 - ScoreState: current score, combo, recently handled event IDs; session-scoped.
 - WorldManifest: schema version, local coordinate origin, chunk bounds, asset IDs/URLs, colliders, traffic graph references.
-- CostumeDefinition: stable ID, model, preview, shared rig compatibility, optional visual offsets.
+- `Appearance` pairs typed `character` and `costume` IDs. The menu and renderer share these IDs. Physics and scoring receive neither.
 - EasterEggDefinition: stable ID, trigger type and region/object, effect, score and repeatability.
 - LocalSettings: versioned volume, camera motion, graphics and control preferences.
 
@@ -113,7 +113,7 @@ Validate content manifests at load/build. Reject invalid references clearly. Use
 ### Session lifecycle
 Boot -> menu -> playing <-> paused -> menu/end. As built, the game boots straight into playing, and a ride ends from the pause menu with a summary.
 Within playing: riding -> crashed -> recovering -> riding.
-Scene destruction must release physics bodies, sound nodes, listeners and loaded assets. Ending a session resets score/discoveries. The only intended persistent game data is non-score settings (and optionally last-selected costume).
+Scene destruction must release physics bodies, sound nodes, listeners and loaded assets. Ending a session resets score/discoveries. The only intended persistent game data is preferences, including the last rider and outfit.
 
 ## 5. Scooter physics and character
 
@@ -125,6 +125,10 @@ For the MVP:
 3. Add one shared rig and costume animation.
 4. Add a visual/comedic ragdoll on crash, with a safe recovery pose chosen from nearby clear navigable positions.
 5. Evaluate full skeletal ragdoll cost on mobile; use a lightweight simplified equivalent when needed.
+
+The [wardrobe](docs/decisions/0008-wardrobe.md) swaps the meshes attached to a single animated rig.
+The preview sheet is generated offline from the same rig. The menu shares the existing pause dialog and stops
+keyboard events from reaching driving controls. Closing the picker leaves the session paused.
 
 Never tie physics collision dimensions to silly costume geometry. Avoid complex per-building triangle collision bodies when simple boxes or simplified meshes suffice.
 
