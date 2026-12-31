@@ -71,6 +71,9 @@ Initial outfits:
 - Hot dog.
 - Pickle.
 
+A costume must look like a person wearing it: face, arms and legs stay visible. The user chose the foam mascot style on
+2026-12-31 from playable mock-ups.
+
 Future optional additions: banana, dinosaur and other silly costume concepts. They are not prerequisites for the first release.
 
 Use one stylized fictional character and shared skeleton, animation set and gameplay collider. Interchangeable costume visuals must not grant gameplay advantages. No character creator, body customization or unlock mechanics. Keep silhouette readable and avoid obscuring riding controls.

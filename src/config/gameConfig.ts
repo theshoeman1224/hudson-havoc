@@ -44,6 +44,9 @@ export const RIDER: RiderConfig = {
   stuckSeconds: 1,
   fallLimitY: -10,
   recoveryClearance: 2.5,
+  // Sized for the foam suit; the same for every costume.
+  riderWreck: { size: { x: 0.7, y: 1.7, z: 0.45 }, centerY: 1.35 },
+  scooterWreck: { size: { x: 0.25, y: 0.2, z: 1.2 }, centerY: 0.2 },
 };
 
 export const CHASE_CAMERA: ChaseCameraConfig = {

@@ -81,7 +81,8 @@ test('pauses and resumes the same session with Escape', async ({ page }) => {
   await openGame(page);
   const ui = uiOf(page);
   await page.keyboard.down('KeyW');
-  await expect.poll(() => numberFrom(page, 'speed')).toBeGreaterThan(2);
+  // Fast enough to still be rolling when coasting is checked after the pause.
+  await expect.poll(() => numberFrom(page, 'speed')).toBeGreaterThan(6);
   await page.keyboard.press('Escape');
   await expect(ui).toHaveAttribute('data-state', 'paused');
   const paused = await numberFrom(page, 'steps');

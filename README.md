@@ -2,9 +2,8 @@
 
 An original, browser-first 3D scooter arcade sandbox set in a stylized Hudson, New Hampshire. Working title.
 
-**Status: M2 complete, mobile controls and performance.** Ride a placeholder scooter around a
-small fictional test block with ramps, a hill, obstacles and loose props, by keyboard or touch. The Hudson map,
-costumes, scoring and sound come later. See [ROADMAP.md](ROADMAP.md).
+**Status: M3 in progress.** Ride a scooter in a hot dog or pickle costume around a small fictional test block with ramps, a
+hill, obstacles and loose props, by keyboard or touch. Sound, scoring and the Hudson map come later. See [ROADMAP.md](ROADMAP.md).
 
 ## Controls
 
@@ -17,8 +16,8 @@ costumes, scoring and sound come later. See [ROADMAP.md](ROADMAP.md).
 | Look around | Drag the view | Drag the upper part of the view |
 | Pause | Escape or the pause button | Pause button |
 
-The game also pauses itself when you switch apps or tabs. The pause menu has graphics quality, live performance
-numbers and a 30-second performance test. Those two settings are remembered in the browser; scores never are.
+The game also pauses itself when you switch apps or tabs. The pause menu has the costumes, graphics quality, live
+performance numbers and a 30-second performance test. These choices are remembered in the browser; scores never are.
 
 ## Setup
 
@@ -100,6 +99,7 @@ To tune the ride, edit `HANDLING`, `RIDER` and `CHASE_CAMERA` in `src/config/gam
 - [GAME_DESIGN.md](GAME_DESIGN.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md)
 - Decisions: [toolchain](docs/decisions/0001-toolchain.md), [physics stepping](docs/decisions/0002-physics-boundary-and-stepping.md),
   [rider controller](docs/decisions/0003-rider-controller.md),
-  [mobile controls and lifecycle](docs/decisions/0004-mobile-controls-and-lifecycle.md)
-- Testing: [M2 baseline](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md)
+  [mobile controls and lifecycle](docs/decisions/0004-mobile-controls-and-lifecycle.md),
+  [character and costumes](docs/decisions/0005-character-and-costumes.md)
+- Testing: [M3 baseline](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md)
 - [Third-party notices](assets/licenses/README.md)

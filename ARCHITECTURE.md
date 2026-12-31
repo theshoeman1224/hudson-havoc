@@ -201,4 +201,6 @@ Decided in M1: [rider controller, crash detection and chase camera](docs/decisio
 
 Decided in M2: [touch controls, pausing, saved settings and graphics recovery](docs/decisions/0004-mobile-controls-and-lifecycle.md).
 
+Decided in M3: [shared character, costume shells and computed animation](docs/decisions/0005-character-and-costumes.md).
+
 Compressed asset formats, PWA caching, asset budgets and minimum device support remain engineering decisions to be confirmed during implementation. Record significant choices as short ADRs in docs/decisions/. See GAME_DESIGN.md and ROADMAP.md.

@@ -1,5 +1,6 @@
 import { Scene } from '@babylonjs/core/scene';
 import { ChaseCamera, type SightCheck } from '../camera/chaseCamera';
+import type { CostumeId } from '../config/costumes';
 import { CHASE_CAMERA, HANDLING, RIDER, SIMULATION } from '../config/gameConfig';
 import { FixedStepClock } from '../core/fixedStepClock';
 import { FrameRecorder, type FrameSummary } from '../core/frameRecorder';
@@ -29,6 +30,8 @@ export interface GameReport extends FrameSummary {
   readonly steps: number;
   readonly props: number;
   readonly native: NativeObjectCounts;
+  /** Drawable objects in the scene, to catch leaks. */
+  readonly meshes: number;
   readonly renderSize: readonly [width: number, height: number];
   readonly renderer: string;
   readonly rider: {
@@ -48,12 +51,15 @@ export interface RideGame {
   pause(): void;
   resume(): void;
   setMaxPixelRatio(maxPixelRatio: number): void;
+  /** Changes looks only, at any time. */
+  setCostume(costume: CostumeId): void;
   dispose(): void;
 }
 
 export interface RideGameOptions {
   readonly props: number;
   readonly maxPixelRatio: number;
+  readonly costume: CostumeId;
   readonly input: InputSource;
   readonly cameraDrag: CameraDrag;
   readonly onEvent: (event: GameEvent) => void;
@@ -151,7 +157,10 @@ export async function startRideGame(
       spawn: SPAWN,
       stepSeconds: SIMULATION.stepSeconds,
     });
-    const riderView = new RiderView(scene, worldView);
+    const riderView = new RiderView(scene, options.costume, {
+      rider: RIDER.riderWreck.centerY,
+      scooter: RIDER.scooterWreck.centerY,
+    });
 
     const camera = new ChaseCamera(CHASE_CAMERA);
     camera.snap(SPAWN.foot, SPAWN.heading);
@@ -232,6 +241,8 @@ export async function startRideGame(
             heading,
             speed: rider.speed,
             turnRate: turn / clock.stepSeconds,
+            grounded: rider.grounded,
+            verticalSpeed: (foot.current.position.y - foot.previous.position.y) / clock.stepSeconds,
             groundNormal: rider.groundNormal,
           },
           seconds,
@@ -315,6 +326,7 @@ export async function startRideGame(
       steps,
       props: props.length,
       native: physics.nativeObjectCounts(),
+      meshes: scene.meshes.length,
       renderSize: [engine.getRenderWidth(), engine.getRenderHeight()],
       renderer: engine.getGlInfo().renderer,
       rider: {
@@ -337,6 +349,10 @@ export async function startRideGame(
       resume,
       setMaxPixelRatio: (maxPixelRatio) => {
         fitter.setMaxPixelRatio(maxPixelRatio);
+      },
+      setCostume: (costume) => {
+        riderView.setCostume(costume);
+        redrawIfPaused();
       },
       dispose,
     };

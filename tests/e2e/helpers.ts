@@ -79,3 +79,8 @@ export async function expectSceneVisible(
   // Sky, grass, road and rider; a blank canvas has one or two colors.
   await expect.poll(() => countSceneColors(page, area)).toBeGreaterThan(area === 'middle' ? 4 : 2);
 }
+
+/** Chooses a costume in the open pause menu. */
+export async function chooseCostume(page: Page, name: 'Hot dog' | 'Pickle'): Promise<void> {
+  await page.getByRole('radio', { name }).check();
+}

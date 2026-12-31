@@ -1,3 +1,5 @@
+import { COSTUME_IDS, DEFAULT_COSTUME, type CostumeId } from '../config/costumes';
+
 export const QUALITY_LEVELS = ['low', 'medium', 'high'] as const;
 export type Quality = (typeof QUALITY_LEVELS)[number];
 
@@ -5,9 +7,14 @@ export type Quality = (typeof QUALITY_LEVELS)[number];
 export interface LocalSettings {
   readonly quality: Quality;
   readonly showStats: boolean;
+  readonly costume: CostumeId;
 }
 
-export const DEFAULT_LOCAL_SETTINGS: LocalSettings = { quality: 'medium', showStats: false };
+export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
+  quality: 'medium',
+  showStats: false,
+  costume: DEFAULT_COSTUME,
+};
 
 const STORAGE_KEY = 'hudson-havoc.settings';
 const VERSION = 1;
@@ -32,6 +39,7 @@ export function parseLocalSettings(raw: string | null): LocalSettings {
       QUALITY_LEVELS.find((level) => level === data.quality) ?? DEFAULT_LOCAL_SETTINGS.quality,
     showStats:
       typeof data.showStats === 'boolean' ? data.showStats : DEFAULT_LOCAL_SETTINGS.showStats,
+    costume: COSTUME_IDS.find((id) => id === data.costume) ?? DEFAULT_LOCAL_SETTINGS.costume,
   };
 }
 

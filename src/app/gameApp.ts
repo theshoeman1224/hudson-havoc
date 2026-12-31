@@ -114,6 +114,7 @@ export class GameApp {
       this.#game = await startRideGame(this.#canvas, {
         props: isTest ? this.#testProps() : this.#options.props,
         maxPixelRatio: this.#pixelRatio(),
+        costume: this.#settings.costume,
         input: isTest ? new ScriptedInput() : this.#playerInput,
         cameraDrag: this.#cameraDrag,
         onEvent: (event) => {
@@ -161,7 +162,10 @@ export class GameApp {
     if (this.#state !== 'playing' && this.#state !== 'testing') {
       return;
     }
-    this.#game?.pause();
+    if (this.#game) {
+      this.#game.pause();
+      this.#publish(this.#game.report());
+    }
     this.#releaseInput();
     this.#showMenu({ kind: 'paused' });
   }
@@ -196,6 +200,10 @@ export class GameApp {
     saveLocalSettings(settings);
     this.#hud.setStatsVisible(settings.showStats);
     this.#game?.setMaxPixelRatio(this.#pixelRatio());
+    this.#game?.setCostume(settings.costume);
+    if (this.#game) {
+      this.#publish(this.#game.report());
+    }
   }
 
   #pixelRatio(): number {
@@ -222,7 +230,9 @@ export class GameApp {
 
   #startMessage(): string {
     const isUpright = window.matchMedia('(orientation: portrait)').matches;
-    return this.#usesTouch && isUpright ? 'Turn sideways for a wider view' : '';
+    return this.#usesTouch && isUpright
+      ? 'Turn sideways for a wider view'
+      : 'Pause to change your costume';
   }
 
   /** Phones and tablets show the controls at once; touch laptops only after a touch. */
@@ -255,6 +265,8 @@ export class GameApp {
       ...report.eventCounts,
       nativeBodies: String(native.bodies),
       nativeShapes: String(native.shapes),
+      meshes: String(report.meshes),
+      costume: this.#settings.costume,
       report: JSON.stringify(report),
     });
   }

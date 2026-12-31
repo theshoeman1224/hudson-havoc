@@ -41,6 +41,15 @@ export interface RiderConfig {
   readonly fallLimitY: number;
   /** Preferred distance between a crash and the recovery pose, in meters. */
   readonly recoveryClearance: number;
+  readonly riderWreck: WreckShape;
+  readonly scooterWreck: WreckShape;
+}
+
+/** A box that tumbles in place of a model during a crash. */
+export interface WreckShape {
+  readonly size: Readonly<Vec3>;
+  /** Height of the box center above the ground when the crash starts. */
+  readonly centerY: number;
 }
 
 export type RiderMode = 'riding' | 'crashed' | 'recovering';
@@ -284,6 +293,7 @@ export class RiderSimulation {
 
   #crash(cause: CrashCause, impactSpeed: number, push: Vec3 = { x: 0, y: 0, z: 0 }): void {
     const { heading, velocity } = this.#motion;
+    const { riderWreck, scooterWreck } = this.#config;
     const { x, z } = this.#pose.position;
     const footY = this.#pose.position.y - this.#halfHeight;
     this.#body?.dispose();
@@ -295,9 +305,9 @@ export class RiderSimulation {
     const rotation = yawPitchRotation(heading, 0);
     this.#wreck = {
       rider: this.#physics.createBody({
-        shape: { kind: 'box', size: { x: 0.5, y: 1.4, z: 0.35 } },
+        shape: { kind: 'box', size: riderWreck.size },
         mass: 60,
-        position: { x, y: footY + 1.15, z },
+        position: { x, y: footY + riderWreck.centerY, z },
         rotation,
         restitution: 0.4,
         linearVelocity: {
@@ -308,9 +318,9 @@ export class RiderSimulation {
         angularVelocity: spin(7),
       }),
       scooter: this.#physics.createBody({
-        shape: { kind: 'box', size: { x: 0.25, y: 0.2, z: 1.2 } },
+        shape: { kind: 'box', size: scooterWreck.size },
         mass: 15,
-        position: { x, y: footY + 0.2, z },
+        position: { x, y: footY + scooterWreck.centerY, z },
         rotation,
         restitution: 0.4,
         linearVelocity: { x: velocity.x * 0.4 + push.x, y: 3, z: velocity.z * 0.4 + push.z },

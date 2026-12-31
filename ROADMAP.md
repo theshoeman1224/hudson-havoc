@@ -60,14 +60,21 @@ Exit gate: controls usable and smooth on target devices; benchmark documented. P
 
 ### M3 — Character, costumes and audiovisual feedback
 
-- [ ] Add one original stylized rig and compatible animations.
-- [ ] Create or source authorized hot dog and pickle costume visuals.
-- [ ] Costume selection, all available options unlocked from start, no stat differences.
-- [ ] Improve crash ragdoll/recovery animation with a mobile-friendly fallback.
+- [x] Add one original stylized rig and compatible animations.
+- [x] Create or source authorized hot dog and pickle costume visuals.
+- [x] Costume selection, all available options unlocked from start, no stat differences.
+- [x] Improve crash ragdoll/recovery animation with a mobile-friendly fallback.
 - [ ] Add motor, surface, landing, environmental and comedic effects; volume/mute.
 - [ ] Verify asset provenance and license notices.
 
 Exit gate: both costumes use the same handling/colliders, animations work, no score/progression locks, sound works after user interaction and mute is honored. Test switching and scene disposal.
+
+**Status (2026-12-31): character and costumes implemented; sound not started.**
+- Both costumes share the skeleton, animations, handling and crash body. Tests cover identical motion, a visible face,
+  arms and legs, switching without leaks, and remembering the choice.
+- Decision: [docs/decisions/0005-character-and-costumes.md](docs/decisions/0005-character-and-costumes.md).
+- The user checked it on their phone and reported that everything looks good.
+- Still open: sound with volume and mute, and the final asset check.
 
 ### M4 — Scoring and environmental sandbox
 

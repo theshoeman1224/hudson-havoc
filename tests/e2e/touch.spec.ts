@@ -179,6 +179,7 @@ test('keeps every control on screen and separate in both orientations', async ({
   await touchScreen(page);
   for (const size of [
     { width: 568, height: 320 },
+    { width: 780, height: 360 },
     { width: 844, height: 390 },
     { width: 390, height: 844 },
     { width: 320, height: 568 },
@@ -212,6 +213,13 @@ test('keeps every control on screen and separate in both orientations', async ({
     await pauseGame(page);
     const menu = await page.getByRole('dialog').boundingBox();
     expect(menu && menu.y >= 0 && menu.y + menu.height <= size.height).toBe(true);
+    // Nothing may be hidden below the fold; only screens lower than 360 px may scroll.
+    if (size.height >= 360) {
+      const hidden = await page
+        .getByRole('dialog')
+        .evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight);
+      expect(hidden, `menu scrolls at ${size.width}x${size.height}`).toBeLessThanOrEqual(0);
+    }
     await page.getByRole('button', { name: 'Resume' }).click();
     await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
   }

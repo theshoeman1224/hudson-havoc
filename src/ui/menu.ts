@@ -1,3 +1,4 @@
+import { COSTUME_IDS, COSTUME_LABELS } from '../config/costumes';
 import { QUALITY_LEVELS, type LocalSettings, type Quality } from '../platform/localSettings';
 import { renderRows, type StatRow } from './statsList';
 
@@ -52,6 +53,8 @@ export class Menu {
   constructor(root: HTMLElement, settings: LocalSettings, actions: MenuActions) {
     this.#actions = actions;
     this.#resume = createButton('Resume', actions.resume, 'primary');
+    // Otherwise the browser focuses the first costume, whichever one is worn.
+    this.#resume.autofocus = true;
     this.#restart = createButton('Restart', actions.restart);
     this.#test = createButton('Performance test (30 s)', actions.runTest);
     this.#buildSettings(settings);
@@ -116,10 +119,22 @@ export class Menu {
   }
 
   #buildSettings(settings: LocalSettings): void {
-    const quality = document.createElement('fieldset');
-    const legend = document.createElement('legend');
-    legend.textContent = 'Graphics quality';
-    quality.append(legend);
+    const costume = this.#createGroup('Costume');
+    for (const id of COSTUME_IDS) {
+      const option = this.#createOption(
+        'radio',
+        'costume',
+        id,
+        COSTUME_LABELS[id],
+        id === settings.costume,
+      );
+      const icon = document.createElement('span');
+      icon.className = `costume-icon costume-icon-${id}`;
+      option.className = 'costume-option';
+      option.querySelector('input')?.after(icon);
+      costume.append(option);
+    }
+    const quality = this.#createGroup('Graphics quality');
     for (const level of QUALITY_LEVELS) {
       quality.append(
         this.#createOption(
@@ -132,6 +147,7 @@ export class Menu {
       );
     }
     this.#settings.append(
+      costume,
       quality,
       this.#createOption('checkbox', 'stats', 'on', 'Show performance numbers', settings.showStats),
     );
@@ -140,8 +156,17 @@ export class Menu {
       this.#actions.changeSettings({
         quality: QUALITY_LEVELS.find((level) => level === data.get('quality')) ?? settings.quality,
         showStats: data.has('stats'),
+        costume: COSTUME_IDS.find((id) => id === data.get('costume')) ?? settings.costume,
       });
     });
+  }
+
+  #createGroup(title: string): HTMLFieldSetElement {
+    const group = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = title;
+    group.append(legend);
+    return group;
   }
 
   #createOption(

@@ -301,6 +301,46 @@ dd {
   accent-color: #1f6fd0;
 }
 
+.costume-option {
+  padding: 0 0.75rem 0 0.5rem;
+  border: 2px solid #cfd8e3;
+  border-radius: 0.75rem;
+}
+
+.menu fieldset:has(.costume-option) {
+  gap: 0.375rem 0.625rem;
+  margin-bottom: 0.5rem;
+}
+
+.costume-option:has(:checked) {
+  border-color: #1f6fd0;
+  background: #eaf2fc;
+}
+
+.costume-icon {
+  width: 1.125rem;
+  height: 2.125rem;
+  border-radius: 0.5625rem;
+}
+
+.costume-icon-hot-dog {
+  background: linear-gradient(
+    90deg,
+    #eab269 28%,
+    #c9492f 28% 44%,
+    #ffd23f 44% 56%,
+    #c9492f 56% 72%,
+    #eab269 72%
+  );
+}
+
+.costume-icon-pickle {
+  background:
+    radial-gradient(circle at 30% 25%, #a9d36a 0.09rem, transparent 0.1rem),
+    radial-gradient(circle at 70% 45%, #a9d36a 0.09rem, transparent 0.1rem),
+    radial-gradient(circle at 35% 68%, #a9d36a 0.09rem, transparent 0.1rem), #5f9a38;
+}
+
 .menu-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -309,4 +349,35 @@ dd {
 
 .menu dl:not([hidden]) {
   margin-bottom: 1rem;
+}
+
+/* Phones held sideways: use the width, so that the pause menu fits without scrolling */
+@media (max-height: 27rem) and (min-width: 34rem) {
+  .menu {
+    width: min(44rem, calc(100vw - 1.5rem));
+  }
+
+  .menu form:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 0 2rem;
+  }
+}
+
+/* Narrow phones held upright */
+@media (max-width: 23rem) {
+  .menu {
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  .menu p,
+  .menu form {
+    margin-bottom: 0.375rem;
+  }
+
+  .menu-buttons {
+    gap: 0.5rem;
+  }
 }

@@ -38,3 +38,4 @@ pixel fill rate; little change points to CPU or physics cost.
 | 2026-12-31 | Not recorded | M0 page | | | | | | User reported that it works |
 | 2026-12-31 | Samsung S24 Ultra / Android / Firefox | 30 s, 100 props, upright | Medium | 66 | 18.0 ms | 0.0% | 2.9 / 4.0 ms | Physics 0.9 / 2.0 ms, 567 x 1012. User: stick and jumps feel good |
 | | Same phone | 10-minute run | | | | | | **Not run**; assumed to pass by the user |
+| 2026-12-31 | User's phone (M3 costumes) | Look and feel | | | | | | User: everything looks good. No measurements taken |

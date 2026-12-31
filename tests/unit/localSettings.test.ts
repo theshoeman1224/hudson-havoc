@@ -7,7 +7,7 @@ import {
 
 describe('local settings', () => {
   it('survives a round trip', () => {
-    const settings = { quality: 'high', showStats: true } as const;
+    const settings = { quality: 'high', showStats: true, costume: 'pickle' } as const;
     expect(parseLocalSettings(serializeLocalSettings(settings))).toEqual(settings);
   });
 
@@ -19,9 +19,20 @@ describe('local settings', () => {
   );
 
   it('replaces only the invalid fields', () => {
-    expect(parseLocalSettings('{"version":1,"quality":"ultra","showStats":true}')).toEqual({
+    expect(
+      parseLocalSettings('{"version":1,"quality":"ultra","showStats":true,"costume":"tuxedo"}'),
+    ).toEqual({
       quality: DEFAULT_LOCAL_SETTINGS.quality,
       showStats: true,
+      costume: DEFAULT_LOCAL_SETTINGS.costume,
+    });
+  });
+
+  it('keeps settings saved before costumes existed', () => {
+    expect(parseLocalSettings('{"version":1,"quality":"low","showStats":true}')).toEqual({
+      quality: 'low',
+      showStats: true,
+      costume: DEFAULT_LOCAL_SETTINGS.costume,
     });
   });
 });
