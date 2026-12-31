@@ -38,7 +38,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:e2e
+      # Without a GPU, Firefox only offers WebGL when a display exists.
+      - run: xvfb-run --auto-servernum npm run test:e2e
         env:
           E2E_WEBKIT: '1'
       - uses: actions/upload-artifact@v7
