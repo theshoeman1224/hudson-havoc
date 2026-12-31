@@ -36,6 +36,7 @@ test('rides on a generated map with its roads, credits and own session', async (
 });
 
 test('keeps the rider out of a part of the map that does not load', async ({ page }) => {
+  test.slow();
   await serveFixtureMap(page, ['0_0']);
   await openGame(page, '?map=fixture');
   expect(await numberFrom(page, 'chunks')).toBe(8);
@@ -48,7 +49,8 @@ test('keeps the rider out of a part of the map that does not load', async ({ pag
   // The connection comes back while playing.
   await page.unrouteAll();
   await serveFixtureMap(page);
-  await expect(uiOf(page)).toHaveAttribute('data-chunks', '9');
+  // The next try can be 8 s of riding away, which take longer on a machine without a GPU.
+  await expect(uiOf(page)).toHaveAttribute('data-chunks', '9', { timeout: 60_000 });
   await expect(uiOf(page)).toHaveAttribute('data-failed-chunks', '0');
 });
 

@@ -279,14 +279,14 @@
     width: min(386px, calc(100vw - var(--edge-left) - var(--edge-right)));
   }
   .choosing::backdrop {
-    background-size: auto clamp(240px, calc((100dvh - 370px) * 1.3), 780px);
+    background-size: auto clamp(240px, calc((100dvh - 392px) * 1.3), 780px);
     background-position: center top;
   }
   .wardrobe {
     grid-template-columns: 1fr;
   }
   .wardrobe-figure {
-    height: clamp(155px, calc(100dvh - 370px - var(--edge-top) - var(--edge-bottom)), 520px);
+    height: clamp(155px, calc(100dvh - 392px - var(--edge-top) - var(--edge-bottom)), 520px);
   }
 }
 @media (max-width: 370px) {

@@ -11,11 +11,13 @@ async function fetchJson(path: string, signal?: AbortSignal): Promise<unknown> {
   if (!response.ok) {
     throw new Error(`The map could not be loaded (${response.status})`);
   }
+  // Not `response.json()`, whose error for anything else than JSON differs between browsers.
+  const text = await response.text();
   try {
-    return await response.json();
-  } catch (error) {
+    return JSON.parse(text);
+  } catch {
     // Some servers answer with a web page instead of an error.
-    throw error instanceof SyntaxError ? new Error('The map could not be loaded') : error;
+    throw new Error('The map could not be loaded');
   }
 }
 

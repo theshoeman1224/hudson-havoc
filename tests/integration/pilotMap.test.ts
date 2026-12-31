@@ -215,7 +215,7 @@ describe('the pilot map', () => {
     },
   );
 
-  it('holds a bounded part of the map, lap after lap', async () => {
+  it('holds a bounded part of the map, lap after lap', { timeout: 60_000 }, async () => {
     const world = harness.replaceWorld();
     const drawn = new Set<string>();
     const view = new MapView(harness.scene, MAP);

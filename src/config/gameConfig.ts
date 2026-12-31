@@ -91,7 +91,7 @@ export const MAP_STREAMING: StreamingConfig = {
   unloadDistance: 215,
   maxDownloads: 4,
   retrySeconds: 2,
-  maxRetrySeconds: 30,
+  maxRetrySeconds: 8,
 };
 /** Hides the edge of the loaded area; ends before chunks appear. */
 export const MAP_HAZE = { start: 80, end: 165 } as const;
