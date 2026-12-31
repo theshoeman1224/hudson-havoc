@@ -1,0 +1,9 @@
+dist/
+.wrangler/
+node_modules/
+test-results/
+playwright-report/
+benchmark-results/
+package-lock.json
+# Hand-formatted prose; keep authored line breaks and tables intact.
+*.md

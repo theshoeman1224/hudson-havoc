@@ -1,0 +1,57 @@
+/** Plain-data math types shared by simulation and rendering. Units are meters and radians. */
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface Quat {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+}
+
+export interface Pose {
+  readonly position: Vec3;
+  readonly rotation: Quat;
+}
+
+export function createPose(): Pose {
+  return { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+}
+
+export function copyPose(from: Pose, to: Pose): void {
+  to.position.x = from.position.x;
+  to.position.y = from.position.y;
+  to.position.z = from.position.z;
+  to.rotation.x = from.rotation.x;
+  to.rotation.y = from.rotation.y;
+  to.rotation.z = from.rotation.z;
+  to.rotation.w = from.rotation.w;
+}
+
+/**
+ * Blends two poses into `out` without allocating. Rotation uses normalized lerp along the shortest
+ * arc, which is indistinguishable from slerp over the small angles covered by one physics step.
+ */
+export function interpolatePose(from: Pose, to: Pose, alpha: number, out: Pose): void {
+  const a = from.position;
+  const b = to.position;
+  out.position.x = a.x + (b.x - a.x) * alpha;
+  out.position.y = a.y + (b.y - a.y) * alpha;
+  out.position.z = a.z + (b.z - a.z) * alpha;
+
+  const p = from.rotation;
+  const q = to.rotation;
+  const sign = p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0 ? -1 : 1;
+  const x = p.x + (q.x * sign - p.x) * alpha;
+  const y = p.y + (q.y * sign - p.y) * alpha;
+  const z = p.z + (q.z * sign - p.z) * alpha;
+  const w = p.w + (q.w * sign - p.w) * alpha;
+  const inverseLength = 1 / Math.hypot(x, y, z, w);
+  out.rotation.x = x * inverseLength;
+  out.rotation.y = y * inverseLength;
+  out.rotation.z = z * inverseLength;
+  out.rotation.w = w * inverseLength;
+}

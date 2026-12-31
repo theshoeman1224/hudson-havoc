@@ -1,0 +1,124 @@
+# Hudson Scooter Simulator — Game Design
+Status: initial design baseline | 2026-12-31
+Working title only
+
+## 1. Vision
+
+A lighthearted, third-person arcade scooter sandbox set in a recognizable stylized version of Hudson, New Hampshire. Players choose a ridiculous costume, ride an electric stand-up scooter, perform exaggerated stunts, cause cartoon mischief, and discover local-inspired Easter eggs. The game prioritizes fun, accessibility, and exploration over simulation accuracy.
+
+## 2. Confirmed requirements
+
+| Area | Decision |
+|---|---|
+| Platforms | Desktop/mobile web first; Android and iOS packaging later |
+| Game mode | Single-player, unrestricted free roaming |
+| Scooter | Electric stand-up |
+| Camera | Third-person chase camera |
+| Movement | Arcade handling with exaggerated jumps |
+| Crashes | Comedic ragdoll followed by automatic recovery |
+| World | Hudson, NH; near-exact geography preferred; compression allowed if needed |
+| Graphics | Stylized realism mixed with low-poly assets |
+| Time | Fixed daytime |
+| Buildings | Exterior exploration only |
+| Traffic | Moving fictional vehicles |
+| Character | One predefined character with interchangeable silly costumes |
+| Progression | Every available costume and feature accessible from the start |
+| Scores | Current session only; no lifetime score, ranking or leaderboard |
+| Audio | Scooter, environmental and comedic sound effects; no background music required |
+| Connectivity | No mandatory-online requirement established; avoid unnecessary network dependencies |
+| Monetization | Not requested; out of scope |
+
+## 3. Core loop
+
+1. Choose a costume and enter free roam.
+2. Explore streets and surroundings, interact with props and perform tricks.
+3. Earn points through successful stunts, cartoon chaos and discoveries.
+4. Recover automatically from crashes and continue exploring.
+5. Pause, change outfit or end the session whenever desired.
+
+No time limit, missions required for progress, grind, currencies, levels or locked content. A new session starts at zero. Refreshing/closing the app ends the session; pause and an OS background/resume do not reset an active session when it remains alive.
+
+## 4. Controls
+
+| Action | Desktop proposal | Mobile proposal |
+|---|---|---|
+| Steer | A/D or arrow keys | Virtual joystick |
+| Accelerate / brake | W/S | Separate touch buttons |
+| Jump | Space | Jump button |
+| Trick | Optional key or airborne input | Optional trick button or airborne input |
+| Camera | Mouse/keyboard; chase follow default | Drag camera area |
+| Pause | Escape | Pause button |
+
+These bindings are suggested initial defaults, not final requirements. Use a shared input action interface. Avoid accidental input when using menus; clear input on focus loss/touch cancellation. Test simultaneous steering, acceleration and jumping on actual phones. Controller support can be added later.
+
+### Scooter feel
+
+- Responsive, predictable acceleration and braking.
+- Stable stand-up movement and steering at speed; no physically exact two-wheel balance required.
+- Exaggerated jumps, air control and forgiving landing behavior.
+- Camera smoothing without excessive delay, clipping or disorienting movement.
+- Tunable handling parameters independent of frame rate.
+- Crash triggers use authored gameplay thresholds rather than real-world injury simulation.
+
+### Recovery
+
+Riding -> crash/ragdoll -> automatic recovery -> riding.
+During a crash, temporarily disable control and move the camera to safe follow behavior. Recover after a tunable short interval at a clear, nearby gameplay pose; avoid repeated collision loops. Retain the score across recovery. A manual reset can be a convenience feature, not required for normal recovery.
+
+## 5. Costumes
+
+Initial outfits:
+- Hot dog.
+- Pickle.
+
+Future optional additions: banana, dinosaur and other silly costume concepts. They are not prerequisites for the first release.
+
+Use one stylized fictional character and shared skeleton, animation set and gameplay collider. Interchangeable costume visuals must not grant gameplay advantages. No character creator, body customization or unlock mechanics. Keep silhouette readable and avoid obscuring riding controls.
+
+## 6. World
+
+- Use Hudson's broad street layout, elevation and recognizable public-facing scenery as geographic inspiration.
+- Procedurally generate generic buildings and vegetation; customize selected benign local landmarks by hand.
+- Avoid modeling private interiors, identifiable real residents or sensitive locations as gameplay targets.
+- Add original ramps and environmental props as fictional gameplay elements; separate from the geographic base layer.
+- Start with a compact fictional test block and then a limited representative map area.
+- Expand only after mobile performance and riding feel are verified.
+- Fixed daylight with static/baked lighting where appropriate. No weather or day/night system.
+- Buildings act as exterior scenery and colliders only.
+
+## 7. Traffic and environmental interactions
+
+Traffic consists of fictional vehicles following authored or generated lane paths, with simplified junction, yielding, spawn and despawn rules. Traffic density must be adjustable for performance. Vehicles are environmental obstacles and scenery, not objectives.
+
+Chaos is cartoon slapstick: knock over cones and bins, scatter light props, activate absurd gadgets, discover jokes and chain stunts. Friendly fictional NPC reactions may add atmosphere. As a design recommendation, do not score or simulate injury to children or identifiable real people, and do not associate harm-oriented content with real locations. If NPC interactions are introduced, use non-injurious, exaggerated reactions and fictional characters.
+
+## 8. Scoring and Easter eggs
+
+Use game events, not physics contacts directly, to award scores.
+Example initial tuning (proposed):
+- Completed jump: 25 points.
+- Successful stunt landing: 100 points.
+- Distinct prop interaction: 10 points.
+- Discovery of a hidden Easter egg: 250 points.
+- A timed consecutive-action combo increases the score; exact formula is a tuning decision.
+
+Award points once per eligible event and avoid repeatedly awarding points for resting contacts. Score starts at zero on a fresh session. The HUD displays current score and combo feedback; no permanent score records. Discovery state may be session-local to allow replay. Easter eggs should be data-driven, with stable IDs and explicit triggers. Use original humor, fictional props and licensed or owned assets.
+
+## 9. Presentation and audio
+
+- Landscape-first gameplay is a proposed default; support responsive desktop and mobile displays and handle orientation gracefully.
+- Minimal HUD: session score, optional current combo, pause, and mobile touch controls.
+- Start screen: costume choice, play, and essential settings.
+- Sound effects: electric motor hum, rolling surface, jump/landing, arcade crash, environment and comedic interaction feedback.
+- Include mute and volume controls. Use original or appropriately licensed sound effects; no copyrighted soundtrack.
+- Provide reduced camera shake/motion settings and clearly readable on-screen controls.
+
+## 10. Scope boundaries
+
+Not part of the initial release: multiplayer, accounts, server/database, global leaderboard, progression/shops, procedural interior generation, photorealistic models, dynamic weather, advanced traffic simulator, live real-world map streaming, or monetization.
+
+## 11. Open tuning decisions
+
+Proposed controls, scoring numbers, crash recovery delay, target FPS and initial world dimensions are assumptions for prototyping. Confirm them through playtesting rather than treating them as immutable user requirements.
+
+See ARCHITECTURE.md for technical design, ROADMAP.md for milestones, and AGENTS.md for implementation rules.

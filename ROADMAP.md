@@ -1,0 +1,145 @@
+# Hudson Scooter Simulator — Development Roadmap
+Status: proposed initial plan | 2026-12-31
+
+## Execution rules
+
+Implement sequentially in small reviewable slices. Each milestone has an exit gate; do not expand the map or asset inventory before proving the previous milestone. Update README.md and relevant architecture/design/testing documentation with significant changes. Do not claim completion without evidence. Dates and effort estimates are intentionally left open until the engine/device spike establishes complexity.
+
+### M0 — Project foundation and engine spike
+
+- [x] Initialize TypeScript, Vite, Babylon.js with WebGL 2 fallback/baseline and a minimal 3D canvas.
+- [x] Select pinned dependency versions and validate Havok loading/disposal on web.
+- [x] Set up strict TypeScript, linting, formatting, Vitest, Playwright, CI and lockfile.
+- [x] Scaffold only required folders; establish README setup/test/build commands.
+- [x] Verify a simple scene opens on desktop and a real Android/iPhone if available. _One phone, reported by the user._
+- [x] Record initial measured baseline and device/browser constraints.
+
+Exit gate: production build passes; CI checks can run from clean checkout; test scene presents reliably. If phones are unavailable, clearly record manual device verification as pending rather than falsely passing it. No full world generation.
+
+**Status (2026-12-31): complete; phone performance measurements still open.**
+- Lint, typecheck, 37 unit/integration tests and the production build pass, including from a clean copy with `npm ci`.
+- 24 browser tests pass: Chromium, emulated mobile Chromium, Firefox and emulated mobile WebKit.
+- Baseline: [docs/testing/m0-baseline.md](docs/testing/m0-baseline.md). Phone steps: [docs/testing/mobile-verification.md](docs/testing/mobile-verification.md).
+
+### M1 — Rideable vertical slice
+
+- [ ] Create a primitive electric stand-up scooter and test block with ground, slopes, simple ramps and obstacles.
+- [ ] Shared action input; desktop direction, acceleration/brake and jump.
+- [ ] Arcade handling with fixed simulation timing and third-person chase camera.
+- [ ] Implement graphical rider placeholder, grounding, collision and jump/land events.
+- [ ] Add crash/ragdoll-like visual and automatic recovery through a clear-pose strategy.
+- [ ] Add configurable handling parameters and automated tests for key state transitions.
+
+Exit gate: ride, steer, jump, land, collide and automatically recover repeatably without getting stuck. Character and scooter art can remain primitive.
+
+### M2 — Mobile-first controls and performance
+
+- [ ] Implement multi-touch controls, pause, camera and input cancellation/focus behavior.
+- [ ] Responsive layout; proposed landscape-first gameplay with safe insets and orientation handling.
+- [ ] Test simultaneous steer/accelerate/jump, background/resume and graphics/context failure behavior.
+- [ ] Add basic graphics settings and a repeatable performance scenario.
+- [ ] Measure on desktop and real phones; adjust quality or physics if necessary.
+
+Exit gate: controls usable and smooth on target devices; benchmark documented. Provisional goals: 30 FPS mobile, 60 FPS desktop and a 10-minute test without crash/runaway memory. If not met, document results and fix or explicitly revise targets with user agreement before expanding.
+
+### M3 — Character, costumes and audiovisual feedback
+
+- [ ] Add one original stylized rig and compatible animations.
+- [ ] Create or source authorized hot dog and pickle costume visuals.
+- [ ] Costume selection, all available options unlocked from start, no stat differences.
+- [ ] Improve crash ragdoll/recovery animation with a mobile-friendly fallback.
+- [ ] Add motor, surface, landing, environmental and comedic effects; volume/mute.
+- [ ] Verify asset provenance and license notices.
+
+Exit gate: both costumes use the same handling/colliders, animations work, no score/progression locks, sound works after user interaction and mute is honored. Test switching and scene disposal.
+
+### M4 — Scoring and environmental sandbox
+
+- [ ] Create event-based session score, combo feedback and simple HUD.
+- [ ] Add trick/landing validation plus cartoon prop interactions.
+- [ ] Add data-driven Easter egg definitions, a few original discoveries and trigger tests.
+- [ ] Implement pause, restart/end session, clear score semantics and optional local settings.
+- [ ] Ensure no duplicate score for resting/repeated physics contact, no lifetime score or network storage.
+
+Exit gate: fun free-roam slice with tricks, replayable discoveries and current-session points; correct scoring verified against deterministic event fixtures. No target-like real locations or injury scoring.
+
+### M5 — Geographic prototype and streaming
+
+- [ ] Build offline Python GIS/asset generation tool with synthetic test fixtures and documented input metadata/licensing.
+- [ ] Obtain licensed/permitted geographic and elevation inputs, generate metric-coordinate terrain, road and generic building meshes.
+- [ ] Introduce chunk manifest, stable IDs, simplified collisions, async loading/unloading and a failure fallback.
+- [ ] Pilot a small representative town area; verify geographic resemblance without loading excessive assets.
+- [ ] Keep fictional gameplay placements independent of source map data.
+- [ ] Document source attribution, data dates, corrections, generated files and reproducibility.
+
+Exit gate: pilot area is navigable without holes, blocking road seams or uncontrolled memory growth; coordinate transforms and chunk rules tested. If pilot performance fails, optimize or simplify before expansion.
+
+### M6 — Moving traffic
+
+- [ ] Construct a simplified fictional lane/path graph from pilot road geometry.
+- [ ] Implement vehicle following, spacing, simple junction behavior and bounded spawn/despawn.
+- [ ] Provide simple vehicle collision proxies, safe player recovery and chunk-boundary handling.
+- [ ] Add repeatable traffic scenarios and adjustable traffic density.
+- [ ] Confirm browser/mobile performance under traffic load.
+
+Exit gate: traffic moves coherently through a pilot area; bounded entities and no persistent stuck states, explosive collisions or visible spawn-on-player behavior.
+
+### M7 — Hudson map expansion and polish
+
+- [ ] Expand the procedurally generated town in stages.
+- [ ] Add selected benign recognizable exterior landmarks, scenery, ramps and local-inspired original jokes.
+- [ ] Increase prop variety and optional costume choices only if needed.
+- [ ] Optimize mesh/material/texture size, LOD, collider count, streaming, and fixed-day lighting.
+- [ ] Verify navigation, camera, controls, scores, traffic and discovery behavior across multiple chunks.
+- [ ] Review geographic fidelity vs. travel distance and simplify if it improves play.
+
+Exit gate: sufficient recognizable playable area, reliable traversal and sustained target-device performance. No requirement to model every building or add interiors. Record any map compression or omissions.
+
+### M8 — Web release and mobile packaging
+
+- [ ] Prepare production static asset hosting; smoke test deployed build and attribution.
+- [ ] Add PWA manifest/icons and optional bounded offline caching if practical; install/update behavior tests.
+- [ ] Configure Capacitor Android wrapper after browser release quality is acceptable.
+- [ ] Configure iOS wrapper with macOS/Xcode access or appropriate build service; physical iOS verification and signing.
+- [ ] Review current store guidelines and platform requirements, accessibility, privacy and asset licenses.
+- [ ] Update user-facing README, support matrix, release instructions and known limitations.
+
+Exit gate: verified web release; Android/iOS builds only labeled available when actually built/tested. Store approval, accounts, signing credentials and distribution can be separate decisions.
+
+## Cross-milestone quality gates
+
+Every significant change should:
+1. Build with a clean dependency install; zero type errors and required lint/test gates pass.
+2. Add or update relevant automated tests, including regression tests for bugs.
+3. Verify functionality against stated acceptance criteria.
+4. Update README and relevant design, architecture, roadmap, testing or ADR documents.
+5. Record measured performance impacts for world/physics/rendering changes when practical.
+6. Identify manual checks not executed, unavailable hardware, assumptions and risks.
+
+Suggested CI checks (implement scripts and keep README exact):
+- npm ci
+- npm run lint
+- npm run typecheck
+- npm run test
+- npm run build
+- npm run test:e2e
+- world-generator lint/test commands when introduced
+
+Target test coverage is meaningful behavior/branch coverage for core simulation and scoring, not a blanket arbitrary percentage. Report coverage when configured; prevent coverage regressions in mature modules.
+
+## Definition of first playable release
+
+A browser-based third-person single-player free-roam game with:
+- Electric scooter arcade handling and jumps.
+- Two silly interchangeable costumes, immediately available.
+- Automatic recovery after comedic crashes.
+- Fixed daytime, exterior-only recognizable Hudson-inspired play area, moving fictional traffic.
+- Current session score, cartoon prop interactions and discoverable Easter eggs.
+- Scooter/environment/comedic effects and volume/mute.
+- Usable desktop and mobile controls, verified performance and documented limitations.
+
+Native app binaries, full town fidelity and additional costumes are later releases/optional expansions, not prerequisites for proving the first playable slice.
+
+## Not planned
+
+Multiplayer, account/backend, persistent score, matchmaking, shopping/progression, character creator, interiors, dynamic day/night, photorealistic fidelity or mandatory online gameplay.
