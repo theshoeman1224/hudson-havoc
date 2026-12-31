@@ -82,13 +82,24 @@ Exit gate: both costumes use the same handling/colliders, animations work, no sc
 
 ### M4 — Scoring and environmental sandbox
 
-- [ ] Create event-based session score, combo feedback and simple HUD.
-- [ ] Add trick/landing validation plus cartoon prop interactions.
-- [ ] Add data-driven Easter egg definitions, a few original discoveries and trigger tests.
-- [ ] Implement pause, restart/end session, clear score semantics and optional local settings.
-- [ ] Ensure no duplicate score for resting/repeated physics contact, no lifetime score or network storage.
+- [x] Create event-based session score, combo feedback and simple HUD.
+- [x] Add trick/landing validation plus cartoon prop interactions.
+- [x] Add data-driven Easter egg definitions, a few original discoveries and trigger tests.
+- [x] Implement pause, restart/end session, clear score semantics and optional local settings.
+- [x] Ensure no duplicate score for resting/repeated physics contact, no lifetime score or network storage.
 
 Exit gate: fun free-roam slice with tricks, replayable discoveries and current-session points; correct scoring verified against deterministic event fixtures. No target-like real locations or injury scoring.
+
+**Status (2026-12-31): implemented; waiting for the user to play it and judge whether it is fun.**
+- Exit gate evidence: scoring is tested against fixed event lists, and whole sessions run with real physics. Each of the
+  four discoveries is found by actually riding there. The same input gives the same events and score. In five minutes of
+  random riding, nothing pays twice.
+- Nothing about the score is stored or sent; a browser test checks storage, cookies and requests.
+- 191 unit/integration tests and 90 browser tests pass in Chromium, emulated mobile Chromium and Firefox. WebKit was not run
+  for M4: this computer lacks its system libraries, so it is left to CI.
+- Decision: [docs/decisions/0007-scoring-and-sandbox.md](docs/decisions/0007-scoring-and-sandbox.md). Baseline:
+  [docs/testing/m4-baseline.md](docs/testing/m4-baseline.md).
+- Not checked: tricks with real thumbs, the new sounds by ear, and performance on a phone.
 
 ### M5 — Geographic prototype and streaming
 

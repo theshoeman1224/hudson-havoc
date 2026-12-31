@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RiderAnimator, SKELETON, type RidingMotion } from '../../src/player/riderAnimator';
 
-const STILL: RidingMotion = { speed: 0, turnRate: 0, grounded: true, verticalSpeed: 0 };
+const STILL: RidingMotion = { speed: 0, turnRate: 0, grounded: true, verticalSpeed: 0, tuck: 0 };
 
 function ride(
   animator: RiderAnimator,

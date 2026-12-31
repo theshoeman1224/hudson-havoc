@@ -90,7 +90,7 @@ docs/
 .github/workflows/
 ```
 
-As of M3, `src/` contains `app` (session state), `audio`, `core`, `config`, `input`, `scooter`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (composition and loop), `platform` and `ui`.
+As of M4, `src/` contains `app` (session state), `audio`, `core`, `config`, `input`, `scooter`, `scoring`, `easter-eggs`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (session rules in `Sandbox`, composition and loop), `platform` and `ui`.
 
 No folders should be created solely to match the layout before they have a purpose. Prefer straightforward modules over premature framework abstractions.
 
@@ -106,10 +106,12 @@ Define typed and testable contracts:
 - EasterEggDefinition: stable ID, trigger type and region/object, effect, score and repeatability.
 - LocalSettings: versioned volume, camera motion, graphics and control preferences.
 
+Implemented in M4: `GameEvent`, `SessionScore`, `EasterEgg` and `SessionSummary`. Every discovery can be found once per session, so there is no repeatability field.
+
 Validate content manifests at load/build. Reject invalid references clearly. Use a minimal event dispatcher with explicit ownership; avoid an untyped event bus.
 
 ### Session lifecycle
-Boot -> menu -> playing <-> paused -> menu/end.
+Boot -> menu -> playing <-> paused -> menu/end. As built, the game boots straight into playing, and a ride ends from the pause menu with a summary.
 Within playing: riding -> crashed -> recovering -> riding.
 Scene destruction must release physics bodies, sound nodes, listeners and loaded assets. Ending a session resets score/discoveries. The only intended persistent game data is non-score settings (and optionally last-selected costume).
 
@@ -203,5 +205,7 @@ Decided in M2: [touch controls, pausing, saved settings and graphics recovery](d
 
 Decided in M3: [shared character, costume shells and computed animation](docs/decisions/0005-character-and-costumes.md) and
 [synthesized sound driven by game events](docs/decisions/0006-sound.md).
+
+Decided in M4: [tricks, event-based scoring and the sandbox](docs/decisions/0007-scoring-and-sandbox.md).
 
 Compressed asset formats, PWA caching, asset budgets and minimum device support remain engineering decisions to be confirmed during implementation. Record significant choices as short ADRs in docs/decisions/. See GAME_DESIGN.md and ROADMAP.md.

@@ -83,7 +83,10 @@ it('moves arms and legs identically in every costume', () => {
   const poseOf = (): number[] => {
     const animator = new RiderAnimator();
     for (let step = 0; step < 40; step += 1) {
-      animator.ride({ speed: 9, turnRate: 1.2, grounded: step > 20, verticalSpeed: -4 }, 1 / 60);
+      animator.ride(
+        { speed: 9, turnRate: 1.2, grounded: step > 20, verticalSpeed: -4, tuck: 0 },
+        1 / 60,
+      );
     }
     rig.apply(animator.pose, true);
     return LIMBS.flatMap((name) => [...mesh(name).computeWorldMatrix(true).asArray()]);

@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RideSounds, type RideSoundState, type SoundOutput } from '../../src/audio/rideSounds';
 import { HANDLING, RIDE_SOUNDS } from '../../src/config/gameConfig';
-import type { GameEvent } from '../../src/core/gameEvent';
+import type { GameEvent, TrickId } from '../../src/core/gameEvent';
 import { surfaceAt } from '../../src/world/testBlock';
 
 const RIDING: RideSoundState = { mode: 'riding', grounded: true, speed: 7, surface: 'road' };
 
 let played: { name: string; strength: number }[];
-let ride: { motor: number; rolling: number; surface: string } | undefined;
+let ride: { motor: number; rolling: number; surface: string; motorVolume: number } | undefined;
 let sounds: RideSounds;
 
 beforeEach(() => {
@@ -17,8 +17,8 @@ beforeEach(() => {
     play: (name, strength = 1) => {
       played.push({ name, strength });
     },
-    setRide: (motor, rolling, surface) => {
-      ride = { motor, rolling, surface };
+    setRide: (motor, rolling, surface, motorVolume) => {
+      ride = { motor, rolling, surface, motorVolume };
     },
     stopRide: () => {
       ride = undefined;
@@ -35,12 +35,18 @@ const bump = (step: number, into: 'prop' | 'wall' = 'prop', impulse = 20): GameE
   into,
   impulse,
 });
-const landing = (airSeconds: number): GameEvent => ({ id: 1, step: 1, type: 'landed', airSeconds });
+const landing = (airSeconds: number, tricks: readonly TrickId[] = []): GameEvent => ({
+  id: 1,
+  step: 1,
+  type: 'landed',
+  airSeconds,
+  tricks,
+});
 
 describe('RideSounds', () => {
   it('follows speed in both directions and never exceeds full pace', () => {
     sounds.update(RIDING);
-    expect(ride).toEqual({ motor: 0.5, rolling: 0.5, surface: 'road' });
+    expect(ride).toEqual({ motor: 0.5, rolling: 0.5, surface: 'road', motorVolume: 1 });
     sounds.update({ ...RIDING, speed: -HANDLING.maxReverseSpeed, surface: 'grass' });
     expect(ride?.motor).toBeCloseTo(HANDLING.maxReverseSpeed / HANDLING.maxSpeed);
     expect(ride?.surface).toBe('grass');
@@ -48,10 +54,38 @@ describe('RideSounds', () => {
     expect(ride).toMatchObject({ motor: 1, rolling: 1 });
   });
 
+  it('turns the motor down at top speed until the scooter accelerates again', () => {
+    const volumeAt = (share: number): number | undefined => {
+      sounds.update({ ...RIDING, speed: HANDLING.maxSpeed * share });
+      return ride?.motorVolume;
+    };
+    expect([0, 0.5, 0.95].map(volumeAt)).toEqual([1, 1, 1]);
+    const { cruiseVolume } = RIDE_SOUNDS;
+    // Reaching top speed, keeping it, and coasting down.
+    expect([1, 1, 0.9, 0.5].map(volumeAt)).toEqual(Array(4).fill(cruiseVolume));
+    expect(volumeAt(0.6)).toBe(1);
+    expect(volumeAt(1)).toBe(cruiseVolume);
+    sounds.end();
+    expect(volumeAt(0.5)).toBe(1);
+  });
+
   it('revs up without road noise in the air', () => {
     sounds.update({ ...RIDING, grounded: false });
     expect(ride?.motor).toBeGreaterThan(0.5);
     expect(ride?.rolling).toBe(0);
+  });
+
+  it('rewards a landed trick with its own sound, instead of the squish', () => {
+    sounds.handleEvent({ id: 1, step: 1, type: 'trick', trick: 'spin' });
+    sounds.handleEvent(landing(2, ['spin']));
+    expect(names()).toEqual(['trick', 'landing', 'success']);
+  });
+
+  it('announces gadgets and discoveries, but not every falling object', () => {
+    sounds.handleEvent({ id: 1, step: 1, type: 'launched', objectId: 'toaster-1' });
+    sounds.handleEvent({ id: 2, step: 2, type: 'toppled', objectId: 'pin-1' });
+    sounds.handleEvent({ id: 3, step: 3, type: 'discovered', eggId: 'egg', points: 250 });
+    expect(names()).toEqual(['launch', 'discovery']);
   });
 
   it('plays the crash, then the recovery exactly once, with the motor off', () => {

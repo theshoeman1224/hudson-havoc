@@ -1,16 +1,31 @@
 import type { Surface } from '../world/testBlock';
 
-export type SoundName = 'jump' | 'landing' | 'crash' | 'bump' | 'squish' | 'recovery';
+export type SoundName =
+  | 'jump'
+  | 'trick'
+  | 'landing'
+  | 'success'
+  | 'launch'
+  | 'discovery'
+  | 'crash'
+  | 'bump'
+  | 'squish'
+  | 'recovery';
 
 /** Loudness per sound, balanced by measurement so that none of them sticks out. */
 const LEVELS: Readonly<Record<SoundName | 'motor' | 'rolling', number>> = {
   jump: 1.08,
+  trick: 1.4,
   landing: 1.07,
+  success: 1.53,
+  launch: 0.73,
+  discovery: 1.4,
   crash: 0.76,
   bump: 1.52,
   squish: 1.62,
   recovery: 1.47,
-  motor: 0.49,
+  // 10% below the measured balance: a lasting hum tires the ear sooner than an effect.
+  motor: 0.441,
   rolling: 0.49,
 };
 
@@ -133,6 +148,20 @@ const RECIPES: Readonly<Record<SoundName, (output: AudioNode, at: number) => voi
   jump: (output, at) => {
     beep(output, at, { from: 190, to: 880, seconds: 0.24, peak: 0.3, lowpass: 6000 });
   },
+  trick: (output, at) => {
+    beep(output, at, { from: 330, to: 740, seconds: 0.11, peak: 0.26 });
+    beep(output, at + 0.09, { from: 440, to: 1100, seconds: 0.16, peak: 0.26 });
+  },
+  success: (output, at) => {
+    melody(output, at, [659, 880, 1319], 0.065, 0.26);
+  },
+  launch: (output, at) => {
+    beep(output, at, { from: 1568, seconds: 0.35, peak: 0.18, lowpass: 7000 });
+    beep(output, at + 0.03, { from: 110, to: 1320, seconds: 0.5, peak: 0.28 });
+  },
+  discovery: (output, at) => {
+    melody(output, at, [523, 659, 784, 1047, 784, 1047, 1568], 0.085, 0.26);
+  },
   landing: (output, at) => {
     beep(output, at, { from: 220, to: 55, seconds: 0.13, peak: 0.36, lowpass: 3000 });
     burst(output, at, { from: 5000, seconds: 0.09, peak: 0.4, hold: 10 });
@@ -172,6 +201,7 @@ const STANDSTILL = 0.01;
 /** The sounds that last as long as the ride: a stepped motor tone and rolling noise. */
 export class RetroRideLoop {
   readonly #context: BaseAudioContext;
+  readonly #motorVolume: GainNode;
   readonly #motorGain: GainNode;
   readonly #rollingGain: GainNode;
   readonly #rollingFilter: BiquadFilterNode;
@@ -182,8 +212,8 @@ export class RetroRideLoop {
   constructor(output: AudioNode) {
     const { context } = output;
     this.#context = context;
-    const motorOutput = createLowpass(createGain(output, LEVELS.motor), 2600);
-    this.#motorGain = createGain(motorOutput, 0);
+    this.#motorVolume = createGain(createGain(output, LEVELS.motor), 1);
+    this.#motorGain = createGain(createLowpass(this.#motorVolume, 2600), 0);
     const root = context.createOscillator();
     const fifth = context.createOscillator();
     root.type = 'square';
@@ -205,8 +235,10 @@ export class RetroRideLoop {
   }
 
   /** `motor` and `rolling` go from 0 (silent) to 1 (top speed). */
-  update(motor: number, rolling: number, surface: Surface): void {
+  update(motor: number, rolling: number, surface: Surface, motorVolume: number): void {
     const now = this.#context.currentTime;
+    // Slow enough to sound like easing off, not like a switch.
+    this.#motorVolume.gain.setTargetAtTime(motorVolume, now, 0.25);
     if (Math.abs(motor * MOTOR_NOTES - this.#note) > 0.5 + MOTOR_NOTE_MARGIN || this.#note < 0) {
       this.#note = Math.round(motor * MOTOR_NOTES);
       const frequency = MOTOR_LOWEST_HZ * 2 ** (this.#note / MOTOR_NOTES_PER_OCTAVE);

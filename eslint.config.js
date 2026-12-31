@@ -36,7 +36,15 @@ export default defineConfig(
   },
   {
     // Simulation and rules code stays engine-agnostic (see ARCHITECTURE.md section 2).
-    files: ['src/core/**/*.ts', 'src/config/**/*.ts', 'src/physics/physicsWorld.ts'],
+    files: [
+      'src/core/**/*.ts',
+      'src/config/**/*.ts',
+      'src/physics/physicsWorld.ts',
+      'src/scoring/**/*.ts',
+      'src/easter-eggs/**/*.ts',
+      'src/scooter/**/*.ts',
+      'src/world/**/*.ts',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

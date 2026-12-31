@@ -9,12 +9,14 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Pose, Vec3 } from '../core/pose';
-import type { Decal, Rgb, SolidShape } from '../world/testBlock';
+import type { ModelPart, Rgb, SolidShape } from '../world/model';
+import type { Decal } from '../world/testBlock';
 
 const DECAL_THICKNESS = 0.02;
 
@@ -27,11 +29,13 @@ export function applyPose(node: TransformNode, { position, rotation }: Pose): vo
 
 /** Lights, camera and instanced primitives. Draws what it is told and holds no game state. */
 export class WorldView {
-  readonly #prototypes: Record<SolidShape['kind'], Mesh>;
+  readonly #scene: Scene;
+  readonly #prototypes: Record<ModelPart['kind'], Mesh>;
   readonly #camera: TargetCamera;
   readonly #cameraTarget = new Vector3();
 
   constructor(scene: Scene) {
+    this.#scene = scene;
     scene.clearColor = new Color4(0.56, 0.77, 0.91, 1);
     this.#camera = new TargetCamera('chase', Vector3.Zero(), scene);
     this.#camera.minZ = 0.1;
@@ -56,6 +60,16 @@ export class WorldView {
     this.#prototypes = {
       box: prepare(CreateBox('box', { size: 1 }, scene)),
       sphere: prepare(CreateSphere('sphere', { diameter: 1, segments: 8 }, scene)),
+      cylinder: prepare(
+        CreateCylinder('cylinder', { height: 1, diameter: 1, tessellation: 16 }, scene),
+      ),
+      cone: prepare(
+        CreateCylinder(
+          'cone',
+          { height: 1, diameterTop: 0.12, diameterBottom: 1, tessellation: 16 },
+          scene,
+        ),
+      ),
     };
   }
 
@@ -67,8 +81,19 @@ export class WorldView {
     return this.addPart(shape.kind, { x, y, z }, color);
   }
 
+  /** Adds a model whose node sits `originY` above the middle of its base. */
+  addModel(parts: readonly ModelPart[], originY = 0): TransformNode {
+    const node = new TransformNode('model', this.#scene);
+    for (const { kind, size, at, color } of parts) {
+      const instance = this.addPart(kind, size, color);
+      instance.parent = node;
+      instance.position.set(at.x, at.y - originY, at.z);
+    }
+    return node;
+  }
+
   /** Adds a primitive stretched to `size`, for building simple models. */
-  addPart(kind: SolidShape['kind'], size: Vec3, color: Rgb): InstancedMesh {
+  addPart(kind: ModelPart['kind'], size: Vec3, color: Rgb): InstancedMesh {
     const instance = this.#prototypes[kind].createInstance(kind);
     instance.scaling.set(size.x, size.y, size.z);
     instance.isPickable = false;

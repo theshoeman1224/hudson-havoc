@@ -119,14 +119,18 @@ describe('RiderSimulation riding', () => {
     expect(typesOf(events)).toEqual(['jumped', 'landed', 'jumped']);
   });
 
-  it('ignores a jump pressed in mid-air', () => {
+  it('does a trick, not a second jump, when jump is pressed in mid-air', () => {
     const rider = createRider([FLOOR]);
     run(rider, 0.5);
     run(rider, 1 / 60, JUMP);
     run(rider, 0.3);
+    const rising = footOf(rider).y;
     run(rider, 1 / 60, JUMP);
+    expect(rider.trick).toMatchObject({ id: 'tailwhip' });
     run(rider, 1.5);
-    expect(typesOf(events)).toEqual(['jumped', 'landed']);
+    expect(rising).toBeGreaterThan(1);
+    expect(typesOf(events)).toEqual(['jumped', 'trick', 'landed']);
+    expect(events[2]).toMatchObject({ tricks: ['tailwhip'] });
   });
 
   it('stays parked on a slope without input', () => {
@@ -141,6 +145,75 @@ describe('RiderSimulation riding', () => {
     const before = footOf(rider);
     run(rider, 4);
     expect(Math.abs(footOf(rider).z - before.z)).toBeLessThan(0.3);
+  });
+});
+
+describe('RiderSimulation tricks', () => {
+  /** Jumps, waits, presses jump again with `input` held, and rides on until it is over. */
+  function trickAfter(seconds: number, input: Partial<InputSnapshot> = {}): RiderSimulation {
+    const rider = createRider([FLOOR]);
+    run(rider, 0.5);
+    run(rider, 1 / 60, JUMP);
+    run(rider, seconds);
+    run(rider, 1 / 60, { ...JUMP, ...input });
+    run(rider, 1.2);
+    return rider;
+  }
+
+  it.each([
+    ['tailwhip', {}],
+    ['spin', { steer: 1 }],
+    ['spin', { steer: -1 }],
+    ['backflip', { brake: 1 }],
+  ] as const)('lands a %s from a plain jump (%o)', (trick, input) => {
+    trickAfter(0.15, input);
+    expect(events).toMatchObject([
+      { type: 'jumped' },
+      { type: 'trick', trick },
+      { type: 'landed', tricks: [trick] },
+    ]);
+  });
+
+  it('crashes when the wheels touch down in the middle of a trick', () => {
+    const rider = trickAfter(0.6, { brake: 1 });
+    expect(events).toMatchObject([
+      { type: 'jumped' },
+      { type: 'trick' },
+      { type: 'crashed', cause: 'bailed' },
+    ]);
+    expect(rider.trick).toBeUndefined();
+    run(rider, 2);
+    expect(rider.mode).toBe('riding');
+  });
+
+  it('does not punish pressing jump a little too early for the next jump', () => {
+    trickAfter(0.8);
+    expect(typesOf(events)).not.toContain('trick');
+    expect(typesOf(events)).not.toContain('crashed');
+  });
+
+  it('counts several tricks in one long flight', () => {
+    const rider = createRider([FLOOR], { foot: { x: 0, y: 25, z: 0 }, heading: 0 });
+    run(rider, 0.2);
+    for (let count = 0; count < 2; count += 1) {
+      run(rider, 1 / 60, { ...JUMP, steer: 1 - count });
+      run(rider, 0.65);
+    }
+    run(rider, 1.5);
+    expect(events.at(-1)).toMatchObject({ type: 'landed', tricks: ['spin', 'tailwhip'] });
+  });
+
+  it('is launched only from the ground, and can do tricks on the way', () => {
+    const rider = createRider([FLOOR]);
+    expect(rider.launch(16)).toBe(false);
+    run(rider, 1, GO);
+    expect(rider.launch(16)).toBe(true);
+    expect(rider.launch(16)).toBe(false);
+    run(rider, 0.6, GO);
+    expect(footOf(rider).y).toBeGreaterThan(4);
+    run(rider, 1 / 60, JUMP);
+    run(rider, 1.5);
+    expect(events).toMatchObject([{ type: 'trick' }, { type: 'landed', tricks: ['tailwhip'] }]);
   });
 });
 

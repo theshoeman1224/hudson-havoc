@@ -16,11 +16,21 @@ import {
   type HandlingConfig,
   type RideMotion,
 } from '../scooter/handling';
+import {
+  chooseTrick,
+  secondsToGround,
+  TrickFlight,
+  type ActiveTrick,
+  type TrickConfig,
+} from '../scooter/tricks';
 import { SafePoseHistory, type RidePose } from './safePoseHistory';
 
 export interface RiderConfig {
   readonly capsule: CapsuleShape;
   readonly mass: number;
+  /** Downward pull of the physics world, in m/s². */
+  readonly gravity: number;
+  readonly tricks: TrickConfig;
   /** Gap below the capsule that still counts as touching the ground, in meters. */
   readonly groundTolerance: number;
   /** Steepest rideable ground, as the vertical part of its normal. */
@@ -74,6 +84,8 @@ const STUCK_SPEED = 0.3;
 /** Surfaces flatter than this are ground, not walls. */
 const MAX_WALL_FLATNESS = 0.5;
 const RECOVERY_LIFT = 0.1;
+/** From higher than this there is always time for a trick. */
+const TRICK_PROBE_DEPTH = 30;
 const SPAWN_RING_RADIUS = 2.5;
 const SPAWN_RING_POINTS = 8;
 
@@ -89,8 +101,10 @@ export class RiderSimulation {
   readonly #stepSeconds: number;
   readonly #halfHeight: number;
   readonly #history = new SafePoseHistory(SAFE_POSE_CAPACITY);
-  readonly #events = new GameEventLog();
+  readonly #events: GameEventLog;
+  readonly #tricks: TrickFlight;
   readonly #ground: RayHit = createRayHit();
+  readonly #below: RayHit = createRayHit();
   readonly #pose = createPose();
   readonly #motion: RideMotion;
   readonly #expected: Vec3 = { x: 0, y: 0, z: 0 };
@@ -118,6 +132,8 @@ export class RiderSimulation {
     config: RiderConfig;
     spawn: RidePose;
     stepSeconds: number;
+    /** Share one log between everything that reports events, so that ids stay unique. */
+    events?: GameEventLog;
   }) {
     assertValidHandling(options.handling);
     this.#physics = options.physics;
@@ -125,6 +141,8 @@ export class RiderSimulation {
     this.#config = options.config;
     this.#spawn = options.spawn;
     this.#stepSeconds = options.stepSeconds;
+    this.#events = options.events ?? new GameEventLog();
+    this.#tricks = new TrickFlight(options.config.tricks);
     this.#halfHeight = options.config.capsule.height / 2;
     this.#motion = { heading: options.spawn.heading, velocity: { x: 0, y: 0, z: 0 } };
     this.#standAt(options.spawn);
@@ -146,6 +164,11 @@ export class RiderSimulation {
   /** Ground normal while grounded, otherwise straight up. */
   get groundNormal(): Readonly<Vec3> {
     return this.#ground.normal;
+  }
+
+  /** The trick being performed right now. */
+  get trick(): ActiveTrick | undefined {
+    return this.#tricks.active;
   }
 
   /** Copies the point between the wheels; while crashed, a point below the tumbling rider. */
@@ -191,6 +214,21 @@ export class RiderSimulation {
     return this.#events.drain();
   }
 
+  /**
+   * Throws a rider who is on the ground upwards, keeping the pace. Call it between `step` and the
+   * physics step. Returns false when there is nothing to launch.
+   */
+  launch(upSpeed: number): boolean {
+    if (this.#mode !== 'riding' || !this.#grounded || !this.#body) {
+      return false;
+    }
+    const { velocity } = this.#motion;
+    velocity.y = upSpeed;
+    this.#body.setVelocity(velocity);
+    this.#leaveGround();
+    return true;
+  }
+
   dispose(): void {
     this.#body?.dispose();
     this.#body = undefined;
@@ -229,6 +267,10 @@ export class RiderSimulation {
     }
 
     this.#updateGround(input);
+    if (this.#grounded && !this.#touchDown()) {
+      this.#crash('bailed', 0);
+      return;
+    }
     if (this.#stuckSeconds >= this.#config.stuckSeconds) {
       this.#crash('stuck', 0);
       return;
@@ -239,6 +281,13 @@ export class RiderSimulation {
       this.#rememberSafePose();
     } else {
       rideInAir(this.#motion, input, this.#handling, dt);
+      this.#tricks.step(dt);
+      if (input.jumpPressed && this.#canStartTrick()) {
+        const trick = chooseTrick(input, this.#config.tricks);
+        this.#tricks.start(trick);
+        this.#jumpBuffer = 0;
+        this.#events.add(this.#step, { type: 'trick', trick: trick.id });
+      }
     }
     if (this.#jumpBuffer > 0 && (this.#grounded || this.#canCoyoteJump)) {
       this.#jump();
@@ -271,12 +320,8 @@ export class RiderSimulation {
       : Math.max(0, this.#jumpBuffer - dt);
 
     if (this.#jumpLockout === 0 && this.#probeGround()) {
-      if (this.#airSeconds >= config.minLandingAirSeconds) {
-        this.#events.add(this.#step, { type: 'landed', airSeconds: this.#airSeconds });
-      }
       this.#grounded = true;
       this.#canCoyoteJump = true;
-      this.#airSeconds = 0;
       this.#stuckSeconds = 0;
       return;
     }
@@ -287,6 +332,38 @@ export class RiderSimulation {
     const { x, y, z } = this.#motion.velocity;
     // At the top of a jump speed is briefly low, so require it to last.
     this.#stuckSeconds = Math.hypot(x, y, z) < STUCK_SPEED ? this.#stuckSeconds + dt : 0;
+  }
+
+  /** Ends a flight. Returns false if the wheels were not under the rider. */
+  #touchDown(): boolean {
+    const airSeconds = this.#airSeconds;
+    this.#airSeconds = 0;
+    const tricks = this.#tricks.land();
+    if (tricks && airSeconds >= this.#config.minLandingAirSeconds) {
+      this.#events.add(this.#step, { type: 'landed', airSeconds, tricks });
+    }
+    return tricks !== undefined;
+  }
+
+  /** A press just after leaving an edge is a late jump, and one just before landing an early jump. */
+  #canStartTrick(): boolean {
+    if (this.#tricks.active || this.#canCoyoteJump) {
+      return false;
+    }
+    const { x, y, z } = this.#pose.position;
+    const footY = y - this.#halfHeight;
+    const hasGround = this.#physics.castRay(
+      { x, y, z },
+      { x, y: footY - TRICK_PROBE_DEPTH, z },
+      this.#below,
+      { ignore: this.#body },
+    );
+    const { gravity, tricks } = this.#config;
+    return (
+      !hasGround ||
+      secondsToGround(footY - this.#below.point.y, this.#motion.velocity.y, gravity) >=
+        tricks.minAirSeconds
+    );
   }
 
   #probeGround(): boolean {
@@ -307,11 +384,15 @@ export class RiderSimulation {
     // Keep upward ramp speed, so jumping at the lip goes higher.
     const { velocity } = this.#motion;
     velocity.y = Math.max(velocity.y, 0) + this.#handling.jumpSpeed;
+    this.#leaveGround();
+    this.#events.add(this.#step, { type: 'jumped' });
+  }
+
+  #leaveGround(): void {
     this.#jumpBuffer = 0;
     this.#jumpLockout = this.#config.jumpLockoutSeconds;
     this.#canCoyoteJump = false;
     this.#grounded = false;
-    this.#events.add(this.#step, { type: 'jumped' });
   }
 
   #rememberSafePose(): void {
@@ -360,6 +441,7 @@ export class RiderSimulation {
       }),
     };
     this.#grounded = false;
+    this.#tricks.reset();
     this.#speed = 0;
     this.#setMode('crashed');
     this.#events.add(this.#step, { type: 'crashed', cause, impactSpeed });

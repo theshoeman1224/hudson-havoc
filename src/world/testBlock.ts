@@ -1,10 +1,7 @@
 import { yawPitchRotation, type Quat, type Vec3 } from '../core/pose';
 import type { RidePose } from '../player/safePoseHistory';
-import type { BodyDescriptor, ColliderShape } from '../physics/physicsWorld';
-
-export type Rgb = readonly [red: number, green: number, blue: number];
-/** Shapes the world view can draw. */
-export type SolidShape = Exclude<ColliderShape, { kind: 'capsule' }>;
+import type { BodyDescriptor } from '../physics/physicsWorld';
+import { part, type Prop, type Rgb, type SolidShape } from './model';
 
 export interface WorldObject {
   readonly body: BodyDescriptor & { readonly shape: SolidShape };
@@ -20,6 +17,7 @@ const GRASS: Rgb = [0.45, 0.68, 0.38];
 const ROAD: Rgb = [0.36, 0.38, 0.42];
 const FENCE: Rgb = [0.86, 0.83, 0.75];
 const RAMP: Rgb = [0.95, 0.62, 0.25];
+const LANE: Rgb = [0.83, 0.64, 0.42];
 const HILL: Rgb = [0.6, 0.62, 0.66];
 const BARRIER: Rgb = [0.88, 0.35, 0.3];
 const WALLS: readonly Rgb[] = [
@@ -27,7 +25,7 @@ const WALLS: readonly Rgb[] = [
   [0.82, 0.77, 0.62],
   [0.5, 0.62, 0.72],
 ];
-const PROPS: readonly Rgb[] = [
+const PROP_COLORS: readonly Rgb[] = [
   [0.95, 0.45, 0.2],
   [0.98, 0.78, 0.22],
   [0.35, 0.62, 0.85],
@@ -121,6 +119,8 @@ export interface Decal {
 export const ROADS: readonly Decal[] = [
   { x: 0, z: 0, width: 8, length: BLOCK_SIZE - 2, color: ROAD },
   { x: 0, z: 48, width: BLOCK_SIZE - 2, length: 8, color: ROAD },
+  // Bowling lane; the pins stand at its far end.
+  { x: 42, z: -36, width: 4.5, length: 26, color: LANE },
 ];
 
 export type Surface = 'road' | 'grass';
@@ -137,14 +137,16 @@ const COLUMNS = 6;
 const SPACING = 1.5;
 
 /** Loose crates and balls beside the road, in deterministic layers. */
-export function createProps(count: number): WorldObject[] {
+export function createProps(count: number): Prop[] {
   return Array.from({ length: count }, (_, index) => {
     const column = index % COLUMNS;
     const row = Math.floor(index / COLUMNS) % COLUMNS;
     const layer = Math.floor(index / (COLUMNS * COLUMNS));
     const isCrate = (column + row) % 2 === 0;
+    const color = PROP_COLORS[index % PROP_COLORS.length] ?? FENCE;
     return {
-      color: PROPS[index % PROPS.length] ?? FENCE,
+      id: `${isCrate ? 'crate' : 'ball'}-${index + 1}`,
+      parts: [part(isCrate ? 'box' : 'sphere', color, [0, 0.4, 0], [0.8, 0.8, 0.8])],
       body: {
         shape: isCrate
           ? { kind: 'box', size: { x: 0.8, y: 0.8, z: 0.8 } }

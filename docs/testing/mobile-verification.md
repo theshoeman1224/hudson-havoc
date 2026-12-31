@@ -27,6 +27,10 @@ Repeat on one Android phone (Chrome) and one iPhone (Safari).
 5. Switch to another app for 30 seconds and return. The pause menu is open and Resume works.
 6. Pause, then run **Performance test (30 s)** at Medium quality. Record the results.
 7. Open `/?test=600&props=100` for the 10-minute run. Record the results, heat, and any reload or crash.
+8. Tricks (M4): tap Jump, then tap it again in the air. Repeat with the stick to the side and pulled down. Note whether the
+   trick you wanted comes out, whether pulling down costs unwanted speed on landing, and any surprise wipeouts.
+9. Score (M4): the points above the rider are readable without hiding the way ahead, upright and sideways. Pause, then
+   **End ride**, and check that the summary fits.
 
 If more than a few percent of frames are below 30 FPS, repeat step 6 at Low quality. A large gain means the limit is
 pixel fill rate; little change points to CPU or physics cost.

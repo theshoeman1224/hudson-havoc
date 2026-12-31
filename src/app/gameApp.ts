@@ -22,7 +22,9 @@ import {
 import { watchPageLifecycle } from '../platform/pageLifecycle';
 import { Hud } from '../ui/hud';
 import { Menu, type MenuView } from '../ui/menu';
+import { sessionLine, sessionRows } from '../ui/sessionText';
 import { statRows } from '../ui/statsList';
+import { EASTER_EGGS } from '../world/playground';
 
 type AppState = 'loading' | 'playing' | 'testing' | MenuView['kind'];
 
@@ -31,8 +33,8 @@ const REPORT_INTERVAL_MS = 200;
 const READY_MARK = 'game-ready';
 
 /**
- * Owns the session state: loading -> playing <-> paused, plus performance tests, lost graphics
- * and errors. State and measurements are mirrored into `data-*` attributes on the UI root, so
+ * Owns the session state: loading -> playing <-> paused -> ended, plus performance tests, lost
+ * graphics and errors. Each start is a new session with a score of zero, kept in memory only. State and measurements are mirrored into `data-*` attributes on the UI root, so
  * browser tests and the benchmark need no global debug object.
  */
 export class GameApp {
@@ -51,6 +53,7 @@ export class GameApp {
   #state: AppState = 'loading';
   #graphicsLost = false;
   #isTest = false;
+  #hasEnded = false;
   #runs = 0;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, options: UrlOptions) {
@@ -68,6 +71,10 @@ export class GameApp {
         this.#resume();
       },
       restart: () => void this.start(),
+      endRide: () => {
+        this.#hasEnded = true;
+        this.#showSessionMenu();
+      },
       runTest: () => void this.start(PERFORMANCE_TEST.seconds),
       changeSettings: (settings) => {
         this.#changeSettings(settings);
@@ -108,9 +115,11 @@ export class GameApp {
   async start(testSeconds?: number): Promise<void> {
     const isTest = testSeconds !== undefined;
     this.#isTest = isTest;
+    this.#hasEnded = false;
     this.#setState('loading');
     this.#menu.show({ kind: 'loading' });
     this.#releaseInput();
+    this.#hud.reset();
     this.#game?.dispose();
     this.#game = undefined;
     if (this.#graphicsLost) {
@@ -127,13 +136,16 @@ export class GameApp {
         onEvent: (event) => {
           this.#hud.showEvent(event);
         },
+        onAward: (award, summary) => {
+          this.#hud.showAward(award, summary);
+        },
         onGraphicsLost: () => {
           this.#graphicsLost = true;
           this.#showMenu({ kind: 'graphics-lost' });
         },
         onGraphicsRestored: () => {
           this.#graphicsLost = false;
-          this.#showMenu({ kind: 'paused' });
+          this.#showSessionMenu();
         },
         ...(isTest && {
           measurement: {
@@ -173,8 +185,19 @@ export class GameApp {
       this.#game.pause();
       this.#publish(this.#game.report());
     }
-    this.#releaseInput();
-    this.#showMenu({ kind: 'paused' });
+    this.#showSessionMenu();
+  }
+
+  /** The pause menu, or the result once the ride has ended. */
+  #showSessionMenu(): void {
+    const summary = this.#game?.report().session;
+    if (!summary || this.#isTest) {
+      this.#showMenu({ kind: 'paused' });
+    } else if (this.#hasEnded) {
+      this.#showMenu({ kind: 'ended', rows: sessionRows(summary, EASTER_EGGS) });
+    } else {
+      this.#showMenu({ kind: 'paused', session: sessionLine(summary, EASTER_EGGS) });
+    }
   }
 
   #resume(): void {
@@ -240,7 +263,7 @@ export class GameApp {
     const isUpright = window.matchMedia('(orientation: portrait)').matches;
     return this.#usesTouch && isUpright
       ? 'Turn sideways for a wider view'
-      : 'Pause to change your costume';
+      : 'Jump, then jump again in the air';
   }
 
   /** Phones and tablets show the controls at once; touch laptops only after a touch. */
@@ -259,7 +282,7 @@ export class GameApp {
   }
 
   #publish(report: GameReport): void {
-    const { rider, native } = report;
+    const { rider, native, session } = report;
     this.#hud.showReport(report);
     Object.assign(this.#root.dataset, {
       steps: String(report.steps),
@@ -271,6 +294,9 @@ export class GameApp {
       z: rider.foot.z.toFixed(2),
       cameraX: report.camera.x.toFixed(2),
       ...report.eventCounts,
+      score: String(session.points),
+      multiplier: String(session.multiplier),
+      found: session.found.join(' '),
       nativeBodies: String(native.bodies),
       nativeShapes: String(native.shapes),
       meshes: String(report.meshes),

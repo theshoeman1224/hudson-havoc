@@ -3,7 +3,9 @@ import { QUALITY_LEVELS, type LocalSettings, type Quality } from '../platform/lo
 import { renderRows, type StatRow } from './statsList';
 
 export type MenuView =
-  | { readonly kind: 'paused' }
+  /** Without a session line there is no ride to end, e.g. during a performance test. */
+  | { readonly kind: 'paused'; readonly session?: string }
+  | { readonly kind: 'ended'; readonly rows: readonly StatRow[] }
   | { readonly kind: 'loading' }
   | { readonly kind: 'graphics-lost' }
   | { readonly kind: 'error'; readonly reason: string }
@@ -12,6 +14,7 @@ export type MenuView =
 export interface MenuActions {
   readonly resume: () => void;
   readonly restart: () => void;
+  readonly endRide: () => void;
   readonly runTest: () => void;
   readonly changeSettings: (settings: LocalSettings) => void;
   /** Plays a sample after the volume changed. */
@@ -25,9 +28,10 @@ const QUALITY_LABELS: Readonly<Record<Quality, string>> = {
   high: 'High',
 };
 
-const KEYBOARD_HELP = 'WASD or arrows to ride, Space to jump, drag to look around.';
+const KEYBOARD_HELP =
+  'WASD or arrows to ride, Space to jump, drag to look around. Press Space again in the air for a trick; hold left, right or down for a different one.';
 const TOUCH_HELP =
-  'Left thumb: push up to go, pull down to brake, and lean to steer. Right thumb: tap to jump. Drag the upper part of the view to look around.';
+  'Left thumb: push up to go, pull down to brake, lean to steer. Right thumb: tap to jump, and again in the air for a trick; the stick picks which. Drag higher up to look around.';
 
 function createButton(label: string, onClick: () => void, className = ''): HTMLButtonElement {
   const button = document.createElement('button');
@@ -43,11 +47,13 @@ export class Menu {
   readonly #dialog = document.createElement('dialog');
   readonly #title = document.createElement('h1');
   readonly #text = document.createElement('p');
+  readonly #session = document.createElement('p');
   readonly #results = document.createElement('dl');
   readonly #settings = document.createElement('form');
   readonly #buttons = document.createElement('div');
   readonly #resume: HTMLButtonElement;
   readonly #restart: HTMLButtonElement;
+  readonly #end: HTMLButtonElement;
   readonly #test: HTMLButtonElement;
   readonly #actions: MenuActions;
   #view: MenuView = { kind: 'loading' };
@@ -58,14 +64,18 @@ export class Menu {
     // Otherwise the browser focuses the first costume, whichever one is worn.
     this.#resume.autofocus = true;
     this.#restart = createButton('Restart', actions.restart);
+    this.#end = createButton('End ride', actions.endRide);
     this.#test = createButton('Performance test (30 s)', actions.runTest);
     this.#buildSettings(settings);
     this.#dialog.className = 'menu';
     this.#dialog.setAttribute('aria-labelledby', 'menu-title');
     this.#title.id = 'menu-title';
     this.#buttons.className = 'menu-buttons';
-    this.#buttons.append(this.#resume, this.#restart, this.#test);
-    this.#dialog.append(this.#title, this.#text, this.#results, this.#settings, this.#buttons);
+    this.#buttons.append(this.#resume, this.#restart, this.#end, this.#test);
+    this.#session.className = 'menu-session';
+    const header = document.createElement('header');
+    header.append(this.#title, this.#session);
+    this.#dialog.append(header, this.#text, this.#results, this.#settings, this.#buttons);
     // Escape closes a dialog by itself; route it through the game state instead.
     this.#dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
@@ -82,12 +92,19 @@ export class Menu {
     this.#title.textContent = title;
     this.#text.textContent = text;
     this.#text.hidden = text === '';
-    renderRows(this.#results, view.kind === 'results' ? view.rows : []);
-    this.#results.hidden = view.kind !== 'results';
+    const session = view.kind === 'paused' ? view.session : undefined;
+    this.#session.textContent = session ?? '';
+    this.#session.hidden = session === undefined;
+    this.#end.hidden = session === undefined;
+    const rows = 'rows' in view ? view.rows : [];
+    renderRows(this.#results, rows);
+    this.#results.hidden = rows.length === 0;
     this.#settings.hidden = view.kind !== 'paused';
     this.#resume.hidden = view.kind !== 'paused';
     this.#restart.hidden = view.kind === 'loading';
-    this.#restart.textContent = view.kind === 'results' ? 'Back to the game' : 'Restart';
+    this.#restart.textContent =
+      view.kind === 'results' ? 'Back to the game' : view.kind === 'ended' ? 'New ride' : 'Restart';
+    this.#restart.classList.toggle('primary', view.kind === 'ended');
     this.#test.hidden = view.kind !== 'paused' && view.kind !== 'results';
     this.#test.textContent = view.kind === 'results' ? 'Run again' : 'Performance test (30 s)';
     if (!this.#dialog.open) {
@@ -106,6 +123,8 @@ export class Menu {
           title: 'Paused',
           text: this.#actions.usesTouch() ? TOUCH_HELP : KEYBOARD_HELP,
         };
+      case 'ended':
+        return { title: 'Ride over', text: '' };
       case 'loading':
         return { title: 'Loading…', text: '' };
       case 'graphics-lost':

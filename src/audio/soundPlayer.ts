@@ -70,12 +70,12 @@ export class SoundPlayer implements SoundOutput {
     }
   }
 
-  setRide(motor: number, rolling: number, surface: Surface): void {
+  setRide(motor: number, rolling: number, surface: Surface, motorVolume: number): void {
     if (!this.#master || !this.isAudible) {
       return;
     }
     this.#loop ??= new RetroRideLoop(this.#master);
-    this.#loop.update(motor, rolling, surface);
+    this.#loop.update(motor, rolling, surface, motorVolume);
   }
 
   stopRide(): void {

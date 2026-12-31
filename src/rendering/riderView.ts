@@ -6,6 +6,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { CostumeId } from '../config/costumes';
 import type { Pose, Vec3 } from '../core/pose';
+import type { ActiveTrick } from '../scooter/tricks';
 import { RiderAnimator, SKELETON, type RidingMotion } from '../player/riderAnimator';
 import { buildScooter } from './character/riderParts';
 import { RiderRig } from './character/riderRig';
@@ -17,10 +18,16 @@ const LEAN_PER_TURN = 0.022;
 const SHADOW_HEIGHT = 0.04;
 const SHADOW_FADE_HEIGHT = 12;
 
-export interface RidingPresentation extends RidingMotion {
+/** Flips and spins turn around this height, roughly the rider's middle. */
+const STUNT_PIVOT_Y = 0.95;
+/** A trick that ended early on a clean landing still finishes its turn, this fast. */
+const FINISH_SECONDS = 0.12;
+
+export interface RidingPresentation extends Omit<RidingMotion, 'tuck'> {
   readonly foot: Readonly<Vec3>;
   readonly heading: number;
   readonly groundNormal: Readonly<Vec3>;
+  readonly trick: ActiveTrick | undefined;
 }
 
 /** Heights of the tumbling bodies' centers above the ground, before the crash. */
@@ -32,6 +39,10 @@ export interface WreckHeights {
 /** Draws the rider, scooter and shadow. Holds no game state. */
 export class RiderView {
   readonly #root: TransformNode;
+  /** Turns rider and scooter together. */
+  readonly #stunt: TransformNode;
+  /** Turns the deck around the steering column. */
+  readonly #whip: TransformNode;
   readonly #rider: TransformNode;
   readonly #scooter: TransformNode;
   readonly #rig: RiderRig;
@@ -42,10 +53,14 @@ export class RiderView {
   readonly #shadowMaterial: StandardMaterial;
   #lean = 0;
   #pitch = 0;
+  #trick: ActiveTrick | undefined;
 
   constructor(scene: Scene, costume: CostumeId, heights: WreckHeights) {
     this.#heights = heights;
     this.#root = new TransformNode('rider-root', scene);
+    this.#stunt = new TransformNode('stunt', scene);
+    this.#stunt.parent = this.#root;
+    this.#stunt.position.y = STUNT_PIVOT_Y;
     this.#rider = new TransformNode('rider', scene);
     this.#scooter = new TransformNode('scooter', scene);
 
@@ -56,11 +71,13 @@ export class RiderView {
     this.#rig.root.position.y = -heights.rider;
     const { deck, bars } = buildScooter(scene, material);
     this.#bars = bars;
-    for (const mesh of [deck, bars]) {
-      mesh.parent = this.#scooter;
-      mesh.position.y = -heights.scooter;
+    this.#whip = new TransformNode('deck-pivot', scene);
+    for (const node of [this.#whip, bars]) {
+      node.parent = this.#scooter;
+      node.position.set(0, -heights.scooter, SKELETON.columnZ);
     }
-    bars.position.z = SKELETON.columnZ;
+    deck.parent = this.#whip;
+    deck.position.z = -SKELETON.columnZ;
 
     this.#shadowMaterial = new StandardMaterial('rider-shadow', scene);
     this.#shadowMaterial.diffuseColor = Color3.Black();
@@ -90,7 +107,8 @@ export class RiderView {
 
     this.#attach(this.#rider, this.#heights.rider);
     this.#attach(this.#scooter, this.#heights.scooter);
-    this.#animator.ride(state, seconds);
+    const tuck = this.#turnTrick(state.trick, seconds);
+    this.#animator.ride({ ...state, tuck }, seconds);
     this.#rig.setShocked(false);
     this.#applyPose(true);
   }
@@ -106,6 +124,7 @@ export class RiderView {
     this.#applyPose(false);
     this.#lean = 0;
     this.#pitch = 0;
+    this.#trick = undefined;
   }
 
   /** Places the blob shadow that shows where a jump will land. */
@@ -117,6 +136,37 @@ export class RiderView {
     }
   }
 
+  /** Turns the models as far as the trick has got, and returns how far the feet are pulled up. */
+  #turnTrick(active: ActiveTrick | undefined, seconds: number): number {
+    if (active) {
+      this.#trick = active;
+    } else if (this.#trick) {
+      const progress = this.#trick.progress + seconds / FINISH_SECONDS;
+      this.#trick = progress < 1 ? { ...this.#trick, progress } : undefined;
+    }
+    this.#stunt.rotation.setAll(0);
+    this.#whip.rotation.setAll(0);
+    if (!this.#trick) {
+      return 0;
+    }
+    const { id, direction, progress } = this.#trick;
+    // Quick in the middle, so that the start and end are easy to read.
+    const angle = direction * 2 * Math.PI * progress * progress * (3 - 2 * progress);
+    switch (id) {
+      case 'backflip':
+        this.#stunt.rotation.x = -Math.abs(angle);
+        break;
+      case 'spin':
+        this.#stunt.rotation.y = angle;
+        break;
+      case 'tailwhip':
+        this.#whip.rotation.y = angle;
+        break;
+    }
+    const lift = Math.sin(Math.PI * progress);
+    return id === 'tailwhip' ? lift : 0;
+  }
+
   #applyPose(flatFeet: boolean): void {
     const { pose } = this.#animator;
     this.#rig.apply(pose, flatFeet);
@@ -124,8 +174,8 @@ export class RiderView {
   }
 
   #attach(node: TransformNode, y: number): void {
-    node.parent = this.#root;
-    node.position.set(0, y, 0);
+    node.parent = this.#stunt;
+    node.position.set(0, y - STUNT_PIVOT_Y, 0);
     node.rotationQuaternion?.set(0, 0, 0, 1);
   }
 }

@@ -7,8 +7,11 @@ import type { SoundName } from './retroSounds';
 export interface SoundOutput {
   /** `strength` goes from 0 to 1. */
   play(name: SoundName, strength?: number, delaySeconds?: number): void;
-  /** Sets the lasting sounds; 0 is silent and 1 is top speed. */
-  setRide(motor: number, rolling: number, surface: Surface): void;
+  /**
+   * Sets the lasting sounds; 0 is silent and 1 is top speed. `motorVolume` turns the motor down
+   * without changing its pitch; 1 is its usual loudness.
+   */
+  setRide(motor: number, rolling: number, surface: Surface, motorVolume: number): void;
   stopRide(): void;
 }
 
@@ -24,6 +27,8 @@ export interface RideSoundConfig {
   readonly maxSpeed: number;
   /** The motor revs up by this share of top speed while the wheels are off the ground. */
   readonly airRev: number;
+  /** Loudness of the motor once it has reached top speed, as a share of the usual. */
+  readonly cruiseVolume: number;
   /** Time in the air for the loudest landing. */
   readonly loudLandingSeconds: number;
   /** Time in the air from which the foam suit squishes on landing. */
@@ -31,6 +36,11 @@ export interface RideSoundConfig {
   /** Impulse of the loudest bump into a loose object, in N·s. */
   readonly loudBumpImpulse: number;
 }
+
+/** From this share of top speed on, the scooter is no longer accelerating. */
+const TOP_PACE = 0.98;
+/** Gaining this much pace after slowing down counts as accelerating again. */
+const PACE_REGAINED = 0.04;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -41,6 +51,11 @@ export class RideSounds {
   readonly #output: SoundOutput;
   readonly #config: RideSoundConfig;
   #mode: RiderMode = 'riding';
+  /**
+   * Lowest pace since top speed was reached, or undefined while the motor works. Coasting down
+   * stays quiet, or letting go of the throttle would make the motor louder.
+   */
+  #cruisePace: number | undefined;
 
   constructor(output: SoundOutput, config: RideSoundConfig) {
     this.#output = output;
@@ -55,9 +70,20 @@ export class RideSounds {
         break;
       case 'landed':
         this.#output.play('landing', clamp(event.airSeconds / loudLandingSeconds, 0.3, 1));
-        if (event.airSeconds >= squishLandingSeconds) {
+        if (event.tricks.length > 0) {
+          this.#output.play('success', 1, 0.08);
+        } else if (event.airSeconds >= squishLandingSeconds) {
           this.#output.play('squish', 1, 0.08);
         }
+        break;
+      case 'trick':
+        this.#output.play('trick');
+        break;
+      case 'launched':
+        this.#output.play('launch');
+        break;
+      case 'discovered':
+        this.#output.play('discovery');
         break;
       case 'bumped':
         if (event.into === 'wall') {
@@ -72,6 +98,10 @@ export class RideSounds {
       case 'recovered':
         // Already heard when the rider got up; see `update`.
         break;
+      case 'toppled':
+        // Riding into something is heard as a bump. Whatever falls after it stays silent, or
+        // knocking over a whole group would be one long noise.
+        break;
     }
   }
 
@@ -82,12 +112,24 @@ export class RideSounds {
     }
     this.#mode = mode;
     const pace = mode === 'riding' ? Math.min(Math.abs(speed) / this.#config.maxSpeed, 1) : 0;
+    const isCruising = this.#cruise(pace);
     const isFlying = mode === 'riding' && !grounded;
     this.#output.setRide(
       isFlying ? Math.min(pace + this.#config.airRev, 1) : pace,
       isFlying ? 0 : pace,
       surface,
+      isCruising ? this.#config.cruiseVolume : 1,
     );
+  }
+
+  #cruise(pace: number): boolean {
+    if (pace >= TOP_PACE) {
+      this.#cruisePace = pace;
+    } else if (this.#cruisePace !== undefined) {
+      this.#cruisePace =
+        pace > this.#cruisePace + PACE_REGAINED ? undefined : Math.min(this.#cruisePace, pace);
+    }
+    return this.#cruisePace !== undefined;
   }
 
   /** Silences the ride while paused. The next `update` starts it again. */
@@ -99,5 +141,6 @@ export class RideSounds {
   end(): void {
     this.#output.stopRide();
     this.#mode = 'riding';
+    this.#cruisePace = undefined;
   }
 }

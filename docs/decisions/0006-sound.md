@@ -19,17 +19,20 @@ Status: accepted for M3 | 2026-12-31
 
 | Sound | Trigger |
 |---|---|
-| Motor | Riding; pitch steps up with speed, and a little higher in the air |
+| Motor | Riding; pitch steps up with speed, and a little higher in the air. Eases to 75% volume at top speed, until the scooter accelerates again |
 | Rolling | Wheels on the ground; duller on grass than on roads and ramps |
 | Jump, landing, crash | The matching game event; landings are louder after longer flights |
 | Bump | Riding into a loose object; louder for harder hits |
 | Foam squish | Bumping a wall without crashing, and landing after 1.15 s or more in the air |
 | Recovery tune | The rider gets back up |
+| Trick, success, launch, discovery (added in M4) | Starting a trick, landing one, a toaster firing, finding a secret |
 
 ## Consequences
 
 - Browsers allow sound only after an input, and a touch counts when the finger lifts. On a phone, the first ride is
   silent until a thumb lifts for the first time. A "tap to start" screen would avoid that, but delays every start.
+- The motor is 10% quieter than on the listening page, and 25% quieter still at top speed. The user found the hum
+  annoying over time (changed in M4).
 - There is no background ambience such as birds or traffic. It was not part of the styles the user compared.
 
 ## Alternatives

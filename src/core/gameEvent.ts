@@ -1,14 +1,28 @@
-export type CrashCause = 'impact' | 'fell' | 'stuck';
+/** `bailed` means the wheels touched down in the middle of a trick. */
+export type CrashCause = 'impact' | 'fell' | 'stuck' | 'bailed';
 /** A loose object, or something that does not move. */
 export type BumpTarget = 'prop' | 'wall';
 
+export const TRICK_IDS = ['tailwhip', 'spin', 'backflip'] as const;
+export type TrickId = (typeof TRICK_IDS)[number];
+
 type GameEventData =
   | { readonly type: 'jumped' }
-  | { readonly type: 'landed'; readonly airSeconds: number }
+  /** Began a trick. It only counts once it is part of a landing. */
+  | { readonly type: 'trick'; readonly trick: TrickId }
+  /** Touched down safely. `tricks` lists the ones finished during the flight, in order. */
+  | { readonly type: 'landed'; readonly airSeconds: number; readonly tricks: readonly TrickId[] }
   /** Hit something without crashing. `impulse` is the force of the hit, in N·s. */
   | { readonly type: 'bumped'; readonly into: BumpTarget; readonly impulse: number }
   | { readonly type: 'crashed'; readonly cause: CrashCause; readonly impactSpeed: number }
-  | { readonly type: 'recovered' };
+  | { readonly type: 'recovered' }
+  /** A loose object was knocked away from its place, by the rider or by another object. */
+  | { readonly type: 'toppled'; readonly objectId: string }
+  /** A gadget threw the rider into the air. */
+  | { readonly type: 'launched'; readonly objectId: string }
+  | { readonly type: 'discovered'; readonly eggId: string; readonly points: number };
+
+export type GameEventType = GameEventData['type'];
 
 /** A gameplay fact. `id` is unique within a session; `step` is the fixed-step timestamp. */
 export type GameEvent = GameEventData & { readonly id: number; readonly step: number };

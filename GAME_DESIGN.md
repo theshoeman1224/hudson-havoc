@@ -45,7 +45,7 @@ No time limit, missions required for progress, grind, currencies, levels or lock
 | Steer | A/D or arrow keys | Left stick, sideways |
 | Accelerate / brake | W/S | Same left stick: up to go, down to brake |
 | Jump | Space | Jump button, right thumb |
-| Trick | Optional key or airborne input | Optional trick button or airborne input |
+| Trick | Space again in the air, with left, right or down held to choose | Jump again in the air; the stick chooses |
 | Camera | Mouse/keyboard; chase follow default | Drag camera area |
 | Pause | Escape | Pause button |
 
@@ -98,12 +98,16 @@ Chaos is cartoon slapstick: knock over cones and bins, scatter light props, acti
 ## 8. Scoring and Easter eggs
 
 Use game events, not physics contacts directly, to award scores.
-Example initial tuning (proposed):
-- Completed jump: 25 points.
-- Successful stunt landing: 100 points.
-- Distinct prop interaction: 10 points.
-- Discovery of a hidden Easter egg: 250 points.
-- A timed consecutive-action combo increases the score; exact formula is a tuning decision.
+Tuning implemented in M4 (proposed, except where noted):
+- Jumps earn no points by themselves (decided by the user on 2026-12-31).
+- Each trick in a successful landing: 100 points. Landing in the middle of a trick is a crash.
+- Distinct prop or gadget interaction: 10 points, once per session.
+- Discovery of a hidden Easter egg: 250 points, once per session.
+- Combo: actions within 4 seconds of each other. Points are multiplied by the number of different kinds of actions, up to 5.
+  A crash ends the combo; the score never goes down.
+
+Discoveries on the test block: a gnome on the hill, a rubber duck behind the tallest building, ten bowling pins, and a trick
+over the moon.
 
 Award points once per eligible event and avoid repeatedly awarding points for resting contacts. Score starts at zero on a fresh session. The HUD displays current score and combo feedback; no permanent score records. Discovery state may be session-local to allow replay. Easter eggs should be data-driven, with stable IDs and explicit triggers. Use original humor, fictional props and licensed or owned assets.
 
@@ -114,6 +118,8 @@ Award points once per eligible event and avoid repeatedly awarding points for re
 - Start screen: costume choice, play, and essential settings.
 - Sound effects: electric motor hum, rolling surface, jump/landing, arcade crash, environment and comedic interaction feedback.
 - Sound style: retro arcade, chosen by the user on 2026-12-31 from three styles on a listening page.
+- The motor hum stays in the background: the user asked on 2026-12-31 for 10% less volume, and another 25% less at full
+  speed, where the scooter no longer accelerates. This is a starting point for further tuning.
 - Include mute and volume controls. Use original or appropriately licensed sound effects; no copyrighted soundtrack.
 - Provide reduced camera shake/motion settings and clearly readable on-screen controls.
 

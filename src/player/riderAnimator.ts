@@ -31,6 +31,7 @@ const MAX_LANDING_KICK = 2.4;
 const MAX_PITCH = 0.32;
 const MAX_ROLL = 0.12;
 const MAX_BAR_TURN = 0.45;
+const TUCK_LIFT = 0.24;
 const SPRING_STEP = 1 / 120;
 /** Long pauses between frames must not make the springs explode. */
 const MAX_FRAME = 0.1;
@@ -43,6 +44,8 @@ export interface RidingMotion {
   readonly grounded: boolean;
   /** Meters per second, positive upwards. */
   readonly verticalSpeed: number;
+  /** How far the feet are pulled up off the deck, from 0 to 1. */
+  readonly tuck: number;
 }
 
 /** Everything the drawn skeleton needs. Left is index 0 and right is index 1. */
@@ -120,6 +123,7 @@ export class RiderAnimator {
   #wasGrounded = true;
   #seconds = 0;
   #isCrashed = false;
+  #tuck = 0;
 
   constructor() {
     this.#hold();
@@ -138,6 +142,7 @@ export class RiderAnimator {
       this.#wasGrounded = true;
       this.#fallSpeed = 0;
     }
+    this.#tuck = motion.tuck;
     if (seconds > 0) {
       const { speed, turnRate, grounded, verticalSpeed } = motion;
       const blend = 1 - Math.exp(-8 * seconds);
@@ -207,7 +212,7 @@ export class RiderAnimator {
       hand.y = SKELETON.gripY;
       hand.z = SKELETON.columnZ + SKELETON.gripZ * cos - x * sin;
       ankle.x = side * SKELETON.ankleX;
-      ankle.y = SKELETON.ankleY;
+      ankle.y = SKELETON.ankleY + this.#tuck * TUCK_LIFT;
       ankle.z = index === 0 ? SKELETON.frontAnkleZ : SKELETON.rearAnkleZ;
     }
   }

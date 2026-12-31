@@ -2,30 +2,34 @@ import { Scene } from '@babylonjs/core/scene';
 import { ChaseCamera, type SightCheck } from '../camera/chaseCamera';
 import type { RideSounds } from '../audio/rideSounds';
 import type { CostumeId } from '../config/costumes';
-import { CHASE_CAMERA, HANDLING, RIDER, SIMULATION } from '../config/gameConfig';
+import { CHASE_CAMERA, RIDER, SIMULATION } from '../config/gameConfig';
 import { FixedStepClock } from '../core/fixedStepClock';
 import { FrameRecorder, type FrameSummary } from '../core/frameRecorder';
-import type { GameEvent } from '../core/gameEvent';
-import { copyPose, createPose, interpolatePose, type Pose, type Vec3 } from '../core/pose';
+import type { GameEvent, GameEventType } from '../core/gameEvent';
+import { createPose, type Vec3 } from '../core/pose';
+import { PoseTrack } from '../core/poseTrack';
+import type { EasterEgg } from '../easter-eggs/easterEgg';
 import type { CameraDrag } from '../input/cameraDrag';
 import type { InputSource } from '../input/inputSource';
 import { HavokPhysicsWorld } from '../physics/havokPhysicsWorld';
 import { loadHavok } from '../physics/loadHavok';
-import {
-  createRayHit,
-  type NativeObjectCounts,
-  type PhysicsBodyHandle,
-} from '../physics/physicsWorld';
-import { RiderSimulation, type RiderMode } from '../player/riderSimulation';
+import { createRayHit, type NativeObjectCounts } from '../physics/physicsWorld';
+import type { RiderMode } from '../player/riderSimulation';
 import { CanvasFitter, createEngine } from '../rendering/createEngine';
+import { PlaygroundView } from '../rendering/playgroundView';
 import { RiderView } from '../rendering/riderView';
 import { applyPose, WorldView } from '../rendering/worldView';
-import { createProps, createStaticObjects, ROADS, SPAWN, surfaceAt } from '../world/testBlock';
+import type { ActiveTrick } from '../scooter/tricks';
+import type { Award } from '../scoring/sessionScore';
+import { EASTER_EGGS, GADGETS, LANDMARKS } from '../world/playground';
+import { createStaticObjects, ROADS, SPAWN, surfaceAt } from '../world/testBlock';
+import { Sandbox, type SessionSummary } from './sandbox';
 
 const STATS_WINDOW_FRAMES = 300;
 const SHADOW_REACH = 30;
 /** Sizes the measurement buffer; faster displays keep only the most recent frames. */
 const MAX_MEASURED_FPS = 144;
+const EGGS: ReadonlyMap<string, EasterEgg> = new Map(EASTER_EGGS.map((egg) => [egg.id, egg]));
 
 export interface GameReport extends FrameSummary {
   readonly steps: number;
@@ -43,7 +47,8 @@ export interface GameReport extends FrameSummary {
   };
   readonly camera: Readonly<Vec3>;
   /** Events so far this session, by type. */
-  readonly eventCounts: Readonly<Record<GameEvent['type'], number>>;
+  readonly eventCounts: Readonly<Record<GameEventType, number>>;
+  readonly session: SessionSummary;
 }
 
 export interface RideGame {
@@ -58,6 +63,7 @@ export interface RideGame {
 }
 
 export interface RideGameOptions {
+  /** Loose crates and balls, in addition to the props that belong to the playground. */
   readonly props: number;
   readonly maxPixelRatio: number;
   readonly costume: CostumeId;
@@ -65,6 +71,8 @@ export interface RideGameOptions {
   readonly cameraDrag: CameraDrag;
   readonly sounds: RideSounds;
   readonly onEvent: (event: GameEvent) => void;
+  /** Points were added; `summary` includes them. */
+  readonly onAward: (award: Award, summary: SessionSummary) => void;
   /** The browser took the graphics device away; the game has paused itself. */
   readonly onGraphicsLost: () => void;
   /** Graphics are back and the scene is redrawn; the game stays paused. */
@@ -74,29 +82,6 @@ export interface RideGameOptions {
     readonly seconds: number;
     readonly onDone: (report: GameReport) => void;
   };
-}
-
-/** A simulated pose with the previous step kept for interpolation. */
-class PoseTrack {
-  readonly previous = createPose();
-  readonly current = createPose();
-  readonly drawn = createPose();
-
-  /** Moves without blending, e.g. after a teleport. */
-  settle(): void {
-    copyPose(this.current, this.previous);
-  }
-
-  interpolate(alpha: number): Pose {
-    interpolatePose(this.previous, this.current, alpha, this.drawn);
-    return this.drawn;
-  }
-}
-
-interface MovingProp {
-  readonly handle: PhysicsBodyHandle;
-  readonly track: PoseTrack;
-  readonly draw: (pose: Pose) => void;
 }
 
 /** Builds the test block and runs the game loop until disposed. */
@@ -134,31 +119,13 @@ export async function startRideGame(
     });
     for (const { body, color } of createStaticObjects()) {
       const pose = createPose();
-      physics.createBody(body).readPose(pose);
+      Object.assign(pose.position, body.position);
+      Object.assign(pose.rotation, body.rotation);
       applyPose(worldView.add(body.shape, color), pose);
     }
-    const props = createProps(options.props).map(({ body, color }): MovingProp => {
-      const handle = physics.createBody(body);
-      const track = new PoseTrack();
-      handle.readPose(track.current);
-      track.settle();
-      const mesh = worldView.add(body.shape, color);
-      return {
-        handle,
-        track,
-        draw: (pose) => {
-          applyPose(mesh, pose);
-        },
-      };
-    });
-
-    const rider = new RiderSimulation({
-      physics,
-      handling: HANDLING,
-      config: RIDER,
-      spawn: SPAWN,
-      stepSeconds: SIMULATION.stepSeconds,
-    });
+    const sandbox = new Sandbox(physics, options.props);
+    const { rider, props } = sandbox;
+    const playground = new PlaygroundView(worldView, props, LANDMARKS, GADGETS);
     const riderView = new RiderView(scene, options.costume, {
       rider: RIDER.riderWreck.centerY,
       scooter: RIDER.scooterWreck.centerY,
@@ -180,46 +147,78 @@ export async function startRideGame(
     const recorder = new FrameRecorder(
       measurement ? Math.ceil(measurement.seconds * MAX_MEASURED_FPS) : STATS_WINDOW_FRAMES,
     );
-    const eventCounts = { jumped: 0, landed: 0, bumped: 0, crashed: 0, recovered: 0 };
+    const eventCounts: Record<GameEventType, number> = {
+      jumped: 0,
+      trick: 0,
+      landed: 0,
+      bumped: 0,
+      crashed: 0,
+      recovered: 0,
+      toppled: 0,
+      launched: 0,
+      discovered: 0,
+    };
 
     // The foot track stores only a position; heading is tracked beside it.
     const foot = new PoseTrack();
     rider.readFoot(foot.current.position);
-    foot.settle();
+    foot.advance();
     const wreckRider = new PoseTrack();
     const wreckScooter = new PoseTrack();
     let previousHeading = rider.heading;
     let previousMode: RiderMode = rider.mode;
-    let steps = 0;
+    let previousTrick: ActiveTrick | undefined;
     let crashSeconds = 0;
     let lastFrameAt: number | undefined;
+
+    const showInWorld = (event: GameEvent): void => {
+      if (event.type === 'launched') {
+        playground.popUp(event.objectId);
+      } else if (event.type === 'discovered') {
+        const landmarkId = EGGS.get(event.eggId)?.landmarkId;
+        if (landmarkId !== undefined) {
+          playground.celebrate(landmarkId);
+        }
+      }
+    };
+
+    /** The current trick as far as it should be drawn, between two steps. */
+    const drawnTrick = (alpha: number): ActiveTrick | undefined => {
+      const { trick } = rider;
+      if (!trick) {
+        return undefined;
+      }
+      const from =
+        previousTrick && previousTrick.progress < trick.progress ? previousTrick.progress : 0;
+      return { ...trick, progress: from + (trick.progress - from) * alpha };
+    };
 
     const step = (): void => {
       const startedAt = performance.now();
       previousHeading = rider.heading;
-      for (const event of rider.step(options.input.consume())) {
+      previousTrick = rider.trick;
+      const { events, awards } = sandbox.step(options.input.consume());
+      recorder.recordStep(performance.now() - startedAt);
+      for (const event of events) {
         eventCounts[event.type] += 1;
         options.sounds.handleEvent(event);
+        showInWorld(event);
         options.onEvent(event);
       }
-      physics.step(clock.stepSeconds);
-      recorder.recordStep(performance.now() - startedAt);
-      steps += 1;
-
-      for (const { handle, track } of props) {
-        copyPose(track.current, track.previous);
-        handle.readPose(track.current);
+      for (const award of awards) {
+        options.onAward(award, sandbox.summary());
       }
-      copyPose(foot.current, foot.previous);
-      copyPose(wreckRider.current, wreckRider.previous);
-      copyPose(wreckScooter.current, wreckScooter.previous);
+
+      foot.advance();
+      wreckRider.advance();
+      wreckScooter.advance();
       rider.readFoot(foot.current.position);
       rider.readWreck(wreckRider.current, wreckScooter.current);
       if (rider.mode !== previousMode) {
         // Entering or leaving a crash swaps bodies, so there is nothing to blend from.
-        foot.settle();
-        wreckRider.settle();
-        wreckScooter.settle();
+        foot.advance();
+        wreckRider.advance();
+        wreckScooter.advance();
         previousHeading = rider.heading;
         previousMode = rider.mode;
         crashSeconds = 0;
@@ -229,9 +228,7 @@ export async function startRideGame(
 
     const draw = (seconds: number): void => {
       const { alpha } = clock;
-      for (const { track, draw: drawProp } of props) {
-        drawProp(track.interpolate(alpha));
-      }
+      playground.draw(alpha, seconds);
       const { position } = foot.interpolate(alpha);
       const turn = rider.heading - previousHeading;
       const heading = previousHeading + turn * alpha;
@@ -251,6 +248,7 @@ export async function startRideGame(
             grounded: rider.grounded,
             verticalSpeed: (foot.current.position.y - foot.previous.position.y) / clock.stepSeconds,
             groundNormal: rider.groundNormal,
+            trick: drawnTrick(alpha),
           },
           seconds,
         );
@@ -294,7 +292,7 @@ export async function startRideGame(
       draw(elapsed / 1000);
       scene.render();
       recorder.recordWork(performance.now() - now);
-      if (measurement && steps >= measurement.seconds / clock.stepSeconds) {
+      if (measurement && sandbox.steps >= measurement.seconds / clock.stepSeconds) {
         pause();
         measurement.onDone(report());
       }
@@ -337,7 +335,7 @@ export async function startRideGame(
 
     const report = (): GameReport => ({
       ...recorder.summarize(),
-      steps,
+      steps: sandbox.steps,
       props: props.length,
       native: physics.nativeObjectCounts(),
       meshes: scene.meshes.length,
@@ -351,6 +349,7 @@ export async function startRideGame(
       },
       camera: { ...camera.position },
       eventCounts: { ...eventCounts },
+      session: sandbox.summary(),
     });
 
     draw(0);

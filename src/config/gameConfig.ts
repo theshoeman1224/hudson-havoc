@@ -5,6 +5,7 @@ import type { ChaseCameraConfig } from '../camera/chaseCamera';
 import type { StickConfig } from '../input/thumbStick';
 import type { Quality } from '../platform/localSettings';
 import type { RiderConfig } from '../player/riderSimulation';
+import type { ScoreConfig } from '../scoring/sessionScore';
 
 export const SIMULATION = {
   stepSeconds: 1 / 60,
@@ -33,6 +34,14 @@ export const HANDLING: HandlingConfig = {
 export const RIDER: RiderConfig = {
   capsule: { kind: 'capsule', radius: 0.35, height: 1.7 },
   mass: 80,
+  gravity: -SIMULATION.gravity.y,
+  // A plain jump lasts about one second: enough for any one trick, but not for two.
+  tricks: {
+    seconds: { tailwhip: 0.5, spin: 0.6, backflip: 0.7 },
+    cleanShare: 0.8,
+    minAirSeconds: 0.3,
+    spinSteer: 0.35,
+  },
   groundTolerance: 0.2,
   minGroundNormalY: 0.64,
   jumpBufferSeconds: 0.12,
@@ -53,10 +62,20 @@ export const RIDER: RiderConfig = {
   scooterWreck: { size: { x: 0.25, y: 0.2, z: 1.2 }, centerY: 0.2 },
 };
 
+/** Proposed values. Discoveries set their own points. */
+export const SCORE: ScoreConfig = {
+  trickPoints: 100,
+  topplePoints: 10,
+  gadgetPoints: 10,
+  comboSteps: Math.round(4 / SIMULATION.stepSeconds),
+  maxMultiplier: 5,
+};
+
 /** Proposed values. A plain jump lasts about one second. */
 export const RIDE_SOUNDS: RideSoundConfig = {
   maxSpeed: HANDLING.maxSpeed,
   airRev: 0.12,
+  cruiseVolume: 0.75,
   loudLandingSeconds: 1.3,
   squishLandingSeconds: 1.15,
   loudBumpImpulse: 40,

@@ -1,53 +1,93 @@
 import type { GameEvent } from '../core/gameEvent';
 import type { GameReport } from '../game/rideGame';
+import type { SessionSummary } from '../game/sandbox';
+import type { Award } from '../scoring/sessionScore';
+import { EASTER_EGGS } from '../world/playground';
+import { awardTitle, formatPoints } from './sessionText';
 import { renderRows, statRows } from './statsList';
 
 const KMH_PER_MPS = 3.6;
+/** Objects toppling within this time of each other share one message. */
+const SHARED_AWARD_MS = 900;
 
-/** Bumps are heard, not announced; there can be many at once. */
+/** Points have their own message; bumps are heard, not announced. */
 function describe(event: GameEvent): string | undefined {
   switch (event.type) {
     case 'jumped':
       return 'Boing!';
     case 'landed':
       return `Landed: ${event.airSeconds.toFixed(1)} s of air`;
-    case 'bumped':
-      return undefined;
     case 'crashed':
+      if (event.cause === 'bailed') {
+        return 'Landed mid-trick!';
+      }
       return event.cause === 'impact' ? 'Wipeout!' : 'Oops!';
     case 'recovered':
       return 'Back on the scooter';
+    case 'launched':
+      return 'Pop! Up you go';
+    case 'discovered':
+      return 'You found a secret!';
+    default:
+      return undefined;
   }
 }
 
-/** Speed, latest event, optional measurements and the pause button. */
+function createElement<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text = '',
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+/** Score, combo, speed, latest event, optional measurements and the pause button. */
 export class Hud {
-  readonly #info = document.createElement('div');
-  readonly #speed = document.createElement('output');
+  readonly #info = createElement('div', 'hud');
+  readonly #score = createElement('output', 'hud-score');
+  readonly #speed = createElement('output', 'hud-speed');
+  readonly #combo = createElement('div', 'hud-combo');
+  readonly #multiplier = createElement('span', '');
+  readonly #comboLeft = createElement('span', 'hud-combo-left');
   readonly #event = document.createElement('p');
   readonly #stats = document.createElement('dl');
-  readonly #pause = document.createElement('button');
+  readonly #pause = createElement('button', 'pause-button', 'II');
+  readonly #award = createElement('div', 'award');
+  #toppled = { points: 0, at: -Infinity };
 
   constructor(root: HTMLElement, onPause: () => void) {
-    this.#info.className = 'hud';
+    this.#score.setAttribute('aria-label', 'Score');
     this.#speed.setAttribute('aria-label', 'Speed');
+    // Outputs announce every change by default, which would never stop here.
+    this.#score.setAttribute('aria-live', 'off');
+    this.#speed.setAttribute('aria-live', 'off');
     this.#event.setAttribute('role', 'status');
+    this.#combo.append(this.#multiplier, this.#comboLeft);
+    this.#combo.hidden = true;
     this.#stats.hidden = true;
-    this.#info.append(this.#speed, this.#event, this.#stats);
+    this.#info.append(this.#score, this.#speed, this.#combo, this.#event, this.#stats);
     this.#pause.type = 'button';
-    this.#pause.className = 'pause-button';
     this.#pause.setAttribute('aria-label', 'Pause');
-    this.#pause.textContent = 'II';
     this.#pause.addEventListener('click', () => {
       // Hand the keyboard back to the game, or Space would press the button again.
       this.#pause.blur();
       onPause();
     });
-    root.append(this.#info, this.#pause);
+    root.append(this.#info, this.#award, this.#pause);
+  }
+
+  /** Clears what the last session left on screen. */
+  reset(): void {
+    this.#award.replaceChildren();
+    this.#toppled = { points: 0, at: -Infinity };
   }
 
   setVisible(visible: boolean): void {
     this.#info.hidden = !visible;
+    this.#award.hidden = !visible;
     this.#pause.hidden = !visible;
   }
 
@@ -66,10 +106,37 @@ export class Hud {
     }
   }
 
+  showAward(award: Award, summary: SessionSummary): void {
+    let { points } = award;
+    if (award.kinds.includes('topple')) {
+      const now = performance.now();
+      if (now - this.#toppled.at < SHARED_AWARD_MS) {
+        points += this.#toppled.points;
+      }
+      this.#toppled = { points, at: now };
+    }
+    // A new element starts the animation again.
+    const popUp = createElement('div', 'award-text');
+    popUp.append(
+      createElement('span', 'award-title', awardTitle(award, EASTER_EGGS)),
+      createElement('span', 'award-points', `+${formatPoints(points)}`),
+    );
+    this.#award.replaceChildren(popUp);
+    this.#showSession(summary);
+  }
+
   showReport(report: GameReport): void {
+    this.#showSession(report.session);
     this.#speed.textContent = `${Math.abs(report.rider.speed * KMH_PER_MPS).toFixed(0)} km/h`;
     if (!this.#stats.hidden) {
       renderRows(this.#stats, statRows(report));
     }
+  }
+
+  #showSession({ points, multiplier, comboLeft }: SessionSummary): void {
+    this.#score.textContent = formatPoints(points);
+    this.#combo.hidden = multiplier < 2;
+    this.#multiplier.textContent = `Combo ×${multiplier}`;
+    this.#comboLeft.style.transform = `scaleX(${comboLeft})`;
   }
 }
