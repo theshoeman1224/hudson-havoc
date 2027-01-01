@@ -41,10 +41,13 @@ import type { ActiveTrick } from '../scooter/tricks';
 import type { Award } from '../scoring/sessionScore';
 import { createMapPlace, createTestBlock, type Place } from '../world/place';
 import { ROADS, surfaceAt, type Surface } from '../world/testBlock';
+import { RIDER_ID } from '../player/riderRemarks';
 import { Sandbox, type SessionSummary } from './sandbox';
 
 const STATS_WINDOW_FRAMES = 300;
 const SHADOW_REACH = 30;
+/** Where the speech of the rider starts, above the wheels, in meters. */
+const ABOVE_RIDER = 2.3;
 /** Sizes the measurement buffer; faster displays keep only the most recent frames. */
 const MAX_MEASURED_FPS = 144;
 
@@ -285,6 +288,7 @@ export async function startRideGame(
       launched: 0,
       bonked: 0,
       collected: 0,
+      hiccuped: 0,
       honked: 0,
       discovered: 0,
       spoke: 0,
@@ -361,6 +365,7 @@ export async function startRideGame(
       crashSeconds += clock.stepSeconds;
     };
 
+    const riderHead = { x: 0, y: 0, z: 0 };
     const draw = (seconds: number): void => {
       const { alpha } = clock;
       playground.draw(sandbox.areas, alpha, seconds);
@@ -368,6 +373,7 @@ export async function startRideGame(
       peopleView.draw(sandbox.people, alpha, seconds);
       pickupView.draw(sandbox.pickups, seconds);
       const { position } = foot.interpolate(alpha);
+      Object.assign(riderHead, position, { y: position.y + ABOVE_RIDER });
       const turn = rider.heading - previousHeading;
       const heading = previousHeading + turn * alpha;
       if (rider.mode === 'crashed') {
@@ -416,6 +422,9 @@ export async function startRideGame(
     };
 
     const locate: Locate = (speakerId) => {
+      if (speakerId === RIDER_ID) {
+        return worldView.toView(riderHead);
+      }
       const head = playground.headOf(speakerId) ?? peopleView.headOf(speakerId);
       return head && worldView.toView(head);
     };

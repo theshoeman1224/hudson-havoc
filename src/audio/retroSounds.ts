@@ -18,6 +18,8 @@ export type SoundName =
   | 'chatter'
   | 'boing'
   | 'turbo'
+  | 'gulp'
+  | 'hiccup'
   | 'recovery';
 
 /** Loudness per sound, balanced by measurement so that none of them sticks out. */
@@ -39,6 +41,8 @@ const LEVELS: Readonly<Record<SoundName | 'motor' | 'rolling', number>> = {
   chatter: 1.1,
   boing: 1.3,
   turbo: 1,
+  gulp: 1,
+  hiccup: 1,
   recovery: 1.47,
   // 10% below the measured balance: a lasting hum tires the ear sooner than an effect.
   motor: 0.441,
@@ -238,6 +242,18 @@ const RECIPES: Readonly<Record<SoundName, (output: AudioNode, at: number) => voi
     beep(output, at, { from: 165, to: 247, seconds: 0.08, peak: 0.25, lowpass: 2000 });
     beep(output, at + 0.1, { from: 185, to: 277, seconds: 0.08, peak: 0.25, lowpass: 2000 });
     beep(output, at + 0.22, { from: 110, to: 1175, seconds: 0.55, peak: 0.24, lowpass: 4500 });
+  },
+  // Gulp, gulp, gulp, aah.
+  gulp: (output, at) => {
+    for (const [index, from] of [196, 220, 247].entries()) {
+      const start = at + index * 0.13;
+      beep(output, start, { from, to: from * 0.6, seconds: 0.09, peak: 0.3, lowpass: 1400 });
+    }
+    beep(output, at + 0.42, { from: 440, to: 330, seconds: 0.3, peak: 0.16, lowpass: 1800 });
+  },
+  hiccup: (output, at) => {
+    beep(output, at, { from: 330, to: 880, seconds: 0.07, peak: 0.3, lowpass: 3500 });
+    beep(output, at + 0.09, { from: 523, to: 294, seconds: 0.06, peak: 0.22, lowpass: 2500 });
   },
   recovery: (output, at) => {
     melody(output, at, [262, 330, 392, 523, 659, 784], 0.07, 0.26);

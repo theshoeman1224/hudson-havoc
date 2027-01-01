@@ -1,4 +1,5 @@
-import { HANDLING, PICKUPS } from '../../src/config/gameConfig';
+import type { PickupKind, PickupSpot } from '../../src/pickups/pickup';
+import { HANDLING, HICCUPS, PICKUPS } from '../../src/config/gameConfig';
 import { TEST_BLOCK_PICKUPS } from '../../src/world/pickupSpots';
 import { SCOOTERS } from '../../src/config/scooters';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -72,9 +73,37 @@ const ofType = <T extends GameEventType>(type: T): Extract<GameEvent, { type: T 
   events.filter((event): event is Extract<GameEvent, { type: T }> => event.type === type);
 
 describe('Things to pick up', () => {
+  const spotOf = (kind: PickupKind): PickupSpot => {
+    const spot = TEST_BLOCK_PICKUPS.find((pickup) => pickup.kind === kind);
+    if (!spot) throw new Error(`No ${kind}`);
+    return spot;
+  };
+
+  it('give whoever drinks a beer the hiccups, and something to say', () => {
+    const { x, z } = spotOf('beer');
+    const sandbox = startAt(x, z - 6);
+    runUntil(sandbox, () => ofType('collected').length > 0);
+    expect(ofType('spoke')).toMatchObject([{ speakerId: 'rider', wasHit: false }]);
+    expect(ofType('spoke')[0]?.text).toContain('drink and drive');
+    let highest = 0;
+    for (let step = 0; step < 60 * (HICCUPS.seconds + 5); step += 1) {
+      run(sandbox, 1 / 60);
+      highest = Math.max(highest, footOf(sandbox).y);
+    }
+    // Small hops that neither count as jumps nor earn points.
+    expect(ofType('hiccuped').length).toBeGreaterThanOrEqual(5);
+    expect(highest).toBeGreaterThan(0.12);
+    expect(highest).toBeLessThan(0.5);
+    expect(ofType('landed')).toEqual([]);
+    expect(ofType('crashed')).toEqual([]);
+    expect(sandbox.summary().points).toBe(0);
+    const count = ofType('hiccuped').length;
+    run(sandbox, 5);
+    expect(ofType('hiccuped')).toHaveLength(count);
+  });
+
   it('boost whoever rides into a gas can, pay nothing, and come back', () => {
-    const [can] = TEST_BLOCK_PICKUPS;
-    if (!can) throw new Error('No can');
+    const can = spotOf('gas');
     const sandbox = startAt(can.x, can.z - 6);
     run(sandbox, 0.5);
     expect(sandbox.pickups.map(({ id }) => id)).toContain(can.id);

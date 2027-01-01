@@ -135,6 +135,8 @@ Requested by the user on 2027-01-01: objects to pick up. They float over the str
 ones close to the start, and come back 20 s after somebody took them (proposed). They pay no points.
 - **Gas can:** pushes the scooter for 5 s (set by the user) without touching the throttle, and up to 60% or 12 m/s beyond its top speed, with flames.
   The top speed then eases back down over another 5 s. The brake still works, and a crash ends the boost (proposed).
+- **Beer:** gives the scooter the hiccups, with small hops and a wobble for 10 s (proposed), and the rider a comment on drinking and driving, which is silly
+  because it is a scooter. A crash sobers up. The rider is a hot dog or another cartoon character, never somebody who looks real.
 
 Requested by the user on 2027-01-01: on the front lawn of the house at the start, a small lady stands with her Great Pyrenees, who is
 pooping. Both talk nonsense when the rider comes near, and other nonsense when hit. She is called Auntie Mai (named by the user). As built

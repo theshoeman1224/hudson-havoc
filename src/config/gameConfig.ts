@@ -10,6 +10,7 @@ import type { CrowdConfig } from '../people/crowd';
 import type { RiderConfig } from '../player/riderSimulation';
 import type { PickupConfig } from '../pickups/pickups';
 import type { BoostConfig } from '../scooter/boost';
+import type { HiccupConfig } from '../scooter/hiccups';
 import type { ScoreConfig } from '../scoring/sessionScore';
 import type { TrafficConfig } from '../traffic/trafficSimulation';
 
@@ -166,6 +167,16 @@ export const TRAFFIC: TrafficConfig = {
 
 /** Proposed values. */
 export const PICKUPS: PickupConfig = { reach: 2, height: 2.2, returnSeconds: 20, sight: 150 };
+
+/** Proposed values: funny for a moment, and easy to steer against. */
+export const HICCUPS: HiccupConfig = {
+  seconds: 10,
+  gapSeconds: [0.9, 1.7],
+  upSpeed: 2.8,
+  sway: 0.3,
+  swaysPerSecond: 0.55,
+  minSwaySpeed: 1,
+};
 
 /** Largest number of vehicles at a time, by the setting in the pause menu. */
 export const TRAFFIC_LIMITS: Readonly<Record<TrafficLevel, number>> = {
