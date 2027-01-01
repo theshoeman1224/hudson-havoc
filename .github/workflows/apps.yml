@@ -58,24 +58,54 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build
           CODE_SIGNING_ALLOWED=NO build
+      # An artifact alone would lose the permission to run the app.
+      - run: tar -cf app.tar -C build/Build/Products/Debug-iphonesimulator App.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-simulator-app
+          path: app.tar
+          if-no-files-found: error
+          retention-days: 3
+
+  # Apart from the build, because these machines draw without a graphics chip and may freeze.
+  ios-start:
+    needs: ios
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-simulator-app
       - name: Start the app in a simulator
         timeout-minutes: 15
         run: |
           set -x
-          xcrun simctl list devices available
+          within() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
+          mkdir app
+          tar -xf app.tar -C app
+          # Half the resolution and no traffic, only in this copy.
+          python3 - app/App.app/public/index.html <<'PYTHON'
+          import sys
+          with open(sys.argv[1]) as file:
+              page = file.read()
+          assert page.count("<head>") == 1
+          lighter = "<script>history.replaceState(null, '', '?dpr=0.5&traffic=0')</script>"
+          with open(sys.argv[1], "w") as file:
+              file.write(page.replace("<head>", "<head>" + lighter))
+          PYTHON
           device=$(xcrun simctl list devices available --json |
             python3 tools/first-iphone.py "$(xcrun --sdk iphonesimulator --show-sdk-version)")
-          xcrun simctl boot "$device"
-          xcrun simctl bootstatus "$device"
-          xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/App.app
+          within 300 xcrun simctl bootstatus "$device" -b
+          within 240 xcrun simctl install "$device" app/App.app
           mkdir -p screenshots
-          xcrun simctl launch "$device" app.hudsonhavoc.game
-          for shot in 1 2 3; do
-            sleep 20
-            xcrun simctl io "$device" screenshot "screenshots/$shot.png"
-          done
+          within 120 xcrun simctl launch "$device" app.hudsonhavoc.game
+          sleep 15
+          within 120 xcrun simctl io "$device" screenshot screenshots/1.png
+          sleep 10
+          within 120 xcrun simctl io "$device" screenshot screenshots/2.png
           # Fails if the app is no longer running.
-          xcrun simctl spawn "$device" launchctl list | grep app.hudsonhavoc.game
+          within 60 xcrun simctl spawn "$device" launchctl list | grep app.hudsonhavoc.game
       - uses: actions/upload-artifact@v7
         if: always()
         with:
