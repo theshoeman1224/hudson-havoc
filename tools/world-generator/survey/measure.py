@@ -308,6 +308,17 @@ def measure_buildings(
 ) -> tuple[dict[str, Any], list[Any]]:
     roofs = roof_cells(survey).astype(np.float32)
     steps = [(dz, dx) for dz in range(-7, 8) for dx in range(-7, 8)]
+    scores = _alignment_scores(survey, buildings, roofs, steps)
+    # Outlines are traced from photos that lean the same way everywhere.
+    common = steps[int(sum(score for score in scores.values() if score.max() > 0.6).argmax())]
+    penalty = np.array([0.03 * hypot(dz - common[0], dx - common[1]) for dz, dx in steps])
+    result, moved = _measure_mapped(survey, buildings, streets, scores, steps, common, penalty)
+    return result, _extra_buildings(survey, roofs, moved)
+
+
+def _alignment_scores(
+    survey: Survey, buildings: list[tuple[int, Polygon]], roofs: np.ndarray, steps: list[tuple[int, int]]
+) -> dict[int, np.ndarray]:
     scores: dict[int, np.ndarray] = {}
     for building_id, ring in buildings:
         window = survey.window(ring, 14)
@@ -321,9 +332,13 @@ def measure_buildings(
         scores[building_id] = np.array(
             [(weight * view[7 + dz : 7 + dz + height, 7 + dx : 7 + dx + width]).sum() for dz, dx in steps]
         )
-    # Outlines are traced from photos that lean the same way everywhere.
-    common = steps[int(sum(score for score in scores.values() if score.max() > 0.6).argmax())]
-    penalty = np.array([0.03 * hypot(dz - common[0], dx - common[1]) for dz, dx in steps])
+    return scores
+
+
+def _measure_mapped(
+    survey: Survey, buildings: list[tuple[int, Polygon]], streets: np.ndarray,
+    scores: dict[int, np.ndarray], steps: list[tuple[int, int]], common: tuple[int, int], penalty: np.ndarray,
+) -> tuple[dict[str, Any], list[Polygon]]:
     result: dict[str, Any] = {}
     moved = []
     for building_id, ring in buildings:
@@ -347,7 +362,10 @@ def measure_buildings(
                 continue
         moved.append(ring)
         result[str(building_id)] = {"move": list(move), **(roof or {})}
+    return result, moved
 
+
+def _extra_buildings(survey: Survey, roofs: np.ndarray, moved: list[Polygon]) -> list[dict[str, Any]]:
     # Roofs that the map does not have, as rectangles.
     known = survey.mask(moved, 2)
     labels, _ = ndimage.label(ndimage.binary_opening((roofs > 0) & ~known, iterations=3))
@@ -368,7 +386,7 @@ def measure_buildings(
         leaves = (survey.top - survey.last)[rows, columns][mask]
         if np.mean(leaves > 1) < 0.2:
             extra.append({"ring": [[round(v, 1) for v in point] for point in rectangle], **roof})
-    return result, extra
+    return extra
 
 
 def _overlap(survey: Survey, ring: Polygon, streets: np.ndarray) -> int:
