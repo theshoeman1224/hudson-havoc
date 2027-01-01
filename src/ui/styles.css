@@ -325,6 +325,17 @@ dd {
   width: 40vw;
 }
 
+/* For those who prefer to steer with the right thumb */
+[data-swapped='true'] .touch-ride {
+  right: 0;
+  left: auto;
+}
+
+[data-swapped='true'] .touch-jump {
+  right: auto;
+  left: 0;
+}
+
 .touch-stick,
 .touch-jump-button {
   position: absolute;
@@ -386,6 +397,15 @@ dd {
   height: 7.25rem;
   place-items: center;
   background: rgb(20 28 38 / 45%);
+}
+
+[data-swapped='true'] .touch-stick {
+  left: calc(100% - var(--edge-right) - 4rem);
+}
+
+[data-swapped='true'] .touch-jump-button {
+  right: auto;
+  left: calc(var(--edge-left) + 1.75rem);
 }
 
 .touch-stick.is-active {
@@ -671,6 +691,10 @@ dd {
   .menu p,
   .menu form {
     margin-bottom: 0.25rem;
+  }
+
+  .menu label {
+    min-height: 2.625rem;
   }
 
   .menu input[type='range'] {

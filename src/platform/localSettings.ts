@@ -13,6 +13,8 @@ export interface LocalSettings extends Appearance {
   /** From 0 to 100. */
   readonly volume: number;
   readonly muted: boolean;
+  /** Touch controls with the stick on the right and Jump on the left. */
+  readonly swapSides: boolean;
 }
 
 export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
@@ -23,6 +25,7 @@ export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
   costume: 'hot-dog',
   volume: 70,
   muted: false,
+  swapSides: false,
 };
 
 const STORAGE_KEY = 'hudson-havoc.settings';
@@ -59,6 +62,8 @@ export function parseLocalSettings(raw: string | null): LocalSettings {
     costume: COSTUME_IDS.find((id) => id === data.costume) ?? DEFAULT_LOCAL_SETTINGS.costume,
     volume: isVolume(data.volume) ? data.volume : DEFAULT_LOCAL_SETTINGS.volume,
     muted: typeof data.muted === 'boolean' ? data.muted : DEFAULT_LOCAL_SETTINGS.muted,
+    swapSides:
+      typeof data.swapSides === 'boolean' ? data.swapSides : DEFAULT_LOCAL_SETTINGS.swapSides,
   };
 }
 

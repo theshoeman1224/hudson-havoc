@@ -174,9 +174,52 @@ test('stops riding when the browser cancels the pointer', async ({ page }) => {
   await expectCoasting(page);
 });
 
-for (const { place, query, parts } of [
-  { place: 'the test block', query: '?props=5&dpr=1', parts: 5 },
-  { place: 'a map with credits', query: '?map=hudson&dpr=1', parts: 6 },
+test('swaps the stick and the Jump button, and remembers it', async ({ page }) => {
+  await openGame(page);
+  const isLeft = async (control: string): Promise<boolean> => {
+    const box = await page.locator(`[data-control=${control}]`).boundingBox();
+    if (!box) throw new Error(`${control} is not shown`);
+    return box.x + box.width / 2 < (page.viewportSize()?.width ?? 0) / 2;
+  };
+  const sides = async (): Promise<boolean[]> =>
+    Promise.all(['ride', 'stick', 'jump', 'jump-button'].map(isLeft));
+  await touchScreen(page);
+  expect(await sides()).toEqual([true, true, false, false]);
+
+  await pauseGame(page);
+  const menu = page.getByRole('dialog', { name: 'Paused' });
+  await expect(menu).toContainText('Left thumb: push up to go');
+  await menu.getByRole('checkbox', { name: 'Swap stick and Jump' }).check();
+  await expect(menu).toContainText('Right thumb: push up to go');
+  await menu.getByRole('button', { name: 'Resume' }).click();
+  expect(await sides()).toEqual([false, false, true, true]);
+
+  // Left is still left for the stick.
+  await sendPointer(page, 'ride', 'pointerdown', 11);
+  await sendPointer(page, 'ride', 'pointermove', 11, [-50, -40]);
+  await expect.poll(() => numberFrom(page, 'x')).toBeLessThan(-1);
+  await sendPointer(page, 'jump', 'pointerdown', 13);
+  await expect.poll(() => numberFrom(page, 'jumped')).toBe(1);
+
+  await page.reload();
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await touchScreen(page);
+  expect(await sides()).toEqual([false, false, true, true]);
+});
+
+test('offers to swap sides only where there are touch controls', async ({ page }) => {
+  await openGame(page);
+  const usesTouch = (await uiOf(page).getAttribute('data-touch')) === 'true';
+  await pauseGame(page);
+  await expect(page.getByRole('checkbox', { name: 'Swap stick and Jump' })).toBeVisible({
+    visible: usesTouch,
+  });
+});
+
+for (const { place, query, parts, swapped } of [
+  { place: 'the test block', query: '?props=5&dpr=1', parts: 5, swapped: false },
+  { place: 'a map with credits', query: '?map=hudson&dpr=1', parts: 6, swapped: false },
+  { place: 'a map with swapped sides', query: '?map=hudson&dpr=1', parts: 6, swapped: true },
 ])
   test(`keeps every control on screen and separate in both orientations on ${place}`, async ({
     page,
@@ -186,6 +229,9 @@ for (const { place, query, parts } of [
       Object.defineProperty(BaseAudioContext.prototype, 'state', { get: () => 'suspended' });
     });
     await openGame(page, query);
+    await uiOf(page).evaluate((ui, value) => {
+      ui.dataset.swapped = String(value);
+    }, swapped);
     // The system font differs between devices. This is a wide one that CI and most Linux systems have.
     await page.addStyleTag({ content: ':root { font-family: "DejaVu Sans", sans-serif; }' });
     await touchScreen(page);

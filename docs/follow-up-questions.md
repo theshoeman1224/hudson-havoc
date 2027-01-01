@@ -31,3 +31,7 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
 
 9. Holding forwards in the air now does a front flip. Until now it did a tailwhip, which needs released controls from now on. Is that fine,
    or should the front flip be on something else (for example, a double tap)?
+
+## Swapped touch controls
+
+10. Should the score and the pause button change sides too (no: only the stick and Jump do)?
