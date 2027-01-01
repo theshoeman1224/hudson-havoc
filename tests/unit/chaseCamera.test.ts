@@ -88,4 +88,31 @@ describe('ChaseCamera', () => {
     camera.update(ORIGIN, 0, 1 / 60, clear);
     expect(gap(camera)).toBeGreaterThan(1);
   });
+
+  it('widens the view and moves closer with speed, and returns to normal', () => {
+    const camera = new ChaseCamera(CHASE_CAMERA);
+    const ride = (pace: number): void => {
+      for (let frame = 0; frame < 240; frame += 1) {
+        camera.update(ORIGIN, 0, 1 / 60, clear, pace);
+      }
+    };
+    camera.snap(ORIGIN, 0);
+    expect(camera.fov).toBe(CHASE_CAMERA.fov);
+    ride(1);
+    expect(camera.fov).toBeCloseTo(CHASE_CAMERA.fastFov, 3);
+    expect(gap(camera)).toBeCloseTo(CHASE_CAMERA.distance * CHASE_CAMERA.fastReach, 1);
+    // Downhill can be faster than top speed.
+    ride(1.4);
+    expect(camera.fov).toBeCloseTo(CHASE_CAMERA.fastFov, 3);
+    ride(0);
+    expect(camera.fov).toBeCloseTo(CHASE_CAMERA.fov, 3);
+    expect(gap(camera)).toBeCloseTo(CHASE_CAMERA.distance, 1);
+  });
+
+  it('never changes the view without a pace, as for reduced motion', () => {
+    const camera = new ChaseCamera(CHASE_CAMERA);
+    camera.snap(ORIGIN, 0);
+    camera.update({ x: 0, y: 0, z: 14 }, 0, 1, clear);
+    expect(camera.fov).toBe(CHASE_CAMERA.fov);
+  });
 });

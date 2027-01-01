@@ -13,6 +13,8 @@ import { LAYER_NAMES, type ChunkData, type LayerName } from './mapData';
 /** Layers lie a little apart, so that they do not flicker. Only roads are exactly on the ground. */
 const LAYER_GAP = 0.012;
 const GRASS: Rgb = [0.45, 0.68, 0.38];
+/** Meters covered by one copy of the ground's grain. Chunks are a multiple of it, so no seams show. */
+export const GRAIN_SIZE = 16;
 const LAYER_COLORS: Readonly<Record<LayerName, Rgb>> = {
   water: [0.36, 0.62, 0.8],
   parking: [0.46, 0.48, 0.52],
@@ -70,6 +72,8 @@ export interface ChunkMesh extends Triangles {
   readonly normals: Float32Array;
   /** Red, green, blue and alpha of each corner. */
   readonly colors: Float32Array;
+  /** Place of each corner in the ground's grain. Everything but the ground stays at 0, 0. */
+  readonly uvs: Float32Array;
 }
 
 type Point = readonly [x: number, y: number, z: number];
@@ -78,13 +82,15 @@ class MeshBuilder {
   readonly #positions: number[] = [];
   readonly #normals: number[] = [];
   readonly #colors: number[] = [];
+  readonly #uvs: number[] = [];
   readonly #indices: number[] = [];
 
   /** Returns the index of the new corner. */
-  corner(x: number, y: number, z: number, normal: Point, color: Rgb): number {
+  corner(x: number, y: number, z: number, normal: Point, color: Rgb, isGround = false): number {
     this.#positions.push(x, y, z);
     this.#normals.push(...normal);
     this.#colors.push(...color, 1);
+    this.#uvs.push(isGround ? x / GRAIN_SIZE : 0, isGround ? z / GRAIN_SIZE : 0);
     return this.#positions.length / 3 - 1;
   }
 
@@ -112,6 +118,7 @@ class MeshBuilder {
       positions: Float32Array.from(this.#positions),
       normals: Float32Array.from(this.#normals),
       colors: Float32Array.from(this.#colors),
+      uvs: Float32Array.from(this.#uvs),
       indices: Uint32Array.from(this.#indices),
     };
   }
@@ -161,7 +168,7 @@ export function buildChunkMesh(
   const lay = (surface: Triangles, drop: number, color: Rgb): void => {
     const corners = Array.from({ length: surface.positions.length / 3 }, (_, index) => {
       const [x, y, z] = pointAt(surface, index);
-      return mesh.corner(x, y - drop, z, slopeAt(x, z), color);
+      return mesh.corner(x, y - drop, z, slopeAt(x, z), color, true);
     });
     for (let i = 0; i < surface.indices.length; i += 3) {
       const [a = 0, b = 0, c = 0] = surface.indices.subarray(i, i + 3);

@@ -56,6 +56,7 @@ The one-stick mobile layout was chosen by the user on 2026-12-31 after trying th
 - Responsive, predictable acceleration and braking.
 - Stable stand-up movement and steering at speed; no physically exact two-wheel balance required.
 - Exaggerated jumps, air control and forgiving landing behavior.
+- Top speed is 50 km/h in real meters and seconds. The view widens with speed so that it also feels fast (proposed values).
 - Camera smoothing without excessive delay, clipping or disorienting movement.
 - Tunable handling parameters independent of frame rate.
 - Crash triggers use authored gameplay thresholds rather than real-world injury simulation.

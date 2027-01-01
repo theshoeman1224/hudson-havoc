@@ -143,6 +143,11 @@ export const CHASE_CAMERA: ChaseCameraConfig = {
   maxElevation: 1.2,
   recenterDelay: 0.8,
   recenterRate: 3,
+  // Babylon's usual angle at rest.
+  fov: 0.8,
+  fastFov: 1.08,
+  fastReach: 0.76,
+  paceRate: 2.5,
 };
 
 /** Proposed values, taken from the layout mock-up; tune them with real thumbs. */

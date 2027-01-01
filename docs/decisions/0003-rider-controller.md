@@ -15,6 +15,8 @@ Status: accepted for M1; tuning values are proposals | 2026-12-31
 - **Falling out of the world or being wedged** for one second also triggers recovery, so no state is permanent.
 - **Jumps** have a short buffer before landing and a short grace period after leaving an edge.
 - **The chase camera** is pure math with time-based smoothing. It moves in when scenery blocks the view.
+- **The view widens with speed** (added 2027-01-01): from 46 to 62 degrees at top speed, while the camera moves closer so that the
+  rider keeps most of their size. The ride itself is unchanged. Devices set to reduced motion keep the fixed view.
 - **Gravity is 18 m/s²**, not 9.81, so exaggerated jumps still land quickly.
 
 ## Alternatives
