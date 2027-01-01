@@ -11,6 +11,10 @@ export type SoundName =
   | 'bump'
   | 'squish'
   | 'horn'
+  | 'small-horn'
+  | 'big-horn'
+  | 'quack-horn'
+  | 'jingle-horn'
   | 'chatter'
   | 'boing'
   | 'recovery';
@@ -27,8 +31,12 @@ const LEVELS: Readonly<Record<SoundName | 'motor' | 'rolling', number>> = {
   bump: 1.52,
   squish: 1.62,
   horn: 1,
+  'small-horn': 1.1,
+  'big-horn': 0.52,
+  'quack-horn': 1,
+  'jingle-horn': 1.15,
   chatter: 1.1,
-  boing: 1.1,
+  boing: 1.3,
   recovery: 1.47,
   // 10% below the measured balance: a lasting hum tires the ear sooner than an effect.
   motor: 0.441,
@@ -187,6 +195,29 @@ const RECIPES: Readonly<Record<SoundName, (output: AudioNode, at: number) => voi
       beep(output, start, { from: 392, seconds: 0.14, peak: 0.2, lowpass: 2600 });
       beep(output, start, { from: 494, seconds: 0.14, peak: 0.2, lowpass: 2600 });
     }
+  },
+  // Meep meep.
+  'small-horn': (output, at) => {
+    for (const start of [at, at + 0.13]) {
+      beep(output, start, { from: 740, seconds: 0.09, peak: 0.2, lowpass: 3600 });
+      beep(output, start, { from: 932, seconds: 0.09, peak: 0.2, lowpass: 3600 });
+    }
+  },
+  // One long, grumpy note.
+  'big-horn': (output, at) => {
+    for (const from of [196, 247, 294]) {
+      beep(output, at, { from, to: from * 0.97, seconds: 0.5, peak: 0.17, lowpass: 1800 });
+    }
+  },
+  // Somebody squeezes a rubber pickle.
+  'quack-horn': (output, at) => {
+    for (const start of [at, at + 0.16, at + 0.32]) {
+      beep(output, start, { from: 523, to: 262, seconds: 0.11, peak: 0.3, lowpass: 1500 });
+    }
+  },
+  // An invented ice cream tune, in a hurry.
+  'jingle-horn': (output, at) => {
+    melody(output, at, [784, 988, 1175, 988, 1319, 1175], 0.075, 0.2);
   },
   // Somebody small with a lot to say.
   chatter: (output, at) => {

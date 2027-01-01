@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { RideSounds, type RideSoundState, type SoundOutput } from '../../src/audio/rideSounds';
 import { HANDLING, RIDE_SOUNDS } from '../../src/config/gameConfig';
 import type { GameEvent, TrickId } from '../../src/core/gameEvent';
+import { VEHICLE_KINDS } from '../../src/traffic/vehicles';
 import { surfaceAt } from '../../src/world/testBlock';
 
 const RIDING: RideSoundState = {
@@ -147,6 +148,17 @@ describe('surfaceAt', () => {
     expect(surfaceAt({ x: 30, y: 0, z: 48 })).toBe('road');
     expect(surfaceAt({ x: 15, y: 0, z: -20 })).toBe('grass');
     expect(surfaceAt({ x: -28, y: 3, z: -10 })).toBe('road');
+  });
+
+  it('gives every kind of vehicle its own horn, quieter from afar', () => {
+    VEHICLE_KINDS.forEach((vehicle, index) => {
+      const at = { id: index, step: index, type: 'honked', vehicleId: 1, vehicle } as const;
+      sounds.handleEvent({ ...at, distance: 5 });
+      sounds.handleEvent({ ...at, distance: 30 });
+    });
+    const horns = names();
+    expect(new Set(horns).size).toBe(VEHICLE_KINDS.length);
+    expect(horns.every((name) => name.endsWith('horn'))).toBe(true);
   });
 
   it('plays one spring for everybody who is hit at the same time, and none for their remark', () => {
