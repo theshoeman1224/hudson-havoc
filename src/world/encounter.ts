@@ -16,7 +16,7 @@ export interface Encounter {
 export interface Speaker {
   /** The landmark of the same area that shows this character. Give it no collider. */
   readonly landmarkId: string;
-  /** Shown before the text. */
+  /** Read out before the text by screen readers. */
   readonly name: string;
   /** Said in this order, then again from the start. Empty lists keep the character silent. */
   readonly near: readonly string[];

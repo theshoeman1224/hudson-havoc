@@ -159,6 +159,9 @@ export class GameApp {
         onEvent: (event) => {
           this.#hud.showEvent(event);
         },
+        onDrawn: (locate) => {
+          this.#hud.placeSpeech(locate);
+        },
         onAward: (award, summary) => {
           this.#hud.showAward(award, summary);
         },

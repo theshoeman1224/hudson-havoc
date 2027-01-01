@@ -3,7 +3,8 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { ENCOUNTERS, SIMULATION } from '../config/gameConfig';
 import { createPose } from '../core/pose';
 import type { PoseTrack } from '../core/poseTrack';
-import type { Prop } from '../world/model';
+import type { Vec3 } from '../core/pose';
+import type { ModelPart, Prop } from '../world/model';
 import type { PlayArea } from '../world/playArea';
 import type { Landmark } from '../world/playground';
 import { applyPose, type WorldView } from './worldView';
@@ -18,6 +19,8 @@ const FLING_HEIGHT = 4;
 /** Characters breathe, by this share of their height and this often, in radians per second. */
 const BREATH = 0.02;
 const BREATH_RATE = 3.2;
+/** Room between a head and what is shown above it, in meters. */
+const ABOVE_HEAD = 0.1;
 
 /** A landmark or part of a gadget that moves for a moment. Looks only; colliders stay put. */
 interface Moment {
@@ -44,12 +47,29 @@ function fling(node: TransformNode, restY: number, progress: number): void {
   node.rotation.x = progress * 4 * Math.PI;
 }
 
+/** Above the highest part of a character, relative to the feet. */
+function topOf(parts: readonly ModelPart[]): Vec3 {
+  const top = { x: 0, y: 0, z: 0 };
+  for (const { at, size } of parts) {
+    const y = at.y + size.y / 2;
+    if (y > top.y) {
+      Object.assign(top, { x: at.x, y, z: at.z });
+    }
+  }
+  return { ...top, y: top.y + ABOVE_HEAD };
+}
+
 interface DrawnProp extends Prop {
   readonly track: PoseTrack;
 }
 
 export interface DrawnArea extends PlayArea {
   readonly props: readonly DrawnProp[];
+}
+
+interface Character {
+  readonly node: TransformNode;
+  readonly top: Readonly<Vec3>;
 }
 
 /** The nodes of one play area. */
@@ -59,7 +79,7 @@ interface AreaNodes {
   readonly landmarks: ReadonlyMap<string, TransformNode>;
   readonly popUps: ReadonlyMap<string, TransformNode>;
   /** Landmarks that are alive. */
-  readonly characters: readonly TransformNode[];
+  readonly characters: ReadonlyMap<string, Character>;
 }
 
 /** Draws the play areas that are there: solids, loose objects, landmarks and gadgets. */
@@ -87,6 +107,21 @@ export class PlaygroundView {
     }
   }
 
+  /** Above the head of a character who is there. Follows flights, but not the somersaults in them. */
+  headOf(landmarkId: string): Vec3 | undefined {
+    for (const { characters } of this.#areas.values()) {
+      const character = characters.get(landmarkId);
+      if (character) {
+        const { node, top } = character;
+        const { x, y, z } = node.position;
+        const sin = Math.sin(node.rotation.y);
+        const cos = Math.cos(node.rotation.y);
+        return { x: x + top.x * cos + top.z * sin, y: y + top.y, z: z - top.x * sin + top.z * cos };
+      }
+    }
+    return undefined;
+  }
+
   /** Shows a gadget firing. */
   popUp(gadgetId: string): void {
     for (const { popUps } of this.#areas.values()) {
@@ -110,7 +145,7 @@ export class PlaygroundView {
       for (const { node, track } of nodes.props) {
         applyPose(node, track.interpolate(alpha));
       }
-      nodes.characters.forEach((node, index) => {
+      [...nodes.characters.values()].forEach(({ node }, index) => {
         const breath = BREATH * Math.sin(this.#seconds * BREATH_RATE + index * 2);
         node.scaling.set(1 - breath, 1 + breath, 1 - breath);
       });
@@ -142,9 +177,15 @@ export class PlaygroundView {
       [...landmarks, ...gadgets].map((item) => place(item, world.addModel(item.parts))),
     );
     return {
-      characters: encounters
-        .flatMap(({ cast }) => cast)
-        .flatMap(({ landmarkId }) => landmarkNodes.get(landmarkId) ?? []),
+      characters: new Map(
+        encounters
+          .flatMap(({ cast }) => cast)
+          .flatMap(({ landmarkId }): [string, Character][] => {
+            const node = landmarkNodes.get(landmarkId);
+            const parts = landmarks.find(({ id }) => id === landmarkId)?.parts;
+            return node && parts ? [[landmarkId, { node, top: topOf(parts) }]] : [];
+          }),
+      ),
       statics: statics.map(({ body, color }) => {
         const pose = createPose();
         Object.assign(pose.position, body.position);

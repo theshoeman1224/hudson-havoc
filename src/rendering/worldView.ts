@@ -19,6 +19,14 @@ import type { ModelPart, Rgb, SolidShape } from '../world/model';
 import type { Decal } from '../world/testBlock';
 
 const DECAL_THICKNESS = 0.02;
+/** Things beside and behind the camera count as this far in front of it, in meters. */
+const NEAREST_DEPTH = 0.05;
+
+/** A spot in the image: 0, 0 is the top left corner and 1, 1 the bottom right one. */
+export interface ViewPoint {
+  readonly x: number;
+  readonly y: number;
+}
 
 /** Applies a simulated pose to a node that has a rotation quaternion. */
 export function applyPose(node: TransformNode, { position, rotation }: Pose): void {
@@ -121,6 +129,17 @@ export class WorldView {
   setAspect(width: number, height: number): void {
     this.#camera.fovMode =
       width < height ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
+  }
+
+  /**
+   * Where a position is in the image drawn last. Outside of it, the result is beyond the edge that is
+   * closest, also for what is behind the camera.
+   */
+  toView({ x, y, z }: Readonly<Vec3>): ViewPoint {
+    const spot = Vector3.TransformCoordinates(new Vector3(x, y, z), this.#scene.getViewMatrix());
+    spot.z = Math.max(spot.z, NEAREST_DEPTH);
+    const flat = Vector3.TransformCoordinates(spot, this.#scene.getProjectionMatrix());
+    return { x: (1 + flat.x) / 2, y: (1 - flat.y) / 2 };
   }
 
   /** `fov` is the viewing angle in radians, across the shorter side of the screen. */

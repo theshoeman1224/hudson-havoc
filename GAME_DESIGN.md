@@ -113,9 +113,12 @@ As built in M6, all values being proposals:
 Chaos is cartoon slapstick: knock over cones and bins, scatter light props, activate absurd gadgets, discover jokes and chain stunts. Friendly fictional NPC reactions may add atmosphere. As a design recommendation, do not score or simulate injury to children or identifiable real people, and do not associate harm-oriented content with real locations. If NPC interactions are introduced, use non-injurious, exaggerated reactions and fictional characters.
 
 Requested by the user on 2027-01-01: on the front lawn of the house at the start, a small lady stands with her Great Pyrenees, who is
-pooping. Both talk nonsense when the rider comes near, and other nonsense when hit. As built (proposed): they are called Mildred and
-Biscuit, are invented, and are made of rubber. A hit sends both into a somersault; they land on their feet and complain. The rider does
-not crash, and it gives no points.
+pooping. Both talk nonsense when the rider comes near, and other nonsense when hit. She is called Auntie Mai (named by the user). As built
+(proposed): the dog is called Biscuit, both are invented, and are made of rubber. A hit sends both into a somersault; they land on their feet and complain. The rider does
+not crash, and it gives no points. Also requested on 2027-01-01: the lady is a slightly smaller, hunched-over Asian woman of about 40. As built
+(proposed), she is 1.35 m tall, with a black bob, glasses, a pink cardigan and jeans.
+What they say appears in speech bubbles that come from them (also requested on 2027-01-01). As built (proposed), a bubble follows the head
+of its speaker, and waits at the edge of the screen while the speaker is out of view.
 
 ## 8. Scoring and Easter eggs
 
