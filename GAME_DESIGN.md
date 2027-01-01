@@ -67,7 +67,7 @@ The one-stick mobile layout was chosen by the user on 2026-12-31 after trying th
 keeps the session, current velocity and any trick in progress. The next jump uses the new scooter.
 Handling compares steering rates at the same share of top speed. Jump height is an estimate on level ground.
 
-[Proposed lineup for review](docs/testing/scooter-lineup.png)
+[Scooter lineup](docs/testing/scooter-lineup.png)
 
 | Scooter | Design | Acceleration | Top speed | Handling | Jump height |
 |---|---|---:|---:|---:|---:|
@@ -75,9 +75,9 @@ Handling compares steering rates at the same share of top speed. Jump height is 
 | Hornet | Yellow stripes and a rear stinger | 15 m/s² | 43 km/h | 140% | 1.96 m |
 | Redline | Red racing fairing and spoiler | 7 m/s² | 72 km/h | 80% | 1.69 m |
 | Moonshot | Purple frame and twin rocket pods | 8 m/s² | 47 km/h | 110% | 4.84 m |
-| Quackzilla | Crowned rubber duck in shades | 27 m/s² | 101 km/h | 180% | 9 m |
+| Quackzilla | Crowned rubber duck in shades | 27 m/s² | 150 km/h | 150% | 5 m |
 
-Quackzilla deliberately leads every category. All five use the same scoring, collision and recovery rules.
+The user set Quackzilla’s top speed, handling and jump height. Remaining tuning values are provisional. All five use the same scoring, collision and recovery rules.
 
 ### Recovery
 

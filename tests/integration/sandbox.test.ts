@@ -71,12 +71,13 @@ const ofType = <T extends GameEventType>(type: T): Extract<GameEvent, { type: T 
 
 describe('Sandbox objects', () => {
   it('keeps Quackzilla on the test block when jumping over the fence', () => {
-    const sandbox = startAt(14, 18);
+    const sandbox = startAt(14, -5);
     sandbox.rider.setHandling(SCOOTERS.quackzilla.handling);
-    run(sandbox, 1, GO);
+    run(sandbox, 1.6, GO);
+    expect(sandbox.rider.speed * 3.6).toBeCloseTo(150, 1);
     run(sandbox, 1 / 60, { ...GO, jumpPressed: true });
-    run(sandbox, 0.8, GO);
-    expect(footOf(sandbox).y).toBeGreaterThan(7);
+    run(sandbox, 0.6, GO);
+    expect(footOf(sandbox).y).toBeGreaterThan(4.7);
     run(sandbox, 3);
     expect(ofType('crashed')).toMatchObject([{ cause: 'impact' }]);
     expect(ofType('recovered')).toHaveLength(1);

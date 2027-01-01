@@ -25,6 +25,7 @@ On a phone, **Pause → Swap stick and Jump** puts the stick on the right and **
 
 Open **Pause → Scooters** to [compare five rides](docs/testing/scooter-lineup.png). Classic keeps the original
 handling. Try Hornet for tight turns, Redline for straightaways, Moonshot for tricks or Quackzilla for all three.
+Quackzilla reaches 150 km/h, steers at 150% of Classic’s turn rate and jumps about 5 m on level ground.
 Selecting a scooter keeps your position, momentum and score. **Done** or Escape returns to Pause.
 Your browser remembers the scooter. The scripted performance test always uses Classic.
 

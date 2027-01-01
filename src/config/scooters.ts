@@ -33,7 +33,11 @@ export const SCOOTERS: Readonly<Record<ScooterId, Scooter>> = {
   hornet: { name: 'Hornet', role: 'Quick turns', handling: tune(15, 12, 1.4, 8.4) },
   redline: { name: 'Redline', role: 'Top speed', handling: tune(7, 20, 0.8, 7.8) },
   moonshot: { name: 'Moonshot', role: 'Big air', handling: tune(8, 13, 1.1, 13.2) },
-  quackzilla: { name: 'Quackzilla', role: 'Overpowered', handling: tune(27, 28, 1.8, 18) },
+  quackzilla: {
+    name: 'Quackzilla',
+    role: 'Overpowered',
+    handling: tune(27, 150 / 3.6, 1.5, Math.sqrt(-2 * SIMULATION.gravity.y * 5)),
+  },
 };
 
 /** Ideal rise on flat ground, before contact and integration error. Ramps add lift. */

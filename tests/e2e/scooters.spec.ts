@@ -10,7 +10,7 @@ test('swaps scooters in place and rides the saved model after reloading', async 
   const duck = garage.getByRole('radio', { name: /Quackzilla/ });
   await expect(garage.getByRole('radio')).toHaveCount(5);
   await expect(garage.getByRole('radio', { name: /Classic/ })).toBeChecked();
-  await expect(duck).toHaveAccessibleName(/27 m\/s².*101 km\/h.*180%.*9 m/);
+  await expect(duck).toHaveAccessibleName(/27 m\/s².*150 km\/h.*150%.*5 m/);
   const steps = await numberFrom(page, 'steps');
   const meshes = await numberFrom(page, 'meshes');
   const bodies = await numberFrom(page, 'native-bodies');
@@ -27,12 +27,12 @@ test('swaps scooters in place and rides the saved model after reloading', async 
   expect(await numberFrom(page, 'runs')).toBe(1);
   await page.getByRole('button', { name: 'Resume' }).click();
   await page.keyboard.press('Space');
-  await expect.poll(() => numberFrom(page, 'y'), { intervals: [100] }).toBeGreaterThan(7);
+  await expect.poll(() => numberFrom(page, 'y'), { intervals: [100] }).toBeGreaterThan(4.5);
 
   await page.reload();
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
   await page.keyboard.down('KeyW');
-  await expect.poll(() => numberFrom(page, 'speed'), { intervals: [100] }).toBeGreaterThan(21);
+  await expect.poll(() => numberFrom(page, 'speed'), { intervals: [100] }).toBeGreaterThan(35);
   await page.keyboard.up('KeyW');
   await pauseGame(page);
   await open.click();

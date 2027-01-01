@@ -83,7 +83,7 @@ describe('scooter tuning on flat ground', () => {
     ['hornet', 15, 12, 1.4, 1.96],
     ['redline', 7, 20, 0.8, 1.69],
     ['moonshot', 8, 13, 1.1, 4.84],
-    ['quackzilla', 27, 28, 1.8, 9],
+    ['quackzilla', 27, 150 / 3.6, 1.5, 5],
   ] as const)('%s delivers the four advertised stats', (id, acceleration, top, turn, height) => {
     const rider = createRider([FLOOR]);
     const { handling } = SCOOTERS[id];
@@ -115,8 +115,8 @@ describe('scooter tuning on flat ground', () => {
     const before = footOf(rider);
     rider.setHandling(HANDLING);
     expect(footOf(rider)).toEqual(before);
-    run(rider, 0.8);
-    expect(footOf(rider).y).toBeGreaterThan(8);
+    run(rider, 0.53);
+    expect(footOf(rider).y).toBeCloseTo(5, 1);
     run(rider, 1.5);
     expect(typesOf(events)).toEqual(['jumped', 'landed']);
   });

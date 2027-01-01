@@ -30,9 +30,6 @@ export interface SessionSummary {
   readonly found: readonly string[];
 }
 
-/** Faster than this, a rider must have been moved, in m/s. */
-const MAX_RIDER_SPEED = 40;
-
 /**
  * One session in a place: rider, loose objects, gadgets, discoveries and score. It knows
  * nothing about drawing, and creating a new one starts from zero. The physics world owns the
@@ -145,10 +142,10 @@ export class Sandbox {
     }
     const [foot, last, velocity] = [this.#foot, this.#lastFoot, this.#velocity];
     this.rider.readFoot(foot);
+    // Recovery moves the rider to a safe pose and holds them there. A fast ride is still motion.
+    const recovering = this.rider.mode === 'recovering';
     for (const axis of ['x', 'y', 'z'] as const) {
-      const speed = (foot[axis] - last[axis]) / SIMULATION.stepSeconds;
-      // After a crash the rider gets up somewhere else, which is not a movement.
-      velocity[axis] = Math.abs(speed) > MAX_RIDER_SPEED ? 0 : speed;
+      velocity[axis] = recovering ? 0 : (foot[axis] - last[axis]) / SIMULATION.stepSeconds;
       last[axis] = foot[axis];
     }
     const step = this.#traffic.step({ position: foot, velocity });
