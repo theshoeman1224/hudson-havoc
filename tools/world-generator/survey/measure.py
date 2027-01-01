@@ -98,7 +98,8 @@ class Survey:
 
     def _read_photos(self, folder: Path) -> None:
         tiles = {tuple(map(int, path.stem.split("_"))): np.array(Image.open(path)) for path in folder.glob("*.tif")}
-        across, down = 1 + max(c for c, _ in tiles), 1 + max(r for _, r in tiles)
+        columns, rows = zip(*tiles)
+        across, down = 1 + max(columns), 1 + max(rows)
         photo = np.vstack([np.hstack([tiles[c, r] for c in range(across)]) for r in reversed(range(down))])
         west, south, east, north = self.bounds
 
