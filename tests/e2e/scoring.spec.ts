@@ -1,37 +1,5 @@
-import { expect, type Page } from '@playwright/test';
-import { numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
-
-/** Runs in the page: presses jump again as soon as the rider is in the air. */
-function pressJumpInTheAir(): void {
-  const ui = document.querySelector('#ui-root');
-  if (!ui) return;
-  const observer = new MutationObserver(() => {
-    if (ui.getAttribute('data-grounded') !== 'false') return;
-    observer.disconnect();
-    for (const type of ['keydown', 'keyup']) {
-      document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Space', bubbles: true }));
-    }
-  });
-  observer.observe(ui, { attributeFilter: ['data-grounded'] });
-}
-
-/**
- * Jumps and does a trick. The second press comes from the page itself, because one from the test
- * can arrive after the jump, which lasts only a second, when the machine is busy.
- */
-async function landTrick(page: Page): Promise<void> {
-  await expect(async () => {
-    await expect(uiOf(page)).toHaveAttribute('data-mode', 'riding');
-    await expect(uiOf(page)).toHaveAttribute('data-grounded', 'true');
-    const score = await numberFrom(page, 'score');
-    await page.evaluate(pressJumpInTheAir);
-    await page.keyboard.press('Space');
-    // Only a landed trick can earn this here.
-    await expect
-      .poll(() => numberFrom(page, 'score'), { timeout: 5000 })
-      .toBeGreaterThanOrEqual(score + 100);
-  }).toPass();
-}
+import { expect } from '@playwright/test';
+import { landTrick, numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
 
 test('scores a landed trick, shows it, and starts the next session from zero', async ({ page }) => {
   await openGame(page, '?props=0');

@@ -199,6 +199,8 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
   that stays dead after a call or in the background. Acted out in browser tests; a real iPhone still has to confirm it.
 - [x] **The lady and her dog on the front lawn.** They talk when the rider comes near or hits them. Looks and texts are lists in
   `src/world/neighbors.ts`; see [how to change them](docs/characters.md).
+- [x] **Front flip and a page with all tricks.** Hold up (or push the stick up) for the front flip. **Pause → Tricks** explains each trick
+  for the controls in use.
 
 ## Cross-milestone quality gates
 

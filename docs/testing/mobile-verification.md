@@ -28,7 +28,7 @@ Repeat on one Android phone (Chrome) and one iPhone (Safari).
 6. Pause, then run **Performance test** (30 s) at Medium quality. Record the results.
    Then pause, press **Test block**, and run it again there.
 7. Open `/?test=600&props=100` for the 10-minute run. Record the results, heat, and any reload or crash.
-8. Tricks (M4): tap Jump, then tap it again in the air. Repeat with the stick to the side and pulled down. Note whether the
+8. Tricks (M4): tap Jump, then tap it again in the air. Repeat with the stick to the side, pulled down and pushed up. Note whether the
    trick you wanted comes out, whether pulling down costs unwanted speed on landing, and any surprise wipeouts.
 9. Score (M4): the points above the rider are readable without hiding the way ahead, upright and sideways. Pause, then
    **End ride**, and check that the summary fits.

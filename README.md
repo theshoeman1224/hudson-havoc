@@ -14,12 +14,12 @@ and eight hidden jokes for a session score. The pause menu also opens a small fi
 | Accelerate | W or up arrow | Push the stick up |
 | Brake, then reverse | S or down arrow | Pull the stick down |
 | Jump | Space | Tap on or around **Jump** |
-| Trick | Space again in the air; hold left or right to spin, down for a backflip | Tap Jump again in the air; the stick picks the same way |
+| Trick | Space again in the air; hold up for a front flip, down for a backflip, left or right to spin, nothing for a tailwhip | Tap Jump again in the air; the stick picks the same way |
 | Look around | Drag the view | Drag the upper part of the view |
 | Pause | Escape or the pause button | Pause button |
 
 Finish a trick before landing, or you wipe out. Doing different things in a row builds a combo of up to ×5; a crash ends it
-but keeps the score. **End ride** in the pause menu shows the result, with hints for the discoveries you missed.
+but keeps the score. **Pause → Tricks** lists every trick and how to do it. **End ride** in the pause menu shows the result, with hints for the discoveries you missed.
 
 Open **Pause → Rider & outfit** to choose **Man** or **Woman** and **Hot dog**, **Pickle**, **Rocker** or **Emo**.
 Use **Show back** to see the chase view. Changes apply immediately. **Done** or Escape returns to Pause.

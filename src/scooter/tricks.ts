@@ -20,16 +20,19 @@ export interface ActiveTrick {
   readonly progress: number;
 }
 
-/** Braking picks a backflip, steering a spin, and anything else a tailwhip. */
+/** Braking picks a backflip, steering a spin, the throttle a front flip, and nothing a tailwhip. */
 export function chooseTrick(
-  { steer, brake }: InputSnapshot,
+  { steer, throttle, brake }: InputSnapshot,
   { spinSteer }: TrickConfig,
 ): Pick<ActiveTrick, 'id' | 'direction'> {
   const direction = steer < 0 ? -1 : 1;
   if (brake > 0) {
     return { id: 'backflip', direction };
   }
-  return { id: Math.abs(steer) > spinSteer ? 'spin' : 'tailwhip', direction };
+  if (Math.abs(steer) > spinSteer) {
+    return { id: 'spin', direction };
+  }
+  return { id: throttle > 0 ? 'frontflip' : 'tailwhip', direction };
 }
 
 /** Time until something thrown at `verticalSpeed` has dropped by `height`. */

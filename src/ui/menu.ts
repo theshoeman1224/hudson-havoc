@@ -1,3 +1,4 @@
+import { TrickGuide } from './trickGuide';
 import { Wardrobe } from './wardrobe';
 import { ABOUT_PAGE } from '../config/gameConfig';
 import type { Credit } from '../geography/mapData';
@@ -47,9 +48,9 @@ const TRAFFIC_LABELS: Readonly<Record<TrafficLevel, string>> = {
 };
 
 const KEYBOARD_HELP =
-  'WASD or arrows to ride, Space to jump, drag to look around. Press Space again in the air for a trick; hold left, right or down for a different one.';
+  'WASD or arrows to ride, Space to jump, drag to look around. Press Space again in the air for a trick.';
 const TOUCH_HELP =
-  'Left thumb: push up to go, pull down to brake, lean to steer. Right thumb: tap to jump, and again in the air for a trick; the stick picks which. Drag higher up to look around.';
+  'Left thumb: push up to go, pull down to brake, lean to steer. Right thumb: tap to jump, and again in the air for a trick. Drag higher up to look around.';
 
 function createButton(label: string, onClick: () => void, className = ''): HTMLButtonElement {
   const button = document.createElement('button');
@@ -65,6 +66,7 @@ export class Menu {
   readonly #dialog = document.createElement('dialog');
   readonly #main = document.createElement('div');
   readonly #wardrobe: Wardrobe;
+  readonly #tricks: TrickGuide;
   readonly #title = document.createElement('h1');
   readonly #text = document.createElement('p');
   readonly #session = document.createElement('p');
@@ -97,15 +99,19 @@ export class Menu {
       () => {
         this.#changeSettings(settings);
       },
-      () => {
-        this.#closeWardrobe();
-      },
+      () => this.goBack(),
     );
     this.#wardrobe.button.addEventListener('click', () => {
       this.#main.hidden = true;
       this.#dialog.className = 'choosing';
       this.#dialog.setAttribute('aria-labelledby', 'wardrobe-title');
       this.#wardrobe.open();
+    });
+    this.#tricks = new TrickGuide(() => this.goBack());
+    this.#tricks.button.addEventListener('click', () => {
+      this.#main.hidden = true;
+      this.#dialog.setAttribute('aria-labelledby', 'tricks-title');
+      this.#tricks.open(actions.usesTouch());
     });
     this.#buildSettings(settings);
     this.#dialog.className = 'menu';
@@ -124,7 +130,7 @@ export class Menu {
       this.#buttons,
       this.#credits,
     );
-    this.#dialog.append(this.#main, this.#wardrobe.panel);
+    this.#dialog.append(this.#main, this.#wardrobe.panel, this.#tricks.panel);
     // Leave arrow keys to the radio buttons and slider while paused.
     this.#dialog.addEventListener('keydown', (event) => {
       event.stopPropagation();
@@ -132,24 +138,15 @@ export class Menu {
     // Escape closes a dialog by itself; route it through the game state instead.
     this.#dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
-      if (!this.#wardrobe.panel.hidden) this.#closeWardrobe();
-      else if (this.#view.kind === 'paused') {
+      if (!this.goBack() && this.#view.kind === 'paused') {
         actions.resume();
       }
     });
     root.append(this.#dialog);
   }
 
-  #closeWardrobe(): void {
-    this.#wardrobe.panel.hidden = true;
-    this.#main.hidden = false;
-    this.#dialog.className = 'menu';
-    this.#dialog.setAttribute('aria-labelledby', 'menu-title');
-    this.#wardrobe.button.focus();
-  }
-
   show(view: MenuView): void {
-    if (!this.#wardrobe.panel.hidden) this.#closeWardrobe();
+    this.goBack();
     this.#view = view;
     const { title, text } = this.#describe(view);
     this.#title.textContent = title;
@@ -196,8 +193,13 @@ export class Menu {
 
   /** Leaves a page inside the menu. Returns false on the first page. */
   goBack(): boolean {
-    if (this.#wardrobe.panel.hidden) return false;
-    this.#closeWardrobe();
+    const page = [this.#wardrobe, this.#tricks].find(({ panel }) => !panel.hidden);
+    if (!page) return false;
+    page.panel.hidden = true;
+    this.#main.hidden = false;
+    this.#dialog.className = 'menu';
+    this.#dialog.setAttribute('aria-labelledby', 'menu-title');
+    page.button.focus();
     return true;
   }
 
@@ -262,8 +264,11 @@ export class Menu {
     const volume = this.#createOption('range', 'volume', String(settings.volume), 'Volume', false);
     sound.append(volume, this.#createOption('checkbox', 'muted', 'on', 'Mute', settings.muted));
     sound.addEventListener('change', this.#actions.previewSound);
+    const pages = document.createElement('div');
+    pages.className = 'menu-pages';
+    pages.append(this.#wardrobe.button, this.#tricks.button);
     this.#settings.append(
-      this.#wardrobe.button,
+      pages,
       quality,
       this.#traffic,
       sound,

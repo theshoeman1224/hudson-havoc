@@ -156,6 +156,9 @@ export class RiderView {
       case 'backflip':
         this.#stunt.rotation.x = -Math.abs(angle);
         break;
+      case 'frontflip':
+        this.#stunt.rotation.x = Math.abs(angle);
+        break;
       case 'spin':
         this.#stunt.rotation.y = angle;
         break;
