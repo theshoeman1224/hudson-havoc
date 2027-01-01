@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HANDLING, RIDER, SIMULATION } from '../../src/config/gameConfig';
+import { jumpHeight, SCOOTERS } from '../../src/config/scooters';
 import type { GameEvent } from '../../src/core/gameEvent';
 import type { Vec3 } from '../../src/core/pose';
 import { NEUTRAL_INPUT, type InputSnapshot } from '../../src/input/inputSnapshot';
@@ -75,6 +76,51 @@ function footOf(rider: RiderSimulation): Vec3 {
 }
 
 const typesOf = (list: readonly GameEvent[]): string[] => list.map(({ type }) => type);
+
+describe('scooter tuning on flat ground', () => {
+  it.each([
+    ['classic', 9, 14, 1, 2.25],
+    ['hornet', 15, 12, 1.4, 1.96],
+    ['redline', 7, 20, 0.8, 1.69],
+    ['moonshot', 8, 13, 1.1, 4.84],
+    ['quackzilla', 27, 150 / 3.6, 1.5, 5],
+  ] as const)('%s delivers the four advertised stats', (id, acceleration, top, turn, height) => {
+    const rider = createRider([FLOOR]);
+    const { handling } = SCOOTERS[id];
+    rider.setHandling(handling);
+    run(rider, 0.5);
+    run(rider, 1 / 60, JUMP);
+    let apex = 0;
+    for (let step = 0; step < 130; step++) {
+      run(rider, 1 / 60);
+      apex = Math.max(apex, footOf(rider).y);
+    }
+    expect(typesOf(events)).toEqual(['jumped', 'landed']);
+    expect(apex).toBeCloseTo(jumpHeight(handling), 1);
+    expect(jumpHeight(handling)).toBeCloseTo(height, 2);
+    run(rider, 0.5, GO);
+    expect(rider.speed).toBeCloseTo(acceleration * 0.5, 1);
+    run(rider, 2.5, GO);
+    expect(rider.speed).toBeCloseTo(top, 1);
+    run(rider, 0.1, { ...GO, steer: 1 });
+    expect(rider.heading).toBeCloseTo(0.1 * HANDLING.turnRateFast * turn, 3);
+  });
+
+  it('keeps a jump in progress when switching back from Quackzilla', () => {
+    const rider = createRider([FLOOR]);
+    rider.setHandling(SCOOTERS.quackzilla.handling);
+    run(rider, 0.5, GO);
+    run(rider, 1 / 60, JUMP);
+    run(rider, 0.2);
+    const before = footOf(rider);
+    rider.setHandling(HANDLING);
+    expect(footOf(rider)).toEqual(before);
+    run(rider, 0.53);
+    expect(footOf(rider).y).toBeCloseTo(5, 1);
+    run(rider, 1.5);
+    expect(typesOf(events)).toEqual(['jumped', 'landed']);
+  });
+});
 
 describe('RiderSimulation riding', () => {
   it('accelerates to top speed, brakes to a stop and then reverses', () => {

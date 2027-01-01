@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAP_STREAMING, TOWN_MAP } from '../../src/config/gameConfig';
+import { SCOOTERS } from '../../src/config/scooters';
 import type { GameEvent } from '../../src/core/gameEvent';
 import { createPose, type Vec3 } from '../../src/core/pose';
 import { createRandom } from '../../src/core/random';
@@ -124,6 +125,24 @@ describe('driven bodies', () => {
 });
 
 describe('the rider in traffic', () => {
+  it('reports Quackzilla moving at 150 km/h to drivers', () => {
+    const traffic = createTraffic(ONE_LANE, { limit: 0 });
+    const observe = vi.spyOn(traffic, 'step');
+    const sandbox = new Sandbox(harness.world, FLAT, { traffic });
+    sandbox.rider.setHandling(SCOOTERS.quackzilla.handling);
+    const go = { ...NEUTRAL_INPUT, throttle: 1 };
+    for (let i = 0; i < 120; i++) sandbox.step(go);
+    const from = footOf(sandbox).z;
+    for (let i = 0; i < 60; i++) sandbox.step(go);
+    expect((footOf(sandbox).z - from) * 3.6).toBeCloseTo(150, 1);
+    expect(observe.mock.lastCall?.[0].velocity.z).toBeCloseTo(150 / 3.6, 2);
+
+    // Ride off the end of the floor. Traffic must ignore the move back to a safe pose.
+    for (let i = 0; i < 600 && sandbox.rider.mode !== 'recovering'; i++) sandbox.step(go);
+    expect(sandbox.rider.mode).toBe('recovering');
+    expect(observe.mock.lastCall?.[0].velocity).toEqual({ x: 0, y: 0, z: 0 });
+  });
+
   it('crashes into the side of a vehicle and gets up clear of it', () => {
     const sandbox = meetVehicle(-14, 0, Math.PI / 2);
     const events: GameEvent[] = [];

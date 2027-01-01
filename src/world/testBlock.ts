@@ -41,8 +41,11 @@ function hill(x: number, z: number, degrees: number, slope: number, top: number)
 
 export function createStaticObjects(): WorldObject[] {
   const edge = BLOCK_SIZE / 2;
-  const fence = (x: number, z: number, sizeX: number, sizeZ: number): WorldObject =>
-    block(x, z, { x: sizeX, y: 3, z: sizeZ }, FENCE);
+  const fence = (x: number, z: number, sizeX: number, sizeZ: number): WorldObject => ({
+    ...block(x, z, { x: sizeX, y: 3, z: sizeZ }, FENCE),
+    // Like a map edge, contain even a Quackzilla jump off a ramp.
+    barrierExtension: 60,
+  });
   return [
     box({ x: BLOCK_SIZE, y: 1, z: BLOCK_SIZE }, { x: 0, y: -0.5, z: 0 }, GRASS),
     fence(0, edge, BLOCK_SIZE, 1),

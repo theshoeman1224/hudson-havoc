@@ -117,6 +117,13 @@ Scene destruction must release physics bodies, sound nodes, listeners and loaded
 
 ## 5. Scooter physics and character
 
+The garage and `RideGame` share the typed catalog in `src/config/scooters.ts`. The saved preference is a scooter
+ID. Missing or unknown IDs select Classic. During a swap, `RiderSimulation.setHandling` replaces the validated
+handling parameters in place. The camera and motor use the active top speed. `RiderView` replaces the deck
+and bars on the existing pivots and disposes the old meshes. The physics capsule and crash proxies stay the same.
+The test block extends its four fence colliders upwards to contain high jumps, as the town already does at map edges.
+See [the scooter decision](docs/decisions/0013-scooters.md).
+
 Use a pragmatic arcade controller: a single simplified rider/scooter body or shape, grounded checks, authored acceleration and air control, and predictable collision recovery. Keep contact geometry separate from visual meshes. Physics parameters are configurable.
 
 For the MVP:

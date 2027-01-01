@@ -6,6 +6,8 @@ import type { Rgb, SolidShape } from './model';
 export interface WorldObject {
   readonly body: BodyDescriptor & { readonly shape: SolidShape };
   readonly color: Rgb;
+  /** Invisible extension above an upright boundary fence, in meters. */
+  readonly barrierExtension?: number;
   /** Where it touches the ground, if that is not below its center. */
   readonly standsAt?: { readonly x: number; readonly z: number };
 }

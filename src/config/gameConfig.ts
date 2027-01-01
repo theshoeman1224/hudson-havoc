@@ -38,7 +38,7 @@ export const RIDER: RiderConfig = {
   capsule: { kind: 'capsule', radius: 0.35, height: 1.7 },
   mass: 80,
   gravity: -SIMULATION.gravity.y,
-  // A plain jump lasts about one second: enough for any one trick, but not for two.
+  // A plain Classic jump lasts about one second: enough for any one trick, but not for two.
   tricks: {
     seconds: { tailwhip: 0.5, spin: 0.6, backflip: 0.7, frontflip: 0.7 },
     cleanShare: 0.8,
@@ -84,7 +84,6 @@ export const SCORE: ScoreConfig = {
 
 /** Proposed values. A plain jump lasts about one second. */
 export const RIDE_SOUNDS: RideSoundConfig = {
-  maxSpeed: HANDLING.maxSpeed,
   airRev: 0.12,
   cruiseVolume: 0.75,
   loudLandingSeconds: 1.3,
@@ -102,7 +101,7 @@ export const ABOUT_PAGE = {
 /** The generated map in public/world that the game opens with. */
 export const TOWN_MAP = 'hudson';
 
-/** Proposed values for 128 m chunks. At top speed, 170 m are twelve seconds. */
+/** Proposed values for 128 m chunks. At Classic top speed, 170 m are twelve seconds. */
 export const MAP_STREAMING: StreamingConfig = {
   loadDistance: 170,
   unloadDistance: 215,

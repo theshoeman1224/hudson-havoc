@@ -566,11 +566,27 @@ dd {
   margin-bottom: 0.5rem;
 }
 
+.open-garage,
 .open-tricks {
   padding: 0 0.875rem;
   border: 1px solid #a7c4e5;
   background: #eaf2fc;
   cursor: pointer;
+}
+
+@media (max-width: 28rem), (max-height: 27rem) {
+  .menu-pages {
+    gap: 0.25rem;
+  }
+
+  .menu-pages button {
+    padding-inline: 0.375rem;
+    justify-content: center;
+  }
+
+  .menu-pages .open-wardrobe span {
+    display: none;
+  }
 }
 
 .trick-guide ul {

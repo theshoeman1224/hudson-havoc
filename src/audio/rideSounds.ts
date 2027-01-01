@@ -20,11 +20,11 @@ export interface RideSoundState {
   readonly grounded: boolean;
   /** In m/s; negative while reversing. */
   readonly speed: number;
+  readonly maxSpeed: number;
   readonly surface: Surface;
 }
 
 export interface RideSoundConfig {
-  readonly maxSpeed: number;
   /** The motor revs up by this share of top speed while the wheels are off the ground. */
   readonly airRev: number;
   /** Loudness of the motor once it has reached top speed, as a share of the usual. */
@@ -119,12 +119,12 @@ export class RideSounds {
   }
 
   /** Call once per drawn frame. */
-  update({ mode, grounded, speed, surface }: RideSoundState): void {
+  update({ mode, grounded, speed, surface, maxSpeed }: RideSoundState): void {
     if (mode === 'recovering' && this.#mode === 'crashed') {
       this.#output.play('recovery');
     }
     this.#mode = mode;
-    const pace = mode === 'riding' ? Math.min(Math.abs(speed) / this.#config.maxSpeed, 1) : 0;
+    const pace = mode === 'riding' ? Math.min(Math.abs(speed) / maxSpeed, 1) : 0;
     const isCruising = this.#cruise(pace);
     const isFlying = mode === 'riding' && !grounded;
     this.#output.setRide(

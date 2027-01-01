@@ -13,6 +13,7 @@ describe('local settings', () => {
       showStats: true,
       character: 'woman',
       costume: 'emo',
+      scooter: 'moonshot',
       volume: 35,
       muted: true,
       swapSides: true,
@@ -38,7 +39,7 @@ describe('local settings', () => {
   it('replaces only the invalid fields', () => {
     expect(
       parseLocalSettings(
-        '{"version":1,"quality":"ultra","showStats":true,"costume":"tuxedo","volume":101,"muted":1,"swapSides":"yes"}',
+        '{"version":1,"scooter":"unknown","quality":"ultra","showStats":true,"costume":"tuxedo","volume":101,"muted":1,"swapSides":"yes"}',
       ),
     ).toEqual({ ...DEFAULT_LOCAL_SETTINGS, showStats: true });
   });

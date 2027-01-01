@@ -38,5 +38,11 @@ art for this project. The menu uses original vector drawings in `src/ui/` (`park
 Its source is the game rig and `tools/wardrobe.ts`. Run `node tools/render-wardrobe.mjs` with local Chromium
 to rebuild it. These assets have no separate third-party attribution requirements.
 
+## Scooter art
+
+The five original scooter models in `src/rendering/scooterModels.ts` use the project's procedural primitives.
+Run `node tools/render-wardrobe.mjs --scooters` with local Chromium to regenerate `src/ui/scooters.webp` from
+those models. `docs/testing/scooter-lineup.png` is a screenshot of the in-game selector. No external art is used.
+
 The full license texts ship with every build as `/third-party-licenses.txt`, from
 `public/third-party-licenses.txt`. Update that file whenever either package is upgraded.
