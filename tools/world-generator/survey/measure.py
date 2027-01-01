@@ -268,14 +268,8 @@ def measure_roof(survey: Survey, ring: Polygon) -> dict[str, Any] | None:
         for shift in np.arange(-1.5, 1.6, 0.5):
             middle = (max(edges) + min(edges)) / 2 + shift
             distance = np.abs(across - middle)
-            good = np.ones(len(height), bool)
-            for _ in range(4):
-                slope, ridge = np.polyfit(distance[good], height[good], 1)
-                error = np.abs(slope * distance + ridge - height)
-                good = error < max(0.35, 2 * np.median(error))
-                if good.sum() < 10:
-                    break
-            fits.append((float(np.median(error)), along % pi, float(middle), float(ridge), float(-slope), half))
+            error, ridge, slope = _fit_pitch(distance, height)
+            fits.append((error, along % pi, float(middle), ridge, slope, half))
     error, along, middle, ridge, slope, half = min(fits)
     result: dict[str, Any] = {"height": round(level, 1)}
     if 0.15 < slope < 1.6 and error < 0.6 * spread and slope * half > 0.7 and ridge - slope * half > 1.8:
@@ -287,6 +281,18 @@ def measure_roof(survey: Survey, ring: Polygon) -> dict[str, Any] | None:
         }
     color = _color(survey, rows, columns, inside)
     return {**result, "color": color} if color else result
+
+
+def _fit_pitch(distance: np.ndarray, height: np.ndarray) -> tuple[float, float, float]:
+    """Fit again after dropping outliers. Return median error, ridge height and pitch."""
+    good = np.ones(len(height), bool)
+    for _ in range(4):
+        slope, ridge = np.polyfit(distance[good], height[good], 1)
+        error = np.abs(slope * distance + ridge - height)
+        good = error < max(0.35, 2 * np.median(error))
+        if good.sum() < 10:
+            break
+    return float(np.median(error)), float(ridge), float(-slope)
 
 
 def roof_cells(survey: Survey) -> np.ndarray:
