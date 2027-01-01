@@ -20,7 +20,10 @@ const ink = '#171825',
 
 // Coordinates are in metres in the standing pose, then baked relative to the hips.
 function oval(s: Sculptor, c: string, at: Point, w: number, h = w, d = w, tilt = 0): void {
-  s.ball(c, at, 1, [w, h, d], w > 0.4 ? 10 : w > 0.09 ? 5 : 3, tilt);
+  let segments = 3;
+  if (w > 0.4) segments = 10;
+  else if (w > 0.09) segments = 5;
+  s.ball(c, at, 1, [w, h, d], segments, tilt);
 }
 function taper(s: Sculptor, c: string, points: Point[], radii: number[], depth = 1): void {
   s.loaf(
