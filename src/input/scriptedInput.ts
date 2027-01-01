@@ -15,7 +15,9 @@ export class ScriptedInput implements InputSource {
   consume(): InputSnapshot {
     const seconds = (this.#step / STEPS_PER_SECOND) % CYCLE_SECONDS;
     this.#step += 1;
-    const steer = seconds >= 5 && seconds < 6 ? 1 : seconds >= 7.5 && seconds < 9 ? -1 : 0;
+    let steer = 0;
+    if (seconds >= 5 && seconds < 6) steer = 1;
+    else if (seconds >= 7.5 && seconds < 9) steer = -1;
     return { steer, throttle: 1, brake: 0, jumpPressed: JUMP_SECONDS.has(seconds) };
   }
 
