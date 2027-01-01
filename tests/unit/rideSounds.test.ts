@@ -158,7 +158,7 @@ describe('surfaceAt', () => {
     });
     const horns = names();
     expect(new Set(horns).size).toBe(VEHICLE_KINDS.length);
-    expect(horns.every((name) => String(name).endsWith('horn'))).toBe(true);
+    expect(horns.every((name) => name.endsWith('horn'))).toBe(true);
   });
 
   it('plays one spring for everybody who is hit at the same time, and none for their remark', () => {
