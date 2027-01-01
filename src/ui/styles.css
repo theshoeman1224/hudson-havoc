@@ -185,46 +185,65 @@ dd {
   font-size: 1.75rem;
 }
 
-/* What characters say, like a speech bubble */
+/* What characters say. speechBubbles.ts moves the bubbles and points their tails at the speakers. */
 .speech {
   position: fixed;
-  top: calc(var(--edge-top) + 7rem);
-  left: 50%;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(24rem, calc(100vw - 1.5rem));
-  padding: 0.5rem 0.875rem;
-  border-radius: 1rem;
-  background: #fff;
-  color: var(--ink);
-  font-size: 1rem;
-  line-height: 1.3;
-  box-shadow: 0 0.125rem 0.5rem rgb(20 28 38 / 35%);
-  transform: translateX(-50%);
+  inset: 0;
   pointer-events: none;
 }
 
-.speech:empty {
-  display: none;
+.speech-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  /* Two fit next to each other on any screen. */
+  max-width: min(15rem, calc(50vw - 1rem));
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.25;
+  text-align: center;
+  /* Around the bubble and its tail together */
+  filter: drop-shadow(0 0 0.0625rem var(--ink)) drop-shadow(0 0 0.0625rem var(--ink));
+  animation: speak 0.18s ease-out;
 }
 
-.speech p {
+.speech-bubble p {
+  position: relative;
   margin: 0;
+  padding: 0.5rem 0.875rem;
+  border-radius: 1.25rem;
+  background: #fff;
 }
 
-.speech p + p {
-  margin-top: 0.25rem;
+.speech-bubble.is-loud p {
+  font-weight: 800;
 }
 
-.speech .is-loud {
-  font-weight: 700;
+/* A triangle that ends 20px below its starting point, before it is stretched */
+.speech-tail {
+  position: absolute;
+  top: 0;
+  left: -14px;
+  width: 28px;
+  height: 20px;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
 }
 
-/* Room between the score and the pause button */
-@media (min-width: 44rem) {
-  .speech {
-    top: var(--edge-top);
-    max-width: min(24rem, calc(100vw - 2 * 15rem));
+.speech-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes speak {
+  from {
+    opacity: 0;
+    scale: 0.6;
   }
 }
 
@@ -249,6 +268,10 @@ dd {
 @media (prefers-reduced-motion: reduce) {
   .hud-combo-left {
     transition: none;
+  }
+
+  .speech-bubble {
+    animation: none;
   }
 
   .award-text {

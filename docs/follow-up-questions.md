@@ -22,7 +22,7 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
 
 ## The lady and her dog
 
-6. Are the names right (Mildred and Biscuit, both invented), and should the lady look or talk like somebody in particular? A public website
+6. Is Biscuit the right name for the dog (invented; the lady is now Auntie Mai), and should the lady look or talk like somebody in particular? A public website
    should not make fun of a neighbor who could recognize themselves.
 7. Should hitting them cost or earn something (no: no points, because the game does not reward hitting people)?
 8. Should they be solid, so that the rider crashes (no: the rider rides on while they fly)?

@@ -12,17 +12,21 @@ http://localhost:5317. The page reloads with every change you save.
 | Where they stand | The entries `LADY_ID` and `DOG_ID` in [`src/world/hudson.ts`](../src/world/hudson.ts): meters to the right along the house, and towards the street |
 | How long they fly, and how often they talk | `ENCOUNTERS` in [`src/config/gameConfig.ts`](../src/config/gameConfig.ts) |
 
+Each speaker has a speech bubble that follows their head: above the highest part of their list. The name is not shown, because the tail
+of the bubble points at the speaker, but screen readers read it out. The looks of the bubbles are in `src/ui/styles.css` (`.speech-bubble`),
+and the rules for where they go in `src/ui/speechLayout.ts`.
+
 ## Parts
 
 Each part is one line: the shape, its color, where its middle is, and its size.
 
 ```ts
-part('sphere', HAIR, [0, 1.44, -0.05], [0.18, 0.16, 0.18]), // the bun
+part('sphere', HAIR, [0, 1.17, 0.22], [0.37, 0.36, 0.36]), // the top of her hair
 ```
 
 - Shapes are `box`, `sphere`, `cylinder` and `cone`. Different sizes per direction stretch them.
 - The numbers are meters: to the side, up, and forwards. The character looks forwards, and 0 up is the ground.
-- Parts cannot be tilted. A row of spheres makes a tail, and `cord` makes a leash.
+- Parts cannot be tilted. A row of spheres makes a tail or a stooped back, and `cord` makes a leash.
 
 ## Another character
 

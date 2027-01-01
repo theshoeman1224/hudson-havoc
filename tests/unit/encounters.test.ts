@@ -77,13 +77,17 @@ describe('the visitors on the lawn', () => {
     }
   });
 
-  it('stand on the ground, and the lady is small', () => {
+  it('stand on the ground, and the lady is small and stooped', () => {
     for (const parts of [LADY_PARTS, DOG_PARTS]) {
       const lowest = Math.min(...parts.map(({ at, size }) => at.y - size.y / 2));
       expect(lowest).toBeGreaterThan(-0.05);
       expect(lowest).toBeLessThan(0.05);
     }
     const top = Math.max(...LADY_PARTS.map(({ at, size }) => at.y + size.y / 2));
-    expect(top).toBeLessThan(1.6);
+    expect(top).toBeLessThan(1.4);
+    // Everything at the height of her head is in front of the middle of her feet.
+    const head = LADY_PARTS.filter(({ at }) => at.y > 1);
+    expect(head.length).toBeGreaterThan(0);
+    for (const { at } of head) expect(at.z).toBeGreaterThan(0.05);
   });
 });
