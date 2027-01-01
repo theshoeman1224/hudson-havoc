@@ -39,5 +39,6 @@ export function pedalFromTravel(
   if (-travel > (held === 'throttle' ? throttle.release : throttle.press)) {
     return 'throttle';
   }
-  return travel > (held === 'brake' ? brake.release : brake.press) ? 'brake' : undefined;
+  const brakeThreshold = held === 'brake' ? brake.release : brake.press;
+  return travel > brakeThreshold ? 'brake' : undefined;
 }
