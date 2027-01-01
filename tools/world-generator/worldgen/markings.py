@@ -8,11 +8,10 @@ from .survey import shifted
 
 MARKED = ("primary", "secondary", "tertiary")
 _LINE = 0.18
-_DOUBLE_LINE = 0.4
+# Two lines side by side in the middle, a little bolder than real ones so that they stay visible far away.
+_CENTER_LINE = 0.15
+_CENTER_GAP = 0.17
 _EDGE = 0.7
-# Streets this wide have a lane for turning in the middle.
-_TURN_LANE_FROM = 13.0
-_TURN_LANE = 3.4
 _NARROWEST = 7.5
 _STEP = 3.0
 _JUNCTION_GAP = 9.0
@@ -35,8 +34,8 @@ def markings_of(roads: list[Road]) -> list[tuple[str, list[Point], float]]:
     result = []
     for road in marked:
         half = road.width / 2
-        inner = [0.0] if road.width < _TURN_LANE_FROM else [-_TURN_LANE / 2, _TURN_LANE / 2]
-        lines = [("yellow", offset, _DOUBLE_LINE if offset == 0 else _LINE) for offset in inner]
+        center = (_CENTER_GAP + _CENTER_LINE) / 2
+        lines = [("yellow", side * center, _CENTER_LINE) for side in (-1, 1)]
         lines += [("white", side * (half - _EDGE), _LINE) for side in (-1, 1)]
         for layer, offset, width in lines:
             gaps = [(point, _JUNCTION_GAP) for point in junctions]

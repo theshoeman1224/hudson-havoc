@@ -106,28 +106,27 @@ async function play(page: Page, query = ''): Promise<void> {
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
 }
 
-const savedFiles = (page: Page): Promise<Record<string, number>> =>
-  page.evaluate(async () => {
-    const counts: Record<string, number> = {};
-    for (const name of await caches.keys()) {
-      counts[name.startsWith('app-') ? 'app' : name] = (
-        await (await caches.open(name)).keys()
-      ).length;
-    }
-    return counts;
-  });
-
 /** The versions of the game that are saved, without map files. */
 const savedVersions = (page: Page): Promise<string[]> =>
   page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith('app-')));
+
+/** Map files that the page has loaded and that are not saved yet. */
+const unsavedMapFiles = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const names = performance.getEntriesByType('resource').map(({ name }) => name);
+    const loaded = [...new Set(names)].filter((name) => new URL(name).pathname.includes('/world/'));
+    const cache = await caches.open('map');
+    const saved = await Promise.all(loaded.map((name) => cache.match(name)));
+    return loaded.filter((_, index) => !saved[index]);
+  });
 
 /** Plays once until the game and the map around the start are saved. */
 async function saveGame(page: Page): Promise<void> {
   await play(page);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  const chunks = await numberFrom(page, 'chunks');
-  expect(chunks).toBeGreaterThan(3);
-  await expect.poll(async () => (await savedFiles(page)).map ?? 0).toBeGreaterThan(chunks);
+  expect(await numberFrom(page, 'chunks')).toBeGreaterThan(3);
+  // Counting is not enough: besides the pieces there are the list of them and the lanes.
+  await expect.poll(() => unsavedMapFiles(page)).toEqual([]);
 }
 
 test('can be installed: names, icons and colors', async ({ page }) => {

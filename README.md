@@ -153,6 +153,7 @@ Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town
   [town map and play areas](docs/decisions/0011-town-map-and-play-areas.md),
   [release and phone apps](docs/decisions/0012-release-and-phone-apps.md)
 - Testing: [M8 baseline](docs/testing/m8-baseline.md), [M7](docs/testing/m7-baseline.md), [M6](docs/testing/m6-baseline.md), [M5](docs/testing/m5-baseline.md), [M4](docs/testing/m4-baseline.md), [M3](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md), [checks for a person](docs/testing/manual-checks.md)
+- [Follow-up questions](docs/follow-up-questions.md) from the latest updates
 - [Third-party notices](assets/licenses/README.md)
 
 The town map contains information from OpenStreetMap, © OpenStreetMap contributors, available under the
