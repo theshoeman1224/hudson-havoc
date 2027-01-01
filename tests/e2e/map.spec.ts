@@ -144,3 +144,22 @@ test('leads to privacy, credits and licenses from the menu', async ({ page }) =>
   const response = await page.request.get(new URL(licenses ?? '', page.url()).href);
   expect(await response.text()).toContain('Babylon.js');
 });
+
+test('shows what the lady on the lawn says, and clears it again', async ({ page }) => {
+  // Starts within earshot.
+  await page.route('**/world/hudson/manifest.json', async (route) => {
+    const response = await route.fetch();
+    const manifest = (await response.json()) as { spawn: { x: number; z: number } };
+    Object.assign(manifest.spawn, { x: 58, z: 54, heading: 0.6 });
+    await route.fulfill({ response, json: manifest });
+  });
+  await openGame(page, '?map=hudson&traffic=0');
+  const speech = page.locator('.speech');
+  await expect(speech).toContainText('Mildred:');
+  await expect(speech).toContainText('Biscuit:');
+  await pauseGame(page);
+  await expect(speech).toBeHidden();
+  await page.getByRole('button', { name: 'Test block' }).click();
+  await expect(uiOf(page)).toHaveAttribute('data-runs', '2');
+  await expect(speech).toBeEmpty();
+});

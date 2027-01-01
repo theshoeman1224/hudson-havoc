@@ -197,6 +197,8 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
   See [the check](docs/testing/speed-check.md).
 - [x] **Sound on iPhones.** Three causes of silence found and fixed: the silent switch, sliding thumbs that do not unlock sound, and audio
   that stays dead after a call or in the background. Acted out in browser tests; a real iPhone still has to confirm it.
+- [x] **The lady and her dog on the front lawn.** They talk when the rider comes near or hits them. Looks and texts are lists in
+  `src/world/neighbors.ts`; see [how to change them](docs/characters.md).
 
 ## Cross-milestone quality gates
 

@@ -9,6 +9,7 @@ import {
   SHOE_PARTS,
   TRAVELING_GNOME_PARTS,
 } from './hudsonModels';
+import { DOG_ID, DOG_PARTS, LADY_ID, LADY_PARTS, LAWN_ENCOUNTER, POOP_PARTS } from './neighbors';
 import { part, type ModelPart, type Rgb } from './model';
 import type { PlayArea } from './playArea';
 import { beachBalls, bins, cones, pins, toaster, type Landmark } from './playground';
@@ -17,7 +18,7 @@ import { block, ramp } from './solids';
 /**
  * Hand-placed things on the Hudson map. Heights are measured from the ground. Everything to play
  * with stands in public parks and fields; homes, schools, churches, cemeteries and memorials have
- * nothing of the kind.
+ * nothing of the kind. The one exception is the lady with her dog at the start, which the user asked for.
  */
 
 const WHITE: Rgb = [0.96, 0.96, 0.95];
@@ -91,6 +92,7 @@ const HOME: PlayArea = {
   props: [],
   gadgets: [],
   eggs: [],
+  encounters: [LAWN_ENCOUNTER],
   landmarks: [
     {
       id: 'flagpole',
@@ -114,6 +116,10 @@ const HOME: PlayArea = {
       parts: YOUNG_TREE_PARTS,
     },
     { id: 'shrubs', at: byHouse(10.9, 0.9), heading: HEADING, parts: SHRUB_PARTS },
+    // She looks at the street; the dog faces her, with the rest behind it.
+    { id: LADY_ID, at: byHouse(2.9, 5.2), heading: HEADING + Math.PI, parts: LADY_PARTS },
+    { id: DOG_ID, at: byHouse(5, 5), heading: HEADING - Math.PI / 2, parts: DOG_PARTS },
+    { id: 'lawn-surprise', at: byHouse(5.7, 5), parts: POOP_PARTS },
     { id: 'hedge', at: byHouse(17.5, 6), heading: HEADING, parts: HEDGE_PARTS },
   ],
 };

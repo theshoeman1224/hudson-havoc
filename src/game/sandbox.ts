@@ -1,4 +1,4 @@
-import { HANDLING, RIDER, SCORE, SIMULATION } from '../config/gameConfig';
+import { ENCOUNTERS, HANDLING, RIDER, SCORE, SIMULATION } from '../config/gameConfig';
 import { GameEventLog, type GameEvent } from '../core/gameEvent';
 import { isInside } from '../core/region';
 import { EggHunt } from '../easter-eggs/eggHunt';
@@ -9,6 +9,7 @@ import type { RidePose } from '../player/safePoseHistory';
 import { SessionScore, type Award } from '../scoring/sessionScore';
 import type { Place } from '../world/place';
 import type { TrafficSimulation, Vehicle } from '../traffic/trafficSimulation';
+import { Encounters } from './encounters';
 import { PlayAreas, type AreaGround, type LiveArea } from './playAreas';
 import { TrafficBodies } from './trafficBodies';
 
@@ -43,6 +44,7 @@ export class Sandbox {
   readonly #events = new GameEventLog();
   readonly #areas: PlayAreas;
   readonly #hunt: EggHunt;
+  readonly #encounters = new Encounters(ENCOUNTERS);
   readonly #score = new SessionScore(SCORE);
   readonly #foot = { x: 0, y: 0, z: 0 };
   readonly #lastFoot = { x: 0, y: 0, z: 0 };
@@ -124,6 +126,10 @@ export class Sandbox {
     const hunter = { foot: this.#foot, riding: mode === 'riding', grounded };
     for (const { id, points } of this.#hunt.step(hunter, events)) {
       this.#events.add(this.#step, { type: 'discovered', eggId: id, points });
+    }
+    const speed = mode === 'riding' ? this.rider.speed : 0;
+    for (const remark of this.#encounters.step({ foot: this.#foot, speed }, this.areas)) {
+      this.#events.add(this.#step, { type: 'spoke', ...remark });
     }
     events.push(...this.#events.drain());
 

@@ -19,3 +19,10 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
    sound at all, or sound that stopped? Nobody has tried the fixes on a real iPhone yet.
 5. The game is now heard with the silent switch on, and stops music from other apps while it has sound (yes: otherwise silence looks like a
    defect). Should it rather stay silent like most games from the App Store?
+
+## The lady and her dog
+
+6. Are the names right (Mildred and Biscuit, both invented), and should the lady look or talk like somebody in particular? A public website
+   should not make fun of a neighbor who could recognize themselves.
+7. Should hitting them cost or earn something (no: no points, because the game does not reward hitting people)?
+8. Should they be solid, so that the rider crashes (no: the rider rides on while they fly)?

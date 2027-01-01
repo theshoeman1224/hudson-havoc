@@ -9,6 +9,7 @@ import { StreamedGround } from '../../src/geography/streamedGround';
 import { NEUTRAL_INPUT, type InputSnapshot } from '../../src/input/inputSnapshot';
 import { createRayHit } from '../../src/physics/physicsWorld';
 import { HUDSON_AREAS } from '../../src/world/hudson';
+import { DOG_ID, LADY_ID } from '../../src/world/neighbors';
 import { createMapPlace } from '../../src/world/place';
 import { spotsOf } from '../../src/world/playArea';
 import { createPhysicsHarness, type PhysicsHarness } from './physicsHarness';
@@ -206,5 +207,33 @@ describe('play areas in town', () => {
       );
     }
     expect(ride.sandbox.summary().found).toEqual(['split-happens']);
+  });
+
+  it('lets the rider meet and hit the lady and her dog, unharmed and without points', async () => {
+    const home = HUDSON_AREAS.find(({ id }) => id === 'home');
+    for (const id of [LADY_ID, DOG_ID]) {
+      const at = home?.landmarks.find((landmark) => landmark.id === id)?.at;
+      if (!at) throw new Error(`${id} is missing`);
+      // From the street.
+      const [x, z] = [at.x + 3.5, at.z - 11];
+      const ride = await rideFrom(x, z, Math.atan2(at.x - x, at.z - z));
+      const spoken = (): GameEvent[] => ride.events.filter(({ type }) => type === 'spoke');
+      const hits = (): number =>
+        spoken().filter((event) => event.type === 'spoke' && event.wasHit).length;
+      ride.rideTo(at, () => hits() > 0);
+      expect(spoken().length, id).toBeGreaterThan(hits());
+      expect(hits(), id).toBe(2);
+      expect(ride.sandbox.rider.mode).toBe('riding');
+      expect(ride.sandbox.summary().points).toBe(0);
+    }
+  });
+
+  it('keeps quiet at the start, until the rider comes closer', async () => {
+    const { x, z, heading } = MAP.spawn;
+    const ride = await rideFrom(x, z, heading);
+    for (let step = 0; step < 300; step += 1) {
+      ride.events.push(...ride.sandbox.step(NEUTRAL_INPUT).events);
+    }
+    expect(count(ride.events, 'spoke')).toBe(0);
   });
 });

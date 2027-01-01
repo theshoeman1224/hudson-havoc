@@ -10,6 +10,8 @@ import { renderRows, statRows } from './statsList';
 const KMH_PER_MPS = 3.6;
 /** Objects toppling within this time of each other share one message. */
 const SHARED_AWARD_MS = 900;
+/** Time to read a remark while riding. */
+const REMARK_MS = 5000;
 
 /** Points have their own message; bumps are heard, not announced. */
 function describe(event: GameEvent): string | undefined {
@@ -60,6 +62,9 @@ export class Hud {
   readonly #pause = createElement('button', 'pause-button', 'II');
   readonly #sound = createElement('button', 'sound-button', '🔇');
   readonly #award = createElement('div', 'award');
+  readonly #speech = createElement('div', 'speech');
+  #speechStep = -1;
+  #speechTimer: ReturnType<typeof setTimeout> | undefined;
   readonly #credits = createElement('p', 'credits');
   #eggs: readonly EasterEgg[] = [];
   #toppled = { points: 0, at: -Infinity };
@@ -89,13 +94,15 @@ export class Hud {
       this.#sound.blur();
       onSound();
     });
-    root.append(this.#info, this.#award, this.#credits, this.#pause, this.#sound);
+    this.#speech.setAttribute('role', 'status');
+    root.append(this.#info, this.#award, this.#speech, this.#credits, this.#pause, this.#sound);
   }
 
   /** Clears what the last session left on screen. */
   reset(): void {
     this.setPlace([], []);
     this.#award.replaceChildren();
+    this.#endSpeech();
     this.#toppled = { points: 0, at: -Infinity };
   }
 
@@ -108,6 +115,7 @@ export class Hud {
     this.#credits.hidden = !visible;
     this.#info.hidden = !visible;
     this.#award.hidden = !visible;
+    this.#speech.hidden = !visible;
     this.#pause.hidden = !visible;
   }
 
@@ -125,10 +133,33 @@ export class Hud {
   }
 
   showEvent(event: GameEvent): void {
+    if (event.type === 'spoke') {
+      this.#showRemark(event);
+    }
     const message = describe(event);
     if (message !== undefined) {
       this.showMessage(message);
     }
+  }
+
+  /** Remarks of the same moment are shown together. */
+  #showRemark({ step, name, text, wasHit }: Extract<GameEvent, { type: 'spoke' }>): void {
+    if (step !== this.#speechStep) {
+      this.#endSpeech();
+      this.#speechStep = step;
+      this.#speechTimer = setTimeout(() => {
+        this.#endSpeech();
+      }, REMARK_MS);
+    }
+    const line = createElement('p', wasHit ? 'speech-line is-loud' : 'speech-line');
+    line.append(createElement('strong', '', `${name}: `), text);
+    this.#speech.append(line);
+  }
+
+  #endSpeech(): void {
+    clearTimeout(this.#speechTimer);
+    this.#speechStep = -1;
+    this.#speech.replaceChildren();
   }
 
   showAward(award: Award, summary: SessionSummary): void {
