@@ -135,6 +135,7 @@ export const LAWN_ENCOUNTER: Encounter = {
     {
       landmarkId: LADY_ID,
       name: 'Auntie Mai',
+      person: 'adult',
       near: [
         'Take your time, Biscuit. It’s not our lawn!',
         'Don’t look at him! He gets stage fright!',

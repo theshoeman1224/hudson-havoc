@@ -52,6 +52,26 @@ describe('SessionScore', () => {
     expect(score.tricksLanded).toBe(1);
   });
 
+  it('pays for every person sent flying: 1,000 for kids and 250 for adults', () => {
+    const bonk = (personId: string, person: 'kid' | 'adult'): EventData => ({
+      type: 'bonked',
+      personId,
+      person,
+    });
+    const { score, earned } = play(
+      fixture([
+        [0, bonk('a', 'adult')],
+        [0, bonk('b', 'kid')],
+        [400, bonk('b', 'kid')],
+        [410, topple('cone-1')],
+        [420, bonk('a', 'adult')],
+      ]),
+    );
+    // A whole family is one kind of action; anything else builds the usual combo.
+    expect(earned).toEqual([250, 1000, 1000, 20, 500]);
+    expect(score.bestMultiplier).toBe(2);
+  });
+
   it('pays nothing for jumps without tricks, starting a trick, bumps or crashes', () => {
     const { earned } = play(
       fixture([

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../core/pose';
+import type { PersonKind } from '../people/person';
 import type { Encounter } from '../world/encounter';
 import type { PlayArea } from '../world/playArea';
 
@@ -18,6 +19,8 @@ export interface Remark {
   readonly name: string;
   readonly text: string;
   readonly wasHit: boolean;
+  /** Set for people, but not for animals. */
+  readonly person: PersonKind | undefined;
 }
 
 interface Memory {
@@ -86,9 +89,9 @@ export class Encounters {
     if (wasHit) {
       memory.flyingUntil = this.#step + flightSteps;
     }
-    return cast.flatMap(({ landmarkId, name, [kind]: texts }) => {
+    return cast.flatMap(({ landmarkId, name, person, [kind]: texts }) => {
       const text = texts[round % Math.max(texts.length, 1)];
-      return text === undefined ? [] : [{ speakerId: landmarkId, name, text, wasHit }];
+      return text === undefined ? [] : [{ speakerId: landmarkId, name, text, wasHit, person }];
     });
   }
 }

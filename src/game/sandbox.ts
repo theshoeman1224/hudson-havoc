@@ -6,6 +6,7 @@ import { EggHunt } from '../easter-eggs/eggHunt';
 import type { InputSnapshot } from '../input/inputSnapshot';
 import { Crowd } from '../people/crowd';
 import type { Person } from '../people/person';
+import { FLYING_REMARKS, SPEAKER_NAMES } from '../people/remarks';
 import type { PhysicsWorld } from '../physics/physicsWorld';
 import { RiderSimulation } from '../player/riderSimulation';
 import type { RidePose } from '../player/safePoseHistory';
@@ -34,6 +35,8 @@ export interface SessionSummary {
 }
 
 const CROWD_SEED = 1;
+/** Shortest time between two remarks from people in the air. */
+const REMARK_STEPS = Math.round(1.5 / SIMULATION.stepSeconds);
 
 /**
  * One session in a place: rider, loose objects, gadgets, discoveries and score. It knows
@@ -54,6 +57,9 @@ export class Sandbox {
   readonly #velocity = { x: 0, y: 0, z: 0 };
   readonly #traffic: TrafficSimulation | undefined;
   readonly #vehicles: TrafficBodies;
+  /** Remarks of people who were sent flying, so that each says something else. */
+  readonly #remarks = { adult: 0, kid: 0 };
+  #quietUntil = 0;
   #step = 0;
 
   constructor(
@@ -139,21 +145,45 @@ export class Sandbox {
 
     const { mode, grounded } = this.rider;
     this.rider.readFoot(this.#foot);
-    this.#crowd.step(this.#foot);
     const hunter = { foot: this.#foot, riding: mode === 'riding', grounded };
     for (const { id, points } of this.#hunt.step(hunter, events)) {
       this.#events.add(this.#step, { type: 'discovered', eggId: id, points });
     }
     const speed = mode === 'riding' ? this.rider.speed : 0;
-    for (const remark of this.#encounters.step({ foot: this.#foot, speed }, this.areas)) {
-      this.#events.add(this.#step, { type: 'spoke', ...remark });
+    const remarks = this.#encounters.step({ foot: this.#foot, speed }, this.areas);
+    for (const { person, speakerId, wasHit } of remarks) {
+      if (person && wasHit) {
+        this.#events.add(this.#step, { type: 'bonked', personId: speakerId, person });
+      }
     }
+    for (const { speakerId, name, text, wasHit } of remarks) {
+      this.#events.add(this.#step, { type: 'spoke', speakerId, name, text, wasHit });
+    }
+    this.#meetPeople(speed);
     events.push(...this.#events.drain());
 
     const awards = events
       .map((event) => this.#score.handle(event))
       .filter((award) => award !== undefined);
     return { events, awards };
+  }
+
+  #meetPeople(speed: number): void {
+    const hit = this.#crowd.step({ foot: this.#foot, speed, heading: this.rider.heading });
+    for (const { id, kind } of hit) {
+      this.#events.add(this.#step, { type: 'bonked', personId: id, person: kind });
+    }
+    // One at a time: a whole class that talks at once cannot be read.
+    const [first] = hit;
+    if (first && this.#step >= this.#quietUntil) {
+      const { id, kind } = first;
+      const texts = FLYING_REMARKS[kind];
+      const text = texts[this.#remarks[kind] % texts.length] ?? '';
+      this.#remarks[kind] += 1;
+      this.#quietUntil = this.#step + REMARK_STEPS;
+      const name = SPEAKER_NAMES[kind];
+      this.#events.add(this.#step, { type: 'spoke', speakerId: id, name, text, wasHit: true });
+    }
   }
 
   #moveTraffic(): void {

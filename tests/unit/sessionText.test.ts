@@ -22,6 +22,9 @@ describe('session texts', () => {
     expect(
       awardTitle({ kinds: ['discovery'], eggId, multiplier: 1, points: 250 }, EASTER_EGGS),
     ).toBe(first?.name);
+    const award = { kinds: ['person'], person: 'kid', multiplier: 1, points: 1000 } as const;
+    expect(awardTitle(award, [])).toBe('Kid airborne');
+    expect(awardTitle(award, [], 3)).toBe('3 people airborne');
   });
 
   it('sums up the session', () => {

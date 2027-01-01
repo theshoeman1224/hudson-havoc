@@ -99,6 +99,13 @@ export class RideSounds {
       case 'honked':
         this.#output.play('horn', clamp(1 - event.distance / this.#config.hornReach, 0.25, 1));
         break;
+      case 'bonked':
+        // Several at once share one sound, also with what they say.
+        if (event.step !== this.#remarkStep) {
+          this.#output.play('boing');
+          this.#remarkStep = event.step;
+        }
+        break;
       case 'spoke':
         if (event.step !== this.#remarkStep) {
           this.#output.play(event.wasHit ? 'launch' : 'chatter');

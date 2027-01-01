@@ -4,6 +4,11 @@ import type { ActionKind, Award } from '../scoring/sessionScore';
 import type { StatRow } from './statsList';
 import { TRICK_HELP } from './trickGuide';
 
+const PERSON_LABELS: Readonly<Record<NonNullable<Award['person']>, string>> = {
+  adult: 'Grown-up airborne',
+  kid: 'Kid airborne',
+};
+
 const KIND_LABELS: Readonly<Record<Exclude<ActionKind, 'discovery'>, string>> = {
   tailwhip: TRICK_HELP.tailwhip.name,
   spin: TRICK_HELP.spin.name,
@@ -11,6 +16,7 @@ const KIND_LABELS: Readonly<Record<Exclude<ActionKind, 'discovery'>, string>> = 
   frontflip: TRICK_HELP.frontflip.name,
   topple: 'Knocked over',
   gadget: 'Toasted',
+  person: 'Airborne',
 };
 
 /** Always the same grouping, whatever the language of the browser. */
@@ -22,7 +28,15 @@ function nameOf(eggId: string, eggs: readonly EasterEgg[]): string {
   return eggs.find(({ id }) => id === eggId)?.name ?? eggId;
 }
 
-export function awardTitle({ kinds, eggId }: Award, eggs: readonly EasterEgg[]): string {
+/** `count` is how many of the same kind share one message. */
+export function awardTitle(
+  { kinds, eggId, person }: Award,
+  eggs: readonly EasterEgg[],
+  count = 1,
+): string {
+  if (person) {
+    return count > 1 ? `${count} people airborne` : PERSON_LABELS[person];
+  }
   return kinds
     .map((kind) => (kind === 'discovery' ? nameOf(eggId ?? '', eggs) : KIND_LABELS[kind]))
     .join(' + ');

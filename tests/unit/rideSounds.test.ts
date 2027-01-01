@@ -149,6 +149,29 @@ describe('surfaceAt', () => {
     expect(surfaceAt({ x: -28, y: 3, z: -10 })).toBe('road');
   });
 
+  it('plays one spring for everybody who is hit at the same time, and none for their remark', () => {
+    const bonk = (id: number, step: number): GameEvent => ({
+      id,
+      step,
+      type: 'bonked',
+      personId: `kid-${id}`,
+      person: 'kid',
+    });
+    sounds.handleEvent(bonk(1, 5));
+    sounds.handleEvent(bonk(2, 5));
+    sounds.handleEvent({
+      id: 3,
+      step: 5,
+      type: 'spoke',
+      speakerId: 'kid-1',
+      name: 'Kid',
+      text: 'Hey!',
+      wasHit: true,
+    });
+    sounds.handleEvent(bonk(4, 6));
+    expect(names()).toEqual(['boing', 'boing']);
+  });
+
   it('plays one sound for everybody who talks at the same time', () => {
     const remark = (id: number, step: number, wasHit: boolean): GameEvent => ({
       id,

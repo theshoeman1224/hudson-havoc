@@ -1,9 +1,10 @@
 import { yawPitchRotation, type Vec3 } from '../core/pose';
 import { PoseTrack } from '../core/poseTrack';
 import { Path } from '../traffic/laneGraph';
+import { FLIGHT_STYLES, type Flight } from './flight';
 import { LOOKS, type LookId } from './looks';
 import type { Outing, Recess, Stroll } from './outing';
-import type { Person, PersonKind } from './person';
+import { BUILDS, type Person, type PersonKind } from './person';
 
 export interface CrowdConfig {
   /** People this close to the rider are there, in meters. Haze hides everybody beyond. */
@@ -14,6 +15,25 @@ export interface CrowdConfig {
   readonly runSpeeds: readonly [number, number];
   /** Shortest and longest break between two runs. */
   readonly breakSeconds: readonly [number, number];
+  /** Slowest ride that counts as a hit, in m/s. */
+  readonly minHitSpeed: number;
+  /** Riding this close to the middle of somebody is a hit, in meters. */
+  readonly hitDistance: number;
+  /** Time in the air after a hit, and then until they can walk on and be hit again. */
+  readonly airSeconds: number;
+  readonly dizzySeconds: number;
+  /** The push of a hit carries them this many meters per m/s of the ride, up to a limit. */
+  readonly pushPerSpeed: number;
+  readonly longestPush: number;
+}
+
+/** The rider, as far as people on foot care. */
+export interface Passerby {
+  readonly foot: Readonly<Vec3>;
+  /** In m/s, in any direction. 0 while crashed: nobody is hit by a tumbling rider. */
+  readonly speed: number;
+  /** Where the ride goes, in radians. */
+  readonly heading: number;
 }
 
 /** The ground people stand on. Only a part of a generated map is there at any time. */
@@ -33,6 +53,7 @@ interface Walker extends Person {
   heading: number;
   pace: number;
   isCheering: boolean;
+  flight: Flight | undefined;
 }
 
 interface Group {
@@ -50,6 +71,8 @@ const CATCH_UP = 3;
 /** Slower than this looks like standing. */
 const STANDING = 0.15;
 const ARRIVED = 0.4;
+/** People who are hit fly this far off the way of the rider, in radians. */
+const PUSH_ASIDE = 0.3;
 
 const between = ([low, high]: readonly [number, number], share: number): number =>
   low + (high - low) * share;
@@ -64,6 +87,8 @@ export class Crowd {
   readonly #stepSeconds: number;
   readonly #ground: CrowdGround | undefined;
   readonly #groups: readonly Group[];
+  /** Hits so far, so that everybody flies differently. */
+  readonly #hits: Record<PersonKind, number> = { adult: 0, kid: 0 };
   #people: readonly Walker[] = [];
 
   constructor(options: {
@@ -92,13 +117,14 @@ export class Crowd {
     return this.#people;
   }
 
-  step(rider: Readonly<Vec3>): void {
+  /** Returns whoever was hit in this step. */
+  step(rider: Passerby): readonly Person[] {
     let hasChanged = false;
     for (const group of this.#groups) {
       if (group.isPresent) {
         group.move();
       }
-      const isPresent = this.#belongs(group, rider);
+      const isPresent = this.#belongs(group, rider.foot);
       if (isPresent) {
         for (const walker of group.walkers) {
           this.#writePose(walker, !group.isPresent);
@@ -110,6 +136,60 @@ export class Crowd {
     if (hasChanged) {
       this.#people = this.#groups.flatMap(({ isPresent, walkers }) => (isPresent ? walkers : []));
     }
+    return this.#people.filter((walker) => this.#hit(walker, rider));
+  }
+
+  /** Sends somebody flying if the rider is right there, and returns whether that happened. */
+  #hit(walker: Walker, { foot, speed, heading }: Passerby): boolean {
+    const { minHitSpeed, hitDistance, pushPerSpeed, longestPush } = this.#config;
+    const { airSeconds, dizzySeconds } = this.#config;
+    const { kind, track } = walker;
+    const { x, y, z } = track.current.position;
+    const isHit =
+      !walker.flight &&
+      Math.abs(speed) >= minHitSpeed &&
+      Math.hypot(foot.x - x, foot.z - z) <= hitDistance &&
+      // Jumping over somebody clears them.
+      Math.abs(foot.y - y) < BUILDS[kind].top;
+    if (!isHit) {
+      return false;
+    }
+    const reach = Math.min(Math.abs(speed) * pushPerSpeed, longestPush);
+    // To the left and right in turn, or the rider would be in front of them.
+    const aside = this.#hits[kind] % 2 === 0 ? PUSH_ASIDE : -PUSH_ASIDE;
+    const push = (speed < 0 ? heading + Math.PI : heading) + aside;
+    const styles = FLIGHT_STYLES[kind];
+    walker.flight = {
+      style: styles[this.#hits[kind] % styles.length] ?? styles[0],
+      reach,
+      rise: this.#heightAt(x + Math.sin(push) * reach, z + Math.cos(push) * reach, y) - y,
+      airSeconds,
+      dizzySeconds,
+      seconds: 0,
+    };
+    this.#hits[kind] += 1;
+    // Eye to eye with the rider, who may be going backwards.
+    walker.heading = push + Math.PI;
+    walker.isCheering = false;
+    this.#stand(walker);
+    return true;
+  }
+
+  #heightAt(x: number, z: number, otherwise: number): number {
+    return this.#ground?.isLoaded(x, z) ? this.#ground.heightAt(x, z) : otherwise;
+  }
+
+  /** Moves a flight on. Returns whether somebody is still busy with one. */
+  #fly(walker: Walker): boolean {
+    const { flight } = walker;
+    if (!flight) {
+      return false;
+    }
+    flight.seconds += this.#stepSeconds;
+    if (flight.seconds >= flight.airSeconds + flight.dizzySeconds) {
+      walker.flight = undefined;
+    }
+    return true;
   }
 
   /** Groups come and go as a whole, and only where there is ground below everybody. */
@@ -144,6 +224,7 @@ export class Crowd {
       heading,
       pace: 0,
       isCheering: false,
+      flight: undefined,
     };
   }
 
@@ -184,6 +265,14 @@ export class Crowd {
       );
     });
     const move = (): void => {
+      // The others wait until everybody is back.
+      const isSomebodyUp = walkers.map((walker) => this.#fly(walker)).includes(true);
+      if (isSomebodyUp) {
+        for (const walker of walkers) {
+          this.#stand(walker);
+        }
+        return;
+      }
       if (waiting > 0) {
         waiting -= this.#stepSeconds;
       } else {
@@ -220,6 +309,9 @@ export class Crowd {
     const move = (): void => {
       for (const kid of kids) {
         const { walker } = kid;
+        if (this.#fly(walker)) {
+          continue;
+        }
         if (kid.pause > 0) {
           kid.pause -= this.#stepSeconds;
           this.#stand(walker);

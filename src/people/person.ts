@@ -1,4 +1,5 @@
 import type { PoseTrack } from '../core/poseTrack';
+import type { Flight } from './flight';
 import type { LookId } from './looks';
 
 export type PersonKind = 'adult' | 'kid';
@@ -17,6 +18,8 @@ export interface Person {
   readonly pace: number;
   /** Jumps up and down with both arms in the air. */
   readonly isCheering: boolean;
+  /** Set from a hit until they are back on their feet. They face whoever hit them meanwhile. */
+  readonly flight: Readonly<Flight> | undefined;
 }
 
 /** Height from the ground to the hips, the shoulders and the top of the head, in meters. */

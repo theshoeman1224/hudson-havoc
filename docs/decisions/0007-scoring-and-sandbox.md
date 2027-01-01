@@ -27,9 +27,14 @@ Status: accepted for M4; all numbers are proposals to be tuned by playing | 2026
 | Each loose object, once per session | 10 |
 | Each gadget, once per session | 10 |
 | Each discovery, once per session | 250 |
+| Each kid sent flying (set by the user on 2027-01-01) | 1,000 |
+| Each adult sent flying (set by the user on 2027-01-01) | 250 |
 
 Different kinds of actions within 4 s of each other form a combo. The multiplier is the number of different kinds, up to 5.
 Repeats pay and restart the clock, but do not raise the multiplier. A crash ends the combo and keeps the score.
+
+People pay for every hit, not once per session, because they get up again. Nobody can be hit while flying or dizzy, which lasts 3.9 s, and
+riding slower than 1.5 m/s does not count. Kids and adults are one kind of action, so that a family alone pays exactly the sum of its members.
 
 ## Consequences
 

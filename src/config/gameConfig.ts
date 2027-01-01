@@ -80,6 +80,13 @@ export const CROWD: CrowdConfig = {
   turnSeconds: 2.5,
   runSpeeds: [2.4, 4.4],
   breakSeconds: [0.4, 3],
+  minHitSpeed: 1.5,
+  hitDistance: 0.85,
+  airSeconds: 2.6,
+  dizzySeconds: 1.3,
+  // Far enough to stay in front of the rider for a good second.
+  pushPerSpeed: 1.3,
+  longestPush: 26,
 };
 
 /** Proposed values. Discoveries set their own points. */
@@ -87,6 +94,8 @@ export const SCORE: ScoreConfig = {
   trickPoints: 100,
   topplePoints: 10,
   gadgetPoints: 10,
+  // Set by the user.
+  personPoints: { adult: 250, kid: 1000 },
   comboSteps: Math.round(4 / SIMULATION.stepSeconds),
   maxMultiplier: 5,
 };

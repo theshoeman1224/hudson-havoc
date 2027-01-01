@@ -80,6 +80,23 @@ export function buildPerson(scene: Scene, material: Material, id: LookId): Perso
   return { body: finish(body, 'body'), arm: finish(arm, 'arm'), leg: finish(leg, 'leg') };
 }
 
+/** Three stars that circle above somebody who just landed. */
+export function buildStars(scene: Scene, material: Material): Mesh {
+  const sculptor = new Sculptor(scene);
+  for (let index = 0; index < 3; index += 1) {
+    const angle = (index / 3) * 2 * Math.PI;
+    const [x, z] = [Math.sin(angle) * 0.32, Math.cos(angle) * 0.32];
+    // Two crossed diamonds read as a star from a distance.
+    sculptor
+      .ball('#ffd84a', [x, 0, z], 0.16, [1, 0.35, 0.35], 2)
+      .ball('#ffd84a', [x, 0, z], 0.16, [0.35, 1, 0.35], 2)
+      .ball('#ffd84a', [x, 0, z], 0.16, [0.35, 0.35, 1], 2);
+  }
+  const mesh = sculptor.finish('stars', material);
+  mesh.isVisible = false;
+  return mesh;
+}
+
 function addFace(body: Sculptor, { y, size }: Head, { skin, hair, extras = [] }: Look): void {
   const front = size * 0.45;
   body.ball(skin, [0, y, 0], size).ball(skin, [0, y - size * 0.05, front + 0.02], size * 0.16);

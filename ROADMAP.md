@@ -221,6 +221,7 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
 
 - [x] **Families on the sidewalks, and kids on the school's field.** Six families and 20 kids. Tests walk them around on the real map and find
   nobody in a house, a tree or a traffic lane.
+- [x] **Points and ridiculous flights.** 1,000 points for a kid and 250 for an adult, per hit. Six ways to fly, and 24 remarks.
 
 ## Cross-milestone quality gates
 
