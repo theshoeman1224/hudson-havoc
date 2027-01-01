@@ -26,3 +26,8 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
    should not make fun of a neighbor who could recognize themselves.
 7. Should hitting them cost or earn something (no: no points, because the game does not reward hitting people)?
 8. Should they be solid, so that the rider crashes (no: the rider rides on while they fly)?
+
+## Tricks
+
+9. Holding forwards in the air now does a front flip. Until now it did a tailwhip, which needs released controls from now on. Is that fine,
+   or should the front flip be on something else (for example, a double tap)?

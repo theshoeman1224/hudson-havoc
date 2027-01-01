@@ -516,6 +516,56 @@ dd {
   height: 2.75rem;
 }
 
+/* The ways to other pages of the menu */
+.menu-pages {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.open-tricks {
+  padding: 0 0.875rem;
+  border: 1px solid #a7c4e5;
+  background: #eaf2fc;
+  cursor: pointer;
+}
+
+.trick-guide ul {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.trick-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.5rem;
+}
+
+.trick-list li {
+  display: grid;
+  align-content: start;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid #a7c4e5;
+  border-radius: 0.5rem;
+  background: #f4f8fd;
+}
+
+.trick-how {
+  color: #245698;
+  font-weight: 600;
+}
+
+.trick-list small {
+  color: #55657a;
+}
+
+.trick-guide .trick-tips {
+  padding-left: 1.125rem;
+  list-style: disc;
+  font-size: 0.875rem;
+}
+
 .menu-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -551,10 +601,63 @@ dd {
     justify-content: start;
     gap: 0 2rem;
   }
+
+  /* The way back beside the title, and each trick's name beside how to do it */
+  .trick-guide:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.25rem 1rem;
+  }
+
+  .trick-guide > .primary {
+    grid-area: 1 / 2;
+  }
+
+  .trick-guide > p,
+  .trick-guide > ul {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .trick-list {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .trick-list li {
+    grid-template-columns: auto 1fr;
+    column-gap: 0.625rem;
+    padding-block: 0.125rem;
+  }
+
+  .trick-list small {
+    grid-column: 1 / -1;
+  }
+
+  .trick-tips li + li {
+    display: none;
+  }
 }
 
 /* Narrow phones held upright */
 @media (max-width: 23rem) {
+  .trick-guide ul {
+    margin-bottom: 0.5rem;
+  }
+
+  .trick-list {
+    gap: 0.25rem;
+  }
+
+  .trick-list li {
+    padding-block: 0.125rem;
+  }
+
+  .trick-list small,
+  .trick-tips li + li {
+    display: none;
+  }
+
   .menu {
     padding: 0.5rem 0.875rem;
     font-size: 0.875rem;

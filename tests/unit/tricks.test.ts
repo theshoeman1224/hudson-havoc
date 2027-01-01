@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { RIDER } from '../../src/config/gameConfig';
+import type { TrickId } from '../../src/core/gameEvent';
 import { NEUTRAL_INPUT } from '../../src/input/inputSnapshot';
 import { chooseTrick, secondsToGround, TrickFlight } from '../../src/scooter/tricks';
 
 const config = RIDER.tricks;
 
-function perform(flight: TrickFlight, id: 'tailwhip' | 'spin' | 'backflip', share: number): void {
+function perform(flight: TrickFlight, id: TrickId, share: number): void {
   flight.start({ id, direction: 1 });
   for (let step = 0; step < 10; step += 1) {
     flight.step((config.seconds[id] * share) / 10);
@@ -15,7 +16,9 @@ function perform(flight: TrickFlight, id: 'tailwhip' | 'spin' | 'backflip', shar
 describe('chooseTrick', () => {
   it('follows the stick', () => {
     expect(chooseTrick(NEUTRAL_INPUT, config).id).toBe('tailwhip');
-    expect(chooseTrick({ ...NEUTRAL_INPUT, throttle: 1 }, config).id).toBe('tailwhip');
+    expect(chooseTrick({ ...NEUTRAL_INPUT, throttle: 1 }, config).id).toBe('frontflip');
+    // Somebody at full speed can still spin.
+    expect(chooseTrick({ ...NEUTRAL_INPUT, throttle: 1, steer: -1 }, config).id).toBe('spin');
     expect(chooseTrick({ ...NEUTRAL_INPUT, steer: 1 }, config)).toEqual({
       id: 'spin',
       direction: 1,

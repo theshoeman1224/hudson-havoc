@@ -158,3 +158,39 @@ export async function chooseCostume(
 ): Promise<void> {
   await page.getByRole('radio', { name }).check();
 }
+
+/** Runs in the page: presses jump again as soon as the rider is in the air. */
+function pressJumpInTheAir(): void {
+  const ui = document.querySelector('#ui-root');
+  if (!ui) return;
+  const observer = new MutationObserver(() => {
+    if (ui.getAttribute('data-grounded') !== 'false') return;
+    observer.disconnect();
+    for (const type of ['keydown', 'keyup']) {
+      document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Space', bubbles: true }));
+    }
+  });
+  observer.observe(ui, { attributeFilter: ['data-grounded'] });
+}
+
+/**
+ * Jumps and does a trick. The second press comes from the page itself, because one from the test
+ * can arrive after the jump, which lasts only a second, when the machine is busy. `heldKey` picks
+ * the trick.
+ */
+export async function landTrick(page: Page, heldKey?: string): Promise<void> {
+  await expect(async () => {
+    await expect(uiOf(page)).toHaveAttribute('data-mode', 'riding');
+    await expect(uiOf(page)).toHaveAttribute('data-grounded', 'true');
+    const score = await numberFrom(page, 'score');
+    await page.evaluate(pressJumpInTheAir);
+    if (heldKey !== undefined) await page.keyboard.down(heldKey);
+    await page.keyboard.press('Space');
+    await expect.poll(() => numberFrom(page, 'trick')).toBeGreaterThan(0);
+    if (heldKey !== undefined) await page.keyboard.up(heldKey);
+    // Only a landed trick can earn this here.
+    await expect
+      .poll(() => numberFrom(page, 'score'), { timeout: 5000 })
+      .toBeGreaterThanOrEqual(score + 100);
+  }).toPass();
+}

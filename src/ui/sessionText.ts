@@ -2,11 +2,13 @@ import type { EasterEgg } from '../easter-eggs/easterEgg';
 import type { SessionSummary } from '../game/sandbox';
 import type { ActionKind, Award } from '../scoring/sessionScore';
 import type { StatRow } from './statsList';
+import { TRICK_HELP } from './trickGuide';
 
 const KIND_LABELS: Readonly<Record<Exclude<ActionKind, 'discovery'>, string>> = {
-  tailwhip: 'Tailwhip',
-  spin: '360 spin',
-  backflip: 'Backflip',
+  tailwhip: TRICK_HELP.tailwhip.name,
+  spin: TRICK_HELP.spin.name,
+  backflip: TRICK_HELP.backflip.name,
+  frontflip: TRICK_HELP.frontflip.name,
   topple: 'Knocked over',
   gadget: 'Toasted',
 };

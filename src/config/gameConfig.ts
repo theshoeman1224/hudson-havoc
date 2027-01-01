@@ -40,7 +40,7 @@ export const RIDER: RiderConfig = {
   gravity: -SIMULATION.gravity.y,
   // A plain jump lasts about one second: enough for any one trick, but not for two.
   tricks: {
-    seconds: { tailwhip: 0.5, spin: 0.6, backflip: 0.7 },
+    seconds: { tailwhip: 0.5, spin: 0.6, backflip: 0.7, frontflip: 0.7 },
     cleanShare: 0.8,
     minAirSeconds: 0.3,
     spinSteer: 0.35,

@@ -3,7 +3,7 @@ export type CrashCause = 'impact' | 'fell' | 'stuck' | 'bailed';
 /** A loose object, or something that does not move. */
 export type BumpTarget = 'prop' | 'wall';
 
-export const TRICK_IDS = ['tailwhip', 'spin', 'backflip'] as const;
+export const TRICK_IDS = ['tailwhip', 'spin', 'backflip', 'frontflip'] as const;
 export type TrickId = (typeof TRICK_IDS)[number];
 
 type GameEventData =

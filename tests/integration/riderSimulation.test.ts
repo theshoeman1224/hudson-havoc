@@ -176,6 +176,7 @@ describe('RiderSimulation tricks', () => {
     ['spin', { steer: 1 }],
     ['spin', { steer: -1 }],
     ['backflip', { brake: 1 }],
+    ['frontflip', { throttle: 1 }],
   ] as const)('lands a %s from a plain jump (%o)', (trick, input) => {
     trickAfter(0.15, input);
     expect(events).toMatchObject([

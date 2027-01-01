@@ -45,7 +45,7 @@ No time limit, missions required for progress, grind, currencies, levels or lock
 | Steer | A/D or arrow keys | Left stick, sideways |
 | Accelerate / brake | W/S | Same left stick: up to go, down to brake |
 | Jump | Space | Jump button, right thumb |
-| Trick | Space again in the air, with left, right or down held to choose | Jump again in the air; the stick chooses |
+| Trick | Space again in the air, with up (front flip), down (backflip), left or right (spin) or nothing (tailwhip) held | Jump again in the air; the stick chooses. The pause menu lists all tricks |
 | Camera | Mouse/keyboard; chase follow default | Drag camera area |
 | Pause | Escape | Pause button |
 

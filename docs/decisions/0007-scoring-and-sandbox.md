@@ -5,7 +5,7 @@ Status: accepted for M4; all numbers are proposals to be tuned by playing | 2026
 ## Decision
 
 - **Tricks use the Jump control again, in mid-air.** Touch needs no extra button. The stick picks the trick: a tailwhip by
-  default, a 360 spin while steering, a backflip while braking.
+  default, a 360 spin while steering, a backflip while braking, a front flip while accelerating (added 2027-01-01).
 - **A trick must be finished before landing.** Touching down in the middle is a wipeout; the last 20% is forgiven. A press
   with less than 0.3 s left in the air is never a trick, so pressing Jump early for the next jump is safe.
 - **Tricks are timers in the simulation.** The turning is drawn only. The collider never rotates, and handling does not change.
@@ -33,6 +33,9 @@ Repeats pay and restart the clock, but do not raise the multiplier. A crash ends
 
 ## Consequences
 
+- Since the front flip came, a rider who keeps accelerating no longer gets a tailwhip, but a front flip. A tailwhip needs the stick or
+  the keys released. Steering wins over accelerating, so spins work at full speed.
+- `TRICK_HELP` in `src/ui/trickGuide.ts` must describe every trick, or the game does not compile.
 - Plain jumps first earned 25 points. Removed at the user's request.
 - Jump in mid-air used to do nothing. The test that expected that now expects a trick.
 - Two giant toasters launch a rider who rolls over them. They ignore a parked one, so nobody can earn points by waiting.
