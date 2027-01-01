@@ -201,7 +201,7 @@ export class Sculptor {
         const b = outline[(index + 1) % outline.length] ?? a;
         return sum + a.x * b.y - b.x * a.y;
       }, 0) < 0;
-    const ring = isClockwise ? outline.reverse() : outline;
+    if (isClockwise) outline.reverse();
     const positions: number[] = [];
     const indices: number[] = [];
     const face = (corners: readonly Point[], isFlipped = false): void => {
@@ -213,8 +213,8 @@ export class Sculptor {
       }
     };
     // Between the sides.
-    ring.forEach((a, index) => {
-      const b = ring[(index + 1) % ring.length] ?? a;
+    outline.forEach((a, index) => {
+      const b = outline[(index + 1) % outline.length] ?? a;
       face([
         [reach(a.y), a.y, a.x],
         [reach(b.y), b.y, b.x],
@@ -223,7 +223,7 @@ export class Sculptor {
       ]);
     });
     // Both sides, cut into triangles because the outline may be hollow.
-    for (const [a, b, c] of cutPolygon(ring)) {
+    for (const [a, b, c] of cutPolygon(outline)) {
       for (const side of [1, -1]) {
         face(
           [a, b, c].map(({ x, y }): Point => [side * reach(y), y, x]),
