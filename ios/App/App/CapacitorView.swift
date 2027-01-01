@@ -6,5 +6,7 @@ public struct CapacitorView: UIViewControllerRepresentable {
         CAPBridgeViewController()
     }
 
-    public func updateUIViewController(_: CAPBridgeViewController, context _: Context) {}
+    public func updateUIViewController(_: CAPBridgeViewController, context _: Context) {
+        // The bridge owns its state. This view has no SwiftUI properties to synchronize.
+    }
 }
