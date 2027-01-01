@@ -3,7 +3,7 @@ import type { InputSource } from './inputSource';
 
 const STEPS_PER_SECOND = 60;
 const CYCLE_SECONDS = 10;
-const JUMP_SECONDS: readonly number[] = [4, 8];
+const JUMP_SECONDS = new Set([4, 8]);
 
 /**
  * Fixed ride for performance measurements: straight over the ramps, then weaving. It depends only
@@ -16,7 +16,7 @@ export class ScriptedInput implements InputSource {
     const seconds = (this.#step / STEPS_PER_SECOND) % CYCLE_SECONDS;
     this.#step += 1;
     const steer = seconds >= 5 && seconds < 6 ? 1 : seconds >= 7.5 && seconds < 9 ? -1 : 0;
-    return { steer, throttle: 1, brake: 0, jumpPressed: JUMP_SECONDS.includes(seconds) };
+    return { steer, throttle: 1, brake: 0, jumpPressed: JUMP_SECONDS.has(seconds) };
   }
 
   release(): void {
