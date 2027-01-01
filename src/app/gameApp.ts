@@ -358,6 +358,8 @@ export class GameApp {
       costume: this.#settings.costume,
       vehicles: String(report.vehicles),
       people: String(report.people),
+      pickups: String(report.pickups),
+      boosted: String(report.isBoosted),
       audible: String(this.#player.isAudible),
       report: JSON.stringify(report),
     });

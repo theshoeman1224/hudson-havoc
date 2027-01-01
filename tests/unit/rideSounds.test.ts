@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { RideSounds, type RideSoundState, type SoundOutput } from '../../src/audio/rideSounds';
 import { HANDLING, RIDE_SOUNDS } from '../../src/config/gameConfig';
 import type { GameEvent, TrickId } from '../../src/core/gameEvent';
+import { PICKUP_KINDS } from '../../src/pickups/pickup';
 import { VEHICLE_KINDS } from '../../src/traffic/vehicles';
 import { surfaceAt } from '../../src/world/testBlock';
 
@@ -159,6 +160,13 @@ describe('surfaceAt', () => {
     const horns = names();
     expect(new Set(horns).size).toBe(VEHICLE_KINDS.length);
     expect(horns.every((name) => name.endsWith('horn'))).toBe(true);
+  });
+
+  it('gives every object to pick up its own sound', () => {
+    PICKUP_KINDS.forEach((pickup, id) => {
+      sounds.handleEvent({ id, step: id, type: 'collected', pickupId: 'any', pickup });
+    });
+    expect(new Set(names()).size).toBe(PICKUP_KINDS.length);
   });
 
   it('plays one spring for everybody who is hit at the same time, and none for their remark', () => {

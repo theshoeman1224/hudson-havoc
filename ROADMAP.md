@@ -223,6 +223,7 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
   nobody in a house, a tree or a traffic lane.
 - [x] **Points and ridiculous flights.** 1,000 points for a kid and 250 for an adult, per hit. Six ways to fly, and 24 remarks.
 - [x] **Honks.** Drivers honk as soon as they brake for the rider and while stuck behind them, with five horns and a hop.
+- [x] **Gas cans.** Objects to pick up, and a 5 s boost beyond top speed that wears off slowly.
 
 ## Cross-milestone quality gates
 

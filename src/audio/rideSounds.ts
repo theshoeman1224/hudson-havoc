@@ -1,6 +1,7 @@
 import type { GameEvent } from '../core/gameEvent';
 import type { RiderMode } from '../player/riderSimulation';
 import type { Surface } from '../world/testBlock';
+import type { PickupKind } from '../pickups/pickup';
 import type { VehicleKind } from '../traffic/vehicles';
 import type { SoundName } from './retroSounds';
 
@@ -47,6 +48,8 @@ const HORNS: Readonly<Record<VehicleKind, SoundName>> = {
   'pickle-van': 'quack-horn',
   'cone-truck': 'jingle-horn',
 };
+
+const PICKUP_SOUNDS: Readonly<Record<PickupKind, SoundName>> = { gas: 'turbo' };
 
 /** From this share of top speed on, the scooter is no longer accelerating. */
 const TOP_PACE = 0.98;
@@ -104,6 +107,9 @@ export class RideSounds {
         } else {
           this.#output.play('bump', clamp(event.impulse / loudBumpImpulse, 0.4, 1));
         }
+        break;
+      case 'collected':
+        this.#output.play(PICKUP_SOUNDS[event.pickup]);
         break;
       case 'honked':
         this.#output.play(

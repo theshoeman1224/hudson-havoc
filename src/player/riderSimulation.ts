@@ -9,6 +9,7 @@ import {
   type PhysicsWorld,
   type RayHit,
 } from '../physics/physicsWorld';
+import { Boost, type BoostConfig } from '../scooter/boost';
 import {
   assertValidHandling,
   rideInAir,
@@ -31,6 +32,7 @@ export interface RiderConfig {
   /** Downward pull of the physics world, in m/s². */
   readonly gravity: number;
   readonly tricks: TrickConfig;
+  readonly boost: BoostConfig;
   /** Gap below the capsule that still counts as touching the ground, in meters. */
   readonly groundTolerance: number;
   /** Steepest rideable ground, as the vertical part of its normal. */
@@ -103,6 +105,7 @@ export class RiderSimulation {
   readonly #history = new SafePoseHistory(SAFE_POSE_CAPACITY);
   readonly #events: GameEventLog;
   readonly #tricks: TrickFlight;
+  readonly #boost: Boost;
   readonly #ground: RayHit = createRayHit();
   readonly #below: RayHit = createRayHit();
   readonly #pose = createPose();
@@ -143,6 +146,7 @@ export class RiderSimulation {
     this.#stepSeconds = options.stepSeconds;
     this.#events = options.events ?? new GameEventLog();
     this.#tricks = new TrickFlight(options.config.tricks);
+    this.#boost = new Boost(options.config.boost);
     this.#halfHeight = options.config.capsule.height / 2;
     this.#motion = { heading: options.spawn.heading, velocity: { x: 0, y: 0, z: 0 } };
     this.#standAt(options.spawn);
@@ -170,6 +174,18 @@ export class RiderSimulation {
   /** Ground normal while grounded, otherwise straight up. */
   get groundNormal(): Readonly<Vec3> {
     return this.#ground.normal;
+  }
+
+  /** Pushes a rider beyond top speed for a moment. A crash ends it. */
+  boost(): void {
+    if (this.#mode === 'riding') {
+      this.#boost.start();
+    }
+  }
+
+  /** Whether a boost pushes right now. */
+  get isBoosted(): boolean {
+    return this.#boost.isPushing;
   }
 
   /** The trick being performed right now. */
@@ -282,8 +298,11 @@ export class RiderSimulation {
       return;
     }
 
+    this.#boost.step(dt);
     if (this.#grounded) {
-      rideOnGround(this.#motion, input, this.#ground.normal, this.#handling, dt);
+      const handling = this.#boost.tune(this.#handling);
+      const drive = this.#boost.drive(input);
+      rideOnGround(this.#motion, drive, this.#ground.normal, handling, dt);
       this.#rememberSafePose();
     } else {
       rideInAir(this.#motion, input, this.#handling, dt);
@@ -448,6 +467,7 @@ export class RiderSimulation {
     };
     this.#grounded = false;
     this.#tricks.reset();
+    this.#boost.stop();
     this.#speed = 0;
     this.#setMode('crashed');
     this.#events.add(this.#step, { type: 'crashed', cause, impactSpeed });

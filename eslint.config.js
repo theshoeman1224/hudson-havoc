@@ -61,6 +61,7 @@ export default defineConfig(
       'src/geography/**/*.ts',
       'src/scooter/**/*.ts',
       'src/people/**/*.ts',
+      'src/pickups/**/*.ts',
       'src/traffic/**/*.ts',
       'src/world/**/*.ts',
     ],

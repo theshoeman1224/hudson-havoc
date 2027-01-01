@@ -3,6 +3,7 @@ import type { EasterEgg } from '../easter-eggs/easterEgg';
 import type { Credit } from '../geography/mapData';
 import type { GameReport, Locate } from '../game/rideGame';
 import type { SessionSummary } from '../game/sandbox';
+import type { PickupKind } from '../pickups/pickup';
 import type { Award } from '../scoring/sessionScore';
 import { awardTitle, formatPoints } from './sessionText';
 import { SpeechBubbles } from './speechBubbles';
@@ -22,6 +23,8 @@ interface SharedAward {
 const NOTHING_SHARED: SharedAward = { kind: undefined, points: 0, count: 0, at: -Infinity };
 
 /** Points have their own message; bumps are heard, not announced. */
+const PICKUP_MESSAGES: Readonly<Record<PickupKind, string>> = { gas: 'Full throttle!' };
+
 function describe(event: GameEvent): string | undefined {
   switch (event.type) {
     case 'jumped':
@@ -37,6 +40,8 @@ function describe(event: GameEvent): string | undefined {
       return 'Back on the scooter';
     case 'launched':
       return 'Pop! Up you go';
+    case 'collected':
+      return PICKUP_MESSAGES[event.pickup];
     case 'honked':
       return 'Beep beep!';
     case 'discovered':

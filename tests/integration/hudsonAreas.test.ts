@@ -9,9 +9,11 @@ import { parseChunk, parseManifest } from '../../src/geography/mapData';
 import { StreamedGround } from '../../src/geography/streamedGround';
 import { NEUTRAL_INPUT, type InputSnapshot } from '../../src/input/inputSnapshot';
 import { Crowd } from '../../src/people/crowd';
+import { PICKUP_KINDS } from '../../src/pickups/pickup';
 import { createRayHit } from '../../src/physics/physicsWorld';
 import { HUDSON_AREAS } from '../../src/world/hudson';
 import { DOG_ID, LADY_ID } from '../../src/world/neighbors';
+import { HUDSON_PICKUPS } from '../../src/world/pickupSpots';
 import { createMapPlace } from '../../src/world/place';
 import { spotsOf } from '../../src/world/playArea';
 import { HUDSON_OUTINGS } from '../../src/world/townsfolk';
@@ -239,6 +241,52 @@ describe('play areas in town', () => {
       ride.events.push(...ride.sandbox.step(NEUTRAL_INPUT).events);
     }
     expect(count(ride.events, 'spoke')).toBe(0);
+  });
+});
+
+describe('things to pick up in town', () => {
+  const lanePoints = readLanes('public', TOWN_MAP).lanes.flatMap(({ path }) =>
+    Array.from({ length: Math.ceil(path.length) }, (_, at) => {
+      const point = { x: 0, y: 0, z: 0 };
+      path.readPoint(at, point);
+      return point;
+    }),
+  );
+
+  it('lie on streets or fields, clear of everything solid, and apart from each other', async () => {
+    const problems: string[] = [];
+    const hit = createRayHit();
+    let streets = 0;
+    for (const { id, x, z } of HUDSON_PICKUPS) {
+      const others = HUDSON_PICKUPS.filter((other) => other.id !== id);
+      const nearest = Math.min(...others.map((other) => Math.hypot(other.x - x, other.z - z)));
+      if (nearest < 30) problems.push(`${id}: ${nearest.toFixed(0)} m from the next`);
+      const lane = Math.min(...lanePoints.map((at) => Math.hypot(at.x - x, at.z - z)));
+      if (lane < 1.5) streets += 1;
+      else if (lane < 15) problems.push(`${id}: ${lane.toFixed(1)} m beside a lane`);
+      const ground = await groundAround(x, z);
+      const y = ground.heightAt(x, z);
+      for (const [dx, dz] of [
+        [0, 0],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const at = { x: x + dx, z: z + dz };
+        const isHit = harness.world.castRay({ ...at, y: y + 30 }, { ...at, y: y - 5 }, hit);
+        if (!isHit || Math.abs(hit.point.y - y) > 0.5) problems.push(`${id}: blocked`);
+      }
+      ground.dispose();
+    }
+    expect(problems).toEqual([]);
+    expect(streets / HUDSON_PICKUPS.length).toBeGreaterThan(0.9);
+  });
+
+  it('include one of each kind close to the start', () => {
+    const { x, z } = MAP.spawn;
+    const near = HUDSON_PICKUPS.filter((spot) => Math.hypot(spot.x - x, spot.z - z) < 130);
+    expect(new Set(near.map(({ kind }) => kind))).toEqual(new Set(PICKUP_KINDS));
   });
 });
 

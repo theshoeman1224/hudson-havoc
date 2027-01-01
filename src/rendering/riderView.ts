@@ -9,6 +9,7 @@ import type { Pose, Vec3 } from '../core/pose';
 import type { ActiveTrick } from '../scooter/tricks';
 import { RiderAnimator, SKELETON, type RidingMotion } from '../player/riderAnimator';
 import type { ScooterId } from '../config/scooters';
+import { buildFlame } from './pickupModels';
 import { buildScooter } from './scooterModels';
 import { RiderRig } from './character/riderRig';
 import { applyPose } from './worldView';
@@ -17,6 +18,9 @@ const TILT_RATE = 10;
 const MAX_LEAN = 0.38;
 const LEAN_PER_TURN = 0.022;
 const SHADOW_HEIGHT = 0.04;
+/** Where flames leave the scooter: above the ground, and behind its middle. */
+const FLAME_HEIGHT = 0.24;
+const FLAME_BACK = 0.7;
 const SHADOW_FADE_HEIGHT = 12;
 
 /** Flips and spins turn around this height, roughly the rider's middle. */
@@ -29,6 +33,7 @@ export interface RidingPresentation extends Omit<RidingMotion, 'tuck'> {
   readonly heading: number;
   readonly groundNormal: Readonly<Vec3>;
   readonly trick: ActiveTrick | undefined;
+  readonly isBoosted: boolean;
 }
 
 /** Heights of the tumbling bodies' centers above the ground, before the crash. */
@@ -54,6 +59,9 @@ export class RiderView {
   readonly #heights: WreckHeights;
   readonly #shadow: Mesh;
   readonly #shadowMaterial: StandardMaterial;
+  /** Comes out of the back of the scooter during a boost. */
+  readonly #flame: Mesh;
+  #flameSeconds = 0;
   #lean = 0;
   #pitch = 0;
   #trick: ActiveTrick | undefined;
@@ -83,6 +91,14 @@ export class RiderView {
     }
     deck.parent = this.#whip;
     deck.position.z = -SKELETON.columnZ;
+
+    const fire = new StandardMaterial('flame', scene);
+    fire.disableLighting = true;
+    fire.emissiveColor = Color3.White();
+    this.#flame = buildFlame(scene, fire);
+    this.#flame.parent = this.#whip;
+    this.#flame.position.set(0, FLAME_HEIGHT, -SKELETON.columnZ - FLAME_BACK);
+    this.#flame.setEnabled(false);
 
     this.#shadowMaterial = new StandardMaterial('rider-shadow', scene);
     this.#shadowMaterial.diffuseColor = Color3.Black();
@@ -126,6 +142,7 @@ export class RiderView {
     this.#attach(this.#scooter, this.#heights.scooter);
     const tuck = this.#turnTrick(state.trick, seconds);
     this.#animator.ride({ ...state, tuck }, seconds);
+    this.#burn(state.isBoosted, seconds);
     this.#rig.setShocked(false);
     this.#applyPose(true);
   }
@@ -137,6 +154,7 @@ export class RiderView {
     applyPose(this.#rider, rider);
     applyPose(this.#scooter, scooter);
     this.#animator.crash(crashSeconds);
+    this.#burn(false, 0);
     this.#rig.setShocked(true);
     this.#applyPose(false);
     this.#lean = 0;
@@ -151,6 +169,16 @@ export class RiderView {
       this.#shadow.position.set(x, groundY + SHADOW_HEIGHT, z);
       this.#shadowMaterial.alpha = 0.4 * Math.max(0.35, 1 - height / SHADOW_FADE_HEIGHT);
     }
+  }
+
+  #burn(isOn: boolean, seconds: number): void {
+    if (this.#flame.isEnabled() !== isOn) {
+      this.#flame.setEnabled(isOn);
+    }
+    this.#flameSeconds += seconds;
+    const flicker =
+      Math.sin(this.#flameSeconds * 47) * 0.2 + Math.sin(this.#flameSeconds * 71) * 0.15;
+    this.#flame.scaling.set(1 - flicker * 0.4, 1 - flicker * 0.4, 1 + flicker);
   }
 
   /** Turns the models as far as the trick has got, and returns how far the feet are pulled up. */

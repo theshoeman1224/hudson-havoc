@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { HANDLING, RIDER, SIMULATION } from '../../src/config/gameConfig';
+import { BOOST, HANDLING, RIDER, SIMULATION } from '../../src/config/gameConfig';
 import { jumpHeight, SCOOTERS } from '../../src/config/scooters';
 import type { GameEvent } from '../../src/core/gameEvent';
 import type { Vec3 } from '../../src/core/pose';
@@ -119,6 +119,55 @@ describe('scooter tuning on flat ground', () => {
     expect(footOf(rider).y).toBeCloseTo(5, 1);
     run(rider, 1.5);
     expect(typesOf(events)).toEqual(['jumped', 'landed']);
+  });
+});
+
+describe('a boost', () => {
+  const TOP = HANDLING.maxSpeed;
+
+  it('pushes beyond top speed for 5 s without throttle, and then wears off slowly', () => {
+    const rider = createRider([
+      { ...FLOOR, shape: { kind: 'box', size: { x: 20, y: 1, z: 900 } } },
+    ]);
+    run(rider, 0.5);
+    rider.boost();
+    run(rider, 2);
+    expect(rider.speed).toBeCloseTo(TOP * (1 + BOOST.extraShare), 1);
+    run(rider, 2.9);
+    expect(rider.speed).toBeCloseTo(TOP * (1 + BOOST.extraShare), 1);
+    // From here on the rider has to hold the throttle.
+    run(rider, 2.6, GO);
+    expect(rider.speed).toBeGreaterThan(TOP * 1.2);
+    expect(rider.speed).toBeLessThan(TOP * 1.4);
+    run(rider, 3, GO);
+    expect(rider.speed).toBeCloseTo(TOP, 1);
+    expect(events).toEqual([]);
+  });
+
+  it('obeys the brake', () => {
+    const rider = createRider([FLOOR]);
+    run(rider, 0.5);
+    rider.boost();
+    run(rider, 1);
+    run(rider, 1.2, BRAKE);
+    expect(rider.speed).toBeLessThan(1);
+  });
+
+  it('ends in a crash, even for a boosted Quackzilla, which goes through no wall', () => {
+    for (const handling of [HANDLING, SCOOTERS.quackzilla.handling]) {
+      harness.replaceWorld();
+      events = [];
+      const rider = createRider([FLOOR, wallAt(90)]);
+      rider.setHandling(handling);
+      run(rider, 0.5);
+      rider.boost();
+      runUntil(rider, () => rider.mode === 'crashed');
+      expect(rider.isBoosted).toBe(false);
+      runUntil(rider, () => rider.mode === 'riding');
+      expect(footOf(rider).z).toBeLessThan(90);
+      run(rider, 1);
+      expect(rider.speed).toBeCloseTo(0, 1);
+    }
   });
 });
 

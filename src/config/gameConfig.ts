@@ -8,6 +8,8 @@ import type { StickConfig } from '../input/thumbStick';
 import type { Quality, TrafficLevel } from '../platform/localSettings';
 import type { CrowdConfig } from '../people/crowd';
 import type { RiderConfig } from '../player/riderSimulation';
+import type { PickupConfig } from '../pickups/pickups';
+import type { BoostConfig } from '../scooter/boost';
 import type { ScoreConfig } from '../scoring/sessionScore';
 import type { TrafficConfig } from '../traffic/trafficSimulation';
 
@@ -35,11 +37,21 @@ export const HANDLING: HandlingConfig = {
   jumpSpeed: 9,
 };
 
+/** The duration was set by the user, the rest is proposed. */
+export const BOOST: BoostConfig = {
+  seconds: 5,
+  fadeSeconds: 5,
+  extraShare: 0.6,
+  mostExtra: 12,
+  acceleration: 20,
+};
+
 export const RIDER: RiderConfig = {
   capsule: { kind: 'capsule', radius: 0.35, height: 1.7 },
   mass: 80,
   gravity: -SIMULATION.gravity.y,
   // A plain Classic jump lasts about one second: enough for any one trick, but not for two.
+  boost: BOOST,
   tricks: {
     seconds: { tailwhip: 0.5, spin: 0.6, backflip: 0.7, frontflip: 0.7 },
     cleanShare: 0.8,
@@ -151,6 +163,9 @@ export const TRAFFIC: TrafficConfig = {
   hornPace: 0.6,
   hornGapSeconds: 3,
 };
+
+/** Proposed values. */
+export const PICKUPS: PickupConfig = { reach: 2, height: 2.2, returnSeconds: 20, sight: 150 };
 
 /** Largest number of vehicles at a time, by the setting in the pause menu. */
 export const TRAFFIC_LIMITS: Readonly<Record<TrafficLevel, number>> = {

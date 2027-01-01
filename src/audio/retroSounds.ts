@@ -17,6 +17,7 @@ export type SoundName =
   | 'jingle-horn'
   | 'chatter'
   | 'boing'
+  | 'turbo'
   | 'recovery';
 
 /** Loudness per sound, balanced by measurement so that none of them sticks out. */
@@ -37,6 +38,7 @@ const LEVELS: Readonly<Record<SoundName | 'motor' | 'rolling', number>> = {
   'jingle-horn': 1.15,
   chatter: 1.1,
   boing: 1.3,
+  turbo: 1,
   recovery: 1.47,
   // 10% below the measured balance: a lasting hum tires the ear sooner than an effect.
   motor: 0.441,
@@ -230,6 +232,12 @@ const RECIPES: Readonly<Record<SoundName, (output: AudioNode, at: number) => voi
       const start = at + 0.09 + index * 0.1;
       beep(output, start, { from, to: from * 2.4, seconds: 0.13, peak: 0.26, lowpass: 5000 });
     });
+  },
+  // Two gulps of fuel, and off.
+  turbo: (output, at) => {
+    beep(output, at, { from: 165, to: 247, seconds: 0.08, peak: 0.25, lowpass: 2000 });
+    beep(output, at + 0.1, { from: 185, to: 277, seconds: 0.08, peak: 0.25, lowpass: 2000 });
+    beep(output, at + 0.22, { from: 110, to: 1175, seconds: 0.55, peak: 0.24, lowpass: 4500 });
   },
   recovery: (output, at) => {
     melody(output, at, [262, 330, 392, 523, 659, 784], 0.07, 0.26);
