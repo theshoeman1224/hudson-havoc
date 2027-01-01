@@ -410,16 +410,7 @@ function torso(s: Sculptor, woman: boolean, rock: boolean): void {
     [0, 0.223, 0.218, 0.263 * w, 0.257 * w, 0.183, 0.058],
     0.718,
   );
-  s.band(ink, 0.941, -0.02, 0.465, 0.082, 0.343);
-  for (const j of [-1, 1]) {
-    for (let i = -3; i <= 3; i++)
-      oval(
-        s,
-        rock ? silver : violet,
-        [0.23 * Math.sin(i * 0.42), 0.942, j * 0.172 * Math.cos(i * 0.42) - 0.02],
-        0.024,
-      );
-  }
+  belt(s, rock);
   if (rock) {
     s.patch(red, [
       [-0.085, 1.398, 0.202],
@@ -598,4 +589,17 @@ export function buildStreetwear(
     upperArm: sleeve,
     forearm: hand,
   };
+}
+
+function belt(s: Sculptor, rock: boolean): void {
+  s.band(ink, 0.941, -0.02, 0.465, 0.082, 0.343);
+  for (const j of [-1, 1]) {
+    for (let i = -3; i <= 3; i++)
+      oval(
+        s,
+        rock ? silver : violet,
+        [0.23 * Math.sin(i * 0.42), 0.942, j * 0.172 * Math.cos(i * 0.42) - 0.02],
+        0.024,
+      );
+  }
 }
