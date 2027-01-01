@@ -81,38 +81,8 @@ def lanes_of(
     """`source` has the streets as they were mapped, where junctions share points exactly; `roads`
     has the same ones where they are drawn."""
     pieces = _pieces(source, roads, contains)
-    arms: dict[Any, int] = defaultdict(int)
-    widths: dict[Any, float] = defaultdict(float)
-    for piece in pieces:
-        for end in piece.ends:
-            arms[end] += 1
-            widths[end] = max(widths[end], piece.width)
-
-    def setback(end: Any) -> float:
-        if arms[end] == 1:
-            return _DEAD_END
-        return 1.0 if arms[end] == 2 else widths[end] / 2 + 3
-
-    # Junctions close to each other become one.
-    leader: dict[Any, Any] = {}
-
-    def find(end: Any) -> Any:
-        while end in leader:
-            end = leader[end]
-        return end
-
+    kept, find = _merge_junctions(pieces)
     lanes: list[_Lane] = []
-    kept: list[_Piece] = []
-    for piece in pieces:
-        piece.trims = [setback(end) for end in piece.ends]
-        if _length(piece.line) - sum(piece.trims) >= _SHORTEST:
-            kept.append(piece)
-            continue
-        first, second = map(find, piece.ends)
-        # A short dead end is dropped.
-        if first != second and 1 not in (arms[piece.ends[0]], arms[piece.ends[1]]):
-            leader[first] = second
-    _divide(kept, find)
     for index, piece in enumerate(kept):
         line = _rounded(_trimmed(piece.line, *piece.trims))
         offset = _offset(piece)
@@ -151,6 +121,41 @@ def lanes_of(
             for turn in turns
         ],
     }
+
+
+def _merge_junctions(pieces: list[_Piece]) -> tuple[list[_Piece], Callable[[Any], Any]]:
+    arms: dict[Any, int] = defaultdict(int)
+    widths: dict[Any, float] = defaultdict(float)
+    for piece in pieces:
+        for end in piece.ends:
+            arms[end] += 1
+            widths[end] = max(widths[end], piece.width)
+
+    def setback(end: Any) -> float:
+        if arms[end] == 1:
+            return _DEAD_END
+        return 1.0 if arms[end] == 2 else widths[end] / 2 + 3
+
+    # Junctions close to each other become one.
+    leader: dict[Any, Any] = {}
+
+    def find(end: Any) -> Any:
+        while end in leader:
+            end = leader[end]
+        return end
+
+    kept: list[_Piece] = []
+    for piece in pieces:
+        piece.trims = [setback(end) for end in piece.ends]
+        if _length(piece.line) - sum(piece.trims) >= _SHORTEST:
+            kept.append(piece)
+            continue
+        first, second = map(find, piece.ends)
+        # A short dead end is dropped.
+        if first != second and 1 not in (arms[piece.ends[0]], arms[piece.ends[1]]):
+            leader[first] = second
+    _divide(kept, find)
+    return kept, find
 
 
 def _pieces(source: list[Road], roads: list[Road], contains: Any) -> list[_Piece]:
