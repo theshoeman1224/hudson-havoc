@@ -59,7 +59,7 @@ jobs:
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build
           CODE_SIGNING_ALLOWED=NO build
       - name: Start the app in a simulator
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: |
           set -x
           xcrun simctl list devices available

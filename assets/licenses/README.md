@@ -7,7 +7,7 @@ Runtime code shipped to players:
 | Babylon.js (`@babylonjs/core`) | 9.40.0 | Apache-2.0 | https://github.com/BabylonJS/Babylon.js |
 | Havok Physics for the web (`@babylonjs/havok`) | 1.3.14 | MIT (per package LICENSE) | https://www.npmjs.com/package/@babylonjs/havok |
 | Capacitor (`@capacitor/core`, `android`, `ios`), apps only | 9.2.1 | MIT | https://github.com/ionic-team/capacitor |
-| AndroidX and Cordova for Android, Android app only | See `android/app/gradle.lockfile` | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| AndroidX and Cordova for Android, Android app only | See `android/gradle.lockfile` | Apache-2.0 | https://developer.android.com/jetpack/androidx |
 
 Map data shipped to players, for the area listed in `tools/world-generator/maps/hudson/map.json`:
 

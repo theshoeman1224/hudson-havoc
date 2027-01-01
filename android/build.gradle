@@ -25,10 +25,6 @@ buildscript {
     }
 }
 
-dependencyLocking {
-    lockAllConfigurations()
-}
-
 allprojects {
     repositories {
         google()

@@ -14,7 +14,8 @@ def iphone_for(runtimes: dict[str, list[dict[str, str]]], wanted: tuple[int, int
     fitting = []
     for runtime, devices in runtimes.items():
         match = re.search(r"\.iOS-(\d+)-(\d+)", runtime)
-        phones = [device["udid"] for device in devices if device["name"].startswith("iPhone")]
+        # Plain models such as "iPhone 17"; a folding one has two displays, which confuses screenshots.
+        phones = [device["udid"] for device in devices if re.match(r"iPhone \d", device["name"])]
         if match and phones:
             version = int(match[1]), int(match[2])
             if version <= wanted:
