@@ -283,16 +283,22 @@ export class TrafficSimulation {
 
   #remove(rider: Readonly<Vec3>, removed: Vehicle[]): void {
     const { vanishBeyond, appearFrom, stuckSeconds } = this.#config;
-    for (const driver of [...this.#drivers]) {
+    // Keep the original order. Only write to slots already visited by the iterator.
+    let kept = 0;
+    for (const driver of this.#drivers) {
       const { x, z } = driver.track.current.position;
       const distance = Math.hypot(x - rider.x, z - rider.z);
       const isUnwanted =
-        this.#drivers.length > this.#limit || driver.stoodSeconds > stuckSeconds || !driver.turn;
+        this.#drivers.length - removed.length > this.#limit ||
+        driver.stoodSeconds > stuckSeconds ||
+        !driver.turn;
       if (distance > vanishBeyond || !this.#isOpen(x, z) || (isUnwanted && distance > appearFrom)) {
-        this.#drivers.splice(this.#drivers.indexOf(driver), 1);
         removed.push(driver);
+      } else {
+        this.#drivers[kept++] = driver;
       }
     }
+    this.#drivers.length = kept;
   }
 
   /** Mostly straight on. */

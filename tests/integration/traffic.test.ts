@@ -96,6 +96,22 @@ describe('traffic on the town map', () => {
     );
   });
 
+  it('removes every vehicle in a closed area in order on the first cleanup', () => {
+    let open = true;
+    const traffic = createTraffic(LANES, { isOpen: () => open });
+    const { added } = traffic.step(watching(0, 0));
+    expect(added.length).toBeGreaterThan(1);
+    open = false;
+    for (let step = 0; step < 60; step += 1) {
+      const { removed } = traffic.step(watching(0, 0));
+      if (removed.length) {
+        expect(removed.map((vehicle) => vehicle.id)).toEqual(added.map((vehicle) => vehicle.id));
+        break;
+      }
+    }
+    expect(traffic.vehicles).toHaveLength(0);
+  });
+
   it('thins out without vanishing in front of the rider', () => {
     const traffic = createTraffic(LANES, { limit: 20 });
     traffic.step(watching(0, 0));
