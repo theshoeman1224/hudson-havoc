@@ -2,7 +2,7 @@
 
 An original, browser-first 3D scooter arcade sandbox set in a stylized Hudson, New Hampshire. Working title.
 
-**Status: M7 implemented.** Choose a rider and one of four outfits, then explore 3.3 x 1.4 km of the real town by keyboard or
+**Status: M8 implemented: a playable web release, and phone apps to build yourself.** Play at https://hudson-havoc.pages.dev. Choose a rider and one of four outfits, then explore 3.3 x 1.4 km of the real town by keyboard or
 touch: streets, hills, trees, simple buildings and moving traffic. Parks and fields hold ramps, things to knock over, giant toasters
 and eight hidden jokes for a session score. The pause menu also opens a small fictional test block. See [ROADMAP.md](ROADMAP.md).
 
@@ -28,6 +28,21 @@ The game remembers both choices on this browser. All eight combinations ride the
 The game also pauses itself when you switch apps or tabs. The pause menu has volume and mute, graphics quality, the amount of traffic, live
 performance numbers and a 30-second performance test. These choices are remembered in the browser; scores never are.
 
+## Install and play offline
+
+- **Website:** after one visit the game also opens without a connection, with the parts of town you have seen. Install it with the icon
+  in the address bar (Chrome, Edge), **Add to Home screen** (Android), or **Share → Add to Home Screen** (iPhone).
+- **Android and iOS apps:** the same game with the whole town on board. They are not in any store; see [releasing](docs/release.md).
+
+| Where | State |
+|---|---|
+| Chrome, Edge, Firefox on a computer | Tested automatically in Chromium and Firefox with every change |
+| Firefox on Android | An earlier version checked by a person on a Samsung S24 Ultra |
+| Chrome on Android | Emulated only |
+| Safari on iPhone and Mac | Its engine is tested automatically on Linux; never tried on a real device |
+| Android app | Built, and ridden in an Android 17 emulator; never tried on a phone. Needs Android 8 or later |
+| iOS app | Built, and started in a simulator; never tried on an iPhone. Needs iOS 16 or later |
+
 ## Setup
 
 Requires Node.js 22.13 or newer (22 is used in CI) and npm. Developed on Linux.
@@ -52,13 +67,17 @@ npm run dev                               # http://localhost:5317
 | `npm run test:e2e` | Browser tests (Playwright) against a fresh production build |
 | `node tools/render-wardrobe.mjs` | Regenerate the wardrobe previews from the 3D rig in local Playwright Chromium after art or option order changes |
 | `npm run bench` | Desktop performance baseline; writes `benchmark-results/latest.json` |
+| `npm run deploy` / `npm run smoke` | Publish the website / check what is published; see [releasing](docs/release.md) |
+| `npm run app:android` | Android app for testing; needs the Android SDK and Node.js 24 |
+| `npm run app:sync` | Copy a fresh build into `android/` and `ios/` |
+| `node tools/render-icons.mjs` | Redraw all icons from `public/icons/icon.svg` |
 | `npm run check` | Every quality gate in sequence |
 | `npm run dev:lan` / `npm run preview:lan` | Same servers, **exposed to your local network** for phone testing |
 
 URL options: `?props=200` sets the number of loose crates and balls on the test block (0–500, default 24) besides the fixed cones, bins, pins and beach balls, `?dpr=1` overrides the pixel density
 cap of the chosen quality (0.5–3), `?map=test-block` starts on the test block instead of in town, `?traffic=40` sets the largest number of vehicles there (0–60), and `?test=600` runs a hands-free performance test of that many seconds (1–900).
 
-### Development preview on Cloudflare Pages
+### Website on Cloudflare Pages
 
 Live at https://hudson-havoc.pages.dev. `npm run deploy` builds and publishes `dist/` there. The page is **public** to
 anyone with the address, although search engines are asked not to index it. One-time setup for a
@@ -101,7 +120,9 @@ E2E_WEBKIT=1 npm run test:e2e
 | `src/world/` | Play areas of the town and the test block: objects, gadgets and discoveries as data; topple detection |
 | `src/rendering/` | WebGL 2 engine, world and rider visuals |
 | `src/game/` | `sandbox.ts` holds one session's rules; `rideGame.ts` runs the loop and draws |
-| `src/platform/`, `src/ui/` | Page lifecycle and saved settings; HUD, menu and styles |
+| `src/offline/` | Service worker: which files to save, and when to use them |
+| `src/platform/`, `src/ui/` | Page lifecycle, saved settings, offline support and phone apps; HUD, menu and styles |
+| `android/`, `ios/` | Native projects around the web build (Capacitor) |
 | `tools/world-generator/` | Offline map generator in Python with its data; see its [README](tools/world-generator/README.md) |
 | `public/world/`, `public/assets/world/` | Generated files. Do not edit; run the generator |
 | `tests/` | `unit/`, `integration/` (real Havok), `e2e/` |
@@ -117,6 +138,7 @@ Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town
 - Browsers allow sound only after an input, and a touch counts when the finger lifts. On a phone the first ride is silent until then.
 - The town map shows roofs, trees and pavement as measured in 2020; windows, doors, lane lines and most wall colors are invented. Water can be ridden on. The map has not been tried on a phone.
 - Traffic follows simplified rules: no overtaking, parking or traffic lights, and one lane per direction everywhere.
+- The game is not playable with a screen reader or without seeing the ride. Menus work with the keyboard alone.
 - WebGL 2 is required. Unsupported browsers get an explanatory message.
 
 ## Documentation
@@ -128,8 +150,9 @@ Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town
   [character and costumes](docs/decisions/0005-character-and-costumes.md), [sound](docs/decisions/0006-sound.md),
   [scoring and sandbox](docs/decisions/0007-scoring-and-sandbox.md), [rider selection](docs/decisions/0008-wardrobe.md),
   [geographic data and streaming](docs/decisions/0009-geographic-data-and-streaming.md), [traffic](docs/decisions/0010-traffic.md),
-  [town map and play areas](docs/decisions/0011-town-map-and-play-areas.md)
-- Testing: [M7 baseline](docs/testing/m7-baseline.md), [M6](docs/testing/m6-baseline.md), [M5](docs/testing/m5-baseline.md), [M4](docs/testing/m4-baseline.md), [M3](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md), [checks for a person](docs/testing/manual-checks.md)
+  [town map and play areas](docs/decisions/0011-town-map-and-play-areas.md),
+  [release and phone apps](docs/decisions/0012-release-and-phone-apps.md)
+- Testing: [M8 baseline](docs/testing/m8-baseline.md), [M7](docs/testing/m7-baseline.md), [M6](docs/testing/m6-baseline.md), [M5](docs/testing/m5-baseline.md), [M4](docs/testing/m4-baseline.md), [M3](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md), [checks for a person](docs/testing/manual-checks.md)
 - [Third-party notices](assets/licenses/README.md)
 
 The town map contains information from OpenStreetMap, © OpenStreetMap contributors, available under the

@@ -38,7 +38,9 @@ async function checkPlaying(browser) {
     if (answer.status() >= 400) errors.push(`${answer.status()} ${answer.url()}`);
   });
   const ui = page.locator('#ui-root');
-  const playing = () => page.locator('#ui-root[data-state=playing]').waitFor({ timeout: 60_000 });
+  // Without a size of its own, this element never counts as visible.
+  const playing = () =>
+    page.locator('#ui-root[data-state=playing]').waitFor({ state: 'attached', timeout: 60_000 });
   const read = (name) => ui.getAttribute(`data-${name}`);
   await page.goto(root.href, { timeout: 60_000 });
   await playing();
