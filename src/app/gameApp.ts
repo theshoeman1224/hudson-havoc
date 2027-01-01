@@ -66,9 +66,13 @@ export class GameApp {
     this.#mapId = options.mapId;
     this.#touchRoot.className = 'touch-controls';
     root.append(this.#touchRoot);
-    this.#hud = new Hud(root, () => {
-      this.#pause();
-    });
+    this.#hud = new Hud(
+      root,
+      () => {
+        this.#pause();
+      },
+      () => void this.#player.preview(),
+    );
     this.#hud.setStatsVisible(this.#settings.showStats);
     this.#menu = new Menu(root, this.#settings, {
       resume: () => {
@@ -239,7 +243,18 @@ export class GameApp {
     this.#state = state;
     this.#root.dataset.state = state;
     this.#hud.setVisible(state === 'playing' || state === 'testing');
+    this.#showSoundButton();
     this.#touchRoot.hidden = state !== 'playing';
+  }
+
+  /**
+   * iPhones only allow sound after a tap, and sliding a thumb over the stick is not one. Without this
+   * button, somebody who just rides never hears anything.
+   */
+  #showSoundButton(): void {
+    this.#hud.setSoundBlocked(
+      this.#usesTouch && this.#state === 'playing' && this.#player.needsTap,
+    );
   }
 
   #releaseInput(): void {
@@ -312,6 +327,7 @@ export class GameApp {
   #publish(report: GameReport): void {
     const { rider, native, session } = report;
     this.#hud.showReport(report);
+    this.#showSoundButton();
     Object.assign(this.#root.dataset, {
       steps: String(report.steps),
       mode: rider.mode,

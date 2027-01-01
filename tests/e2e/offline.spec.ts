@@ -183,8 +183,13 @@ test('moves on to a new version, and forgets the old one', async ({ page, contex
   await expect.poll(() => savedVersions(page)).toContain('app-next');
   await page.close();
   const later = await context.newPage();
-  await play(later);
-  await expect.poll(() => savedVersions(later)).toEqual(['app-next']);
+  // The closed page may count as open for a moment longer, and then this visit still belongs to the
+  // old version. Leaving and coming back is another visit.
+  await expect(async () => {
+    await later.goto('about:blank');
+    await play(later);
+    await expect.poll(() => savedVersions(later), { timeout: 3000 }).toEqual(['app-next']);
+  }).toPass();
   await host.stop();
   await later.reload();
   await expect(later).toHaveTitle('New: Hudson Scooter Simulator');
