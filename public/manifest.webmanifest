@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Hudson Scooter Simulator",
+  "short_name": "Hudson Scooter",
+  "description": "Ride an electric scooter through a cartoon Hudson, New Hampshire.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#8ec5e8",
+  "theme_color": "#8ec5e8",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

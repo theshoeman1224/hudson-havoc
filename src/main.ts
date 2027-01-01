@@ -1,6 +1,7 @@
 import './ui/styles.css';
 import { GameApp } from './app/gameApp';
 import { parseUrlOptions } from './config/gameConfig';
+import { enableOfflinePlay } from './platform/offlineSupport';
 
 function requireElement<T extends HTMLElement>(id: string, type: new () => T): T {
   const element = document.getElementById(id);
@@ -16,4 +17,4 @@ const app = new GameApp(
   requireElement('ui-root', HTMLDivElement),
   options,
 );
-void app.start(options.testSeconds);
+void app.start(options.testSeconds).then(enableOfflinePlay);
