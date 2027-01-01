@@ -195,21 +195,9 @@ def measure_streets(survey: Survey, roads: list[tuple[int, Polygon]]) -> dict[st
             for along in np.arange(2, length - 1, 4):
                 x = ax + (bx - ax) * along / length - (bz - az) / length * offsets
                 z = az + (bz - az) * along / length + (bx - ax) / length * offsets
-                column = ((x - survey.west) / CELL).astype(int)
-                row = ((z - survey.south) / CELL).astype(int)
-                if min(column.min(), row.min()) < 0 or column.max() >= survey.columns or row.max() >= survey.rows:
-                    continue
-                paved = dark[row, column]
-                middle = int(np.argmin(np.abs(offsets) + np.where(paved, 0, 99)))
-                if not paved[middle] or abs(offsets[middle]) > 2.5:
-                    continue
-                first = last = middle
-                while first > 0 and paved[first - 1]:
-                    first -= 1
-                while last < len(paved) - 1 and paved[last + 1]:
-                    last += 1
-                if first > 0 and last < len(paved) - 1:
-                    found.append((offsets[last] - offsets[first] + 0.25, (offsets[last] + offsets[first]) / 2))
+                sample = _paved_span(survey, dark, offsets, x, z)
+                if sample is not None:
+                    found.append(sample)
         if len(found) < 4:
             continue
         width, offset = (float(np.median(values)) for values in zip(*found))
@@ -218,6 +206,28 @@ def measure_streets(survey: Survey, roads: list[tuple[int, Polygon]]) -> dict[st
         if width >= 5 and abs(offset) <= 1.5:
             result[str(road_id)] = {"width": round(width, 1), "offset": round(offset, 1)}
     return result
+
+
+def _paved_span(
+    survey: Survey, dark: np.ndarray, offsets: np.ndarray, x: np.ndarray, z: np.ndarray
+) -> tuple[float, float] | None:
+    """Width and offset of the uninterrupted pavement nearest the centre of a cross section."""
+    column = ((x - survey.west) / CELL).astype(int)
+    row = ((z - survey.south) / CELL).astype(int)
+    if min(column.min(), row.min()) < 0 or column.max() >= survey.columns or row.max() >= survey.rows:
+        return None
+    paved = dark[row, column]
+    middle = int(np.argmin(np.abs(offsets) + np.where(paved, 0, 99)))
+    if not paved[middle] or abs(offsets[middle]) > 2.5:
+        return None
+    first = last = middle
+    while first > 0 and paved[first - 1]:
+        first -= 1
+    while last < len(paved) - 1 and paved[last + 1]:
+        last += 1
+    if first == 0 or last == len(paved) - 1:
+        return None
+    return offsets[last] - offsets[first] + 0.25, (offsets[last] + offsets[first]) / 2
 
 
 def _color(survey: Survey, rows: slice, columns: slice, inside: np.ndarray) -> str | None:
