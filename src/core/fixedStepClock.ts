@@ -18,7 +18,7 @@ export class FixedStepClock {
   #accumulator = 0;
 
   constructor({ stepSeconds, maxStepsPerFrame }: FixedStepClockOptions) {
-    if (!(stepSeconds > 0) || !Number.isFinite(stepSeconds)) {
+    if (stepSeconds <= 0 || !Number.isFinite(stepSeconds)) {
       throw new RangeError('stepSeconds must be a positive finite number');
     }
     if (!Number.isInteger(maxStepsPerFrame) || maxStepsPerFrame < 1) {
