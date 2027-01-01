@@ -186,7 +186,8 @@ function sideCurls(s: Sculptor, j: number): void {
 }
 
 function head(s: Sculptor, woman: boolean, rock: boolean): void {
-  const hair = rock && woman ? '#111118' : rock ? '#251e2a' : '#1d1930',
+  const rockerHair = woman ? '#111118' : '#251e2a';
+  const hair = rock ? rockerHair : '#1d1930',
     light = rock ? '#483041' : '#392f55';
   oval(s, skin, [0, 1.688, 0.035], woman ? 0.478 : 0.511, 0.512, 0.47);
 
