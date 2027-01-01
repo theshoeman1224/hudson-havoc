@@ -162,32 +162,39 @@ def _pieces(source: list[Road], roads: list[Road], contains: Any) -> list[_Piece
     drawn = {road.id: road for road in roads}
     streets = [road for road in source if road.is_street and road.id in drawn]
 
-    def key(point: Point) -> tuple[int, int]:
-        return round(point[0] * 100), round(point[1] * 100)
-
     uses: dict[tuple[int, int], int] = defaultdict(int)
     for road in streets:
         for index, point in enumerate(road.line):
             # An end always splits; a street that goes on under another id gets a joint there.
-            uses[key(point)] += 2 if index in (0, len(road.line) - 1) else 1
+            uses[_node_key(point)] += 2 if index in (0, len(road.line) - 1) else 1
     pieces = []
     for road in streets:
         there = drawn[road.id]
         if len(there.line) != len(road.line):
             raise ValueError(f"way {road.id}: the drawn street has other points than its source")
-        cuts = [index for index, point in enumerate(road.line) if uses[key(point)] >= 2]
-        for first, last in zip(cuts, cuts[1:]):
-            line = there.line[first : last + 1]
-            ends = [key(road.line[first]), key(road.line[last])]
-            if road.oneway < 0:
-                line, ends = line[::-1], ends[::-1]
-            for part, starts, stops in _inside(line, contains):
-                # Where the map ends there is no junction, so each such end gets a name of its own.
-                names = [
-                    ends[0] if starts else ("edge", road.id, first, key(part[0])),
-                    ends[1] if stops else ("edge", road.id, first, key(part[-1])),
-                ]
-                pieces.append(_Piece(part, names, there.width, road.highway, road.oneway != 0))
+        cuts = [index for index, point in enumerate(road.line) if uses[_node_key(point)] >= 2]
+        pieces.extend(_split_street(road, there, cuts, contains))
+    return pieces
+
+
+def _node_key(point: Point) -> tuple[int, int]:
+    return round(point[0] * 100), round(point[1] * 100)
+
+
+def _split_street(road: Road, drawn: Road, cuts: list[int], contains: Any) -> list[_Piece]:
+    pieces = []
+    for first, last in zip(cuts, cuts[1:]):
+        line = drawn.line[first : last + 1]
+        ends = [_node_key(road.line[first]), _node_key(road.line[last])]
+        if road.oneway < 0:
+            line, ends = line[::-1], ends[::-1]
+        for part, starts, stops in _inside(line, contains):
+            # Where the map ends there is no junction, so each such end gets a name of its own.
+            names = [
+                ends[0] if starts else ("edge", road.id, first, _node_key(part[0])),
+                ends[1] if stops else ("edge", road.id, first, _node_key(part[-1])),
+            ]
+            pieces.append(_Piece(part, names, drawn.width, road.highway, road.oneway != 0))
     return pieces
 
 
