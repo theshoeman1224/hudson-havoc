@@ -501,33 +501,26 @@ export class TrafficSimulation {
       if (other === driver) {
         continue;
       }
-      const { turn: theirs, leaving } = other;
-      const isAhead = other.lane === driver.lane && other.distance > driver.distance;
-      if (isAhead && !other.onTurn && !other.hasWay) {
-        return false;
-      }
-      if (theirs && (other.onTurn || other.hasWay)) {
-        if (turn.conflicts.has(theirs)) {
-          return false;
-        }
-        if (theirs.to === turn.to) {
-          taken += other.shape.length + this.#config.gapMeters;
-        }
-      }
-      if (leaving && turn.conflicts.has(leaving)) {
-        return false;
+      if (this.#blocksTurn(other, driver, turn)) return false;
+      if (other.turn?.to === turn.to && (other.onTurn || other.hasWay)) {
+        taken += other.shape.length + this.#config.gapMeters;
       }
       if (other.lane === turn.to && !other.onTurn && (other.speed < 3 || isShort)) {
         room = Math.min(room, other.distance - other.shape.length);
       }
-      const isRival =
-        theirs && !other.onTurn && other.lane !== driver.lane && turn.conflicts.has(theirs);
-      if (isRival && this.#goesFirst(other, theirs, driver, turn)) {
-        return false;
-      }
     }
     // Never stop in the middle of a junction because the street behind it is full.
     return room - taken >= driver.shape.length + this.#config.gapMeters;
+  }
+
+  #blocksTurn(other: Driver, driver: Driver, turn: Turn): boolean {
+    const { turn: theirs, leaving } = other;
+    if (leaving && turn.conflicts.has(leaving)) return true;
+    const isAhead = other.lane === driver.lane && other.distance > driver.distance;
+    if (isAhead && !other.onTurn && !other.hasWay) return true;
+    if (!theirs || !turn.conflicts.has(theirs)) return false;
+    if (other.onTurn || other.hasWay) return true;
+    return other.lane !== driver.lane && this.#goesFirst(other, theirs, driver, turn);
   }
 
   /** Whether someone who also waits for a junction or comes near it has the right of way. */
