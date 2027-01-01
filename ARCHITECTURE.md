@@ -92,6 +92,11 @@ docs/
 
 As of M8, `src/` contains `app` (session state), `offline` (service worker), `audio`, `traffic`, `geography` (generated maps), `core`, `config`, `input`, `scooter`, `scoring`, `easter-eggs`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (session rules in `Sandbox`, composition and loop), `platform` and `ui`.
 
+Since 2027-01-01, `src/people` holds the families and kids in town. `Crowd` moves them with the fixed step from a fixed seed, and is part of
+`Sandbox`. A group exists only near the rider and where the ground below all of it is loaded; its time stands still otherwise. People have
+no physics bodies. `postureOf` turns a person's state into the angles of a body, and `PeopleView` draws it: one mesh each for the body, arm
+and leg of a look, shared by everybody who has it. Ways and looks are data in `src/world/townsfolk.ts` and `src/people/looks.ts`.
+
 No folders should be created solely to match the layout before they have a purpose. Prefer straightforward modules over premature framework abstractions.
 
 ## 4. Interfaces and state

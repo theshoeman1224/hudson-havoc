@@ -6,6 +6,7 @@ import type { StreamingConfig } from '../geography/chunkStreamer';
 import type { EncounterConfig } from '../game/encounters';
 import type { StickConfig } from '../input/thumbStick';
 import type { Quality, TrafficLevel } from '../platform/localSettings';
+import type { CrowdConfig } from '../people/crowd';
 import type { RiderConfig } from '../player/riderSimulation';
 import type { ScoreConfig } from '../scoring/sessionScore';
 import type { TrafficConfig } from '../traffic/trafficSimulation';
@@ -71,6 +72,14 @@ export const ENCOUNTERS: EncounterConfig = {
   flightSteps: Math.round(1.8 / SIMULATION.stepSeconds),
   minHitSpeed: 1.5,
   clearHeight: 1.5,
+};
+
+/** Proposed values. Nobody is drawn where the haze hides everything; see MAP_HAZE. */
+export const CROWD: CrowdConfig = {
+  reach: 160,
+  turnSeconds: 2.5,
+  runSpeeds: [2.4, 4.4],
+  breakSeconds: [0.4, 3],
 };
 
 /** Proposed values. Discoveries set their own points. */

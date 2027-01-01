@@ -138,6 +138,11 @@ not crash, and it gives no points. Also requested on 2027-01-01: the lady is a s
 What they say appears in speech bubbles that come from them (also requested on 2027-01-01). As built (proposed), a bubble follows the head
 of its speaker, and waits at the edge of the screen while the speaker is out of view.
 
+Requested by the user on 2027-01-01: a few families with adults and kids walk on the sidewalks, and a bunch of kids are out on the school's
+field. As built (proposed): six families with 23 people walk back and forth on mapped sidewalks (four along the main street, one by the
+school, one downtown), and 20 kids run, stop and cheer on the big lawn southwest of the school. Everybody is invented, the school is not
+named, and nobody walks where vehicles drive.
+
 ## 8. Scoring and Easter eggs
 
 Use game events, not physics contacts directly, to award scores.

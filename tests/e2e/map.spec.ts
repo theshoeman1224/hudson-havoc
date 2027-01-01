@@ -68,6 +68,8 @@ test('opens in town, in the lot by the start house', async ({ page }) => {
   await page.goto('./');
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
   await expect(uiOf(page)).toHaveAttribute('data-map', 'hudson');
+  // Families are out for a walk nearby.
+  await expect.poll(() => numberFrom(page, 'people')).toBeGreaterThan(2);
   await expectSceneVisible(page);
   await pauseGame(page);
   await expect(page.getByRole('dialog')).toContainText('discoveries');

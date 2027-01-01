@@ -357,6 +357,7 @@ export class GameApp {
       failedChunks: String(report.map?.failed ?? 0),
       costume: this.#settings.costume,
       vehicles: String(report.vehicles),
+      people: String(report.people),
       audible: String(this.#player.isAudible),
       report: JSON.stringify(report),
     });

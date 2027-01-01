@@ -1,8 +1,11 @@
-import { ENCOUNTERS, HANDLING, RIDER, SCORE, SIMULATION } from '../config/gameConfig';
+import { CROWD, ENCOUNTERS, HANDLING, RIDER, SCORE, SIMULATION } from '../config/gameConfig';
 import { GameEventLog, type GameEvent } from '../core/gameEvent';
+import { createRandom } from '../core/random';
 import { isInside } from '../core/region';
 import { EggHunt } from '../easter-eggs/eggHunt';
 import type { InputSnapshot } from '../input/inputSnapshot';
+import { Crowd } from '../people/crowd';
+import type { Person } from '../people/person';
 import type { PhysicsWorld } from '../physics/physicsWorld';
 import { RiderSimulation } from '../player/riderSimulation';
 import type { RidePose } from '../player/safePoseHistory';
@@ -30,6 +33,8 @@ export interface SessionSummary {
   readonly found: readonly string[];
 }
 
+const CROWD_SEED = 1;
+
 /**
  * One session in a place: rider, loose objects, gadgets, discoveries and score. It knows
  * nothing about drawing, and creating a new one starts from zero. The physics world owns the
@@ -42,6 +47,7 @@ export class Sandbox {
   readonly #areas: PlayAreas;
   readonly #hunt: EggHunt;
   readonly #encounters = new Encounters(ENCOUNTERS);
+  readonly #crowd: Crowd;
   readonly #score = new SessionScore(SCORE);
   readonly #foot = { x: 0, y: 0, z: 0 };
   readonly #lastFoot = { x: 0, y: 0, z: 0 };
@@ -65,6 +71,14 @@ export class Sandbox {
     this.#vehicles = new TrafficBodies(physics);
     this.#physics = physics;
     this.#areas = new PlayAreas(physics, place.areas, ground);
+    this.#crowd = new Crowd({
+      outings: place.outings ?? [],
+      config: CROWD,
+      // Every session meets the same people at the same places.
+      random: createRandom(CROWD_SEED),
+      stepSeconds: SIMULATION.stepSeconds,
+      ground,
+    });
     this.#hunt = new EggHunt(this.areas.flatMap(({ eggs }) => eggs));
     this.rider = new RiderSimulation({
       physics,
@@ -79,6 +93,11 @@ export class Sandbox {
 
   get vehicles(): readonly Vehicle[] {
     return this.#traffic?.vehicles ?? [];
+  }
+
+  /** The people who are there right now. */
+  get people(): readonly Person[] {
+    return this.#crowd.people;
   }
 
   /** The play areas that are there right now. */
@@ -120,6 +139,7 @@ export class Sandbox {
 
     const { mode, grounded } = this.rider;
     this.rider.readFoot(this.#foot);
+    this.#crowd.step(this.#foot);
     const hunter = { foot: this.#foot, riding: mode === 'riding', grounded };
     for (const { id, points } of this.#hunt.step(hunter, events)) {
       this.#events.add(this.#step, { type: 'discovered', eggId: id, points });

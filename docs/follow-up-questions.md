@@ -35,3 +35,8 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
 ## Swapped touch controls
 
 10. Should the score and the pause button change sides too (no: only the stick and Jump do)?
+
+## Families and kids
+
+11. Are six families enough, and are they in the right places (four along the main street, one by the school, one downtown)?
+12. The kids play on the big lawn southwest of the school. Did you mean that one, or another field?
