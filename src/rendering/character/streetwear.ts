@@ -130,51 +130,59 @@ function curls(s: Sculptor): void {
     taper(s, tones[(i * 3) % 5] ?? ink, points, radii);
   }
   for (const j of [-1, 1]) {
-    for (let k = 0; k < 3; k++) {
-      const points: Point[] = [],
-        radii: number[] = [];
-      for (let n = 0; n <= 14; n++) {
-        const t = n / 14,
-          p = t * Math.PI * 0.83;
-        const u = t * 12.6 + k * 1.8;
-        points.push([
-          -0.065 + j * (0.295 + 0.065 * j) * Math.sin(p * 0.73),
-          1.895 + (0.14 + 0.046 * j) * Math.cos(p) + 0.039 * Math.sin(u) + k * 0.014,
-          0.178 - 0.11 * t + 0.053 * Math.cos(u) - k * 0.076,
-        ]);
-        radii.push(0.094 * Math.min(1, 0.58 + t * 4, 5 * (1 - t)));
-      }
-      taper(s, tones[(k + 2 + j) % 5] ?? ink, points, radii);
-    }
-    for (let k = 0; k < 2; k++) {
-      const points: Point[] = [],
-        radii: number[] = [];
-      for (let n = 0; n <= 18; n++) {
-        const t = n / 18,
-          u = t * 18.9 + j + k * 2.3;
-        points.push([
-          j * (0.268 + 0.076 * Math.sin(t * 2.08) + 0.046 * Math.cos(u)),
-          1.982 - t * (0.578 - 0.033 * k) + 0.017 * Math.sin(u),
-          0.066 + 0.048 * Math.sin(u) - 0.172 * k,
-        ]);
-        radii.push(0.058 * (1 - 0.44 * t) * Math.min(1, 8 * (1 - t)));
-      }
-      taper(s, k ? '#14141c' : '#202029', points, radii);
-    }
+    frontCurls(s, j, tones);
+    sideCurls(s, j);
+  }
+}
+
+function frontCurls(s: Sculptor, j: number, tones: readonly string[]): void {
+  for (let k = 0; k < 3; k++) {
     const points: Point[] = [],
       radii: number[] = [];
-    for (let n = 0; n <= 16; n++) {
-      const t = n / 16,
-        u = t * 15.6 + j;
+    for (let n = 0; n <= 14; n++) {
+      const t = n / 14,
+        p = t * Math.PI * 0.83;
+      const u = t * 12.6 + k * 1.8;
       points.push([
-        j * (0.211 + 0.032 * Math.cos(u) + 0.002 * t),
-        1.911 - t * (0.319 + 0.032 * j),
-        0.159 + 0.035 * Math.sin(u),
+        -0.065 + j * (0.295 + 0.065 * j) * Math.sin(p * 0.73),
+        1.895 + (0.14 + 0.046 * j) * Math.cos(p) + 0.039 * Math.sin(u) + k * 0.014,
+        0.178 - 0.11 * t + 0.053 * Math.cos(u) - k * 0.076,
       ]);
-      radii.push(0.054 * (1 - 0.56 * t) * Math.min(1, 6 * (1 - t)));
+      radii.push(0.094 * Math.min(1, 0.58 + t * 4, 5 * (1 - t)));
     }
-    taper(s, '#1b1b23', points, radii);
+    taper(s, tones[(k + 2 + j) % 5] ?? ink, points, radii);
   }
+}
+
+function sideCurls(s: Sculptor, j: number): void {
+  for (let k = 0; k < 2; k++) {
+    const points: Point[] = [],
+      radii: number[] = [];
+    for (let n = 0; n <= 18; n++) {
+      const t = n / 18,
+        u = t * 18.9 + j + k * 2.3;
+      points.push([
+        j * (0.268 + 0.076 * Math.sin(t * 2.08) + 0.046 * Math.cos(u)),
+        1.982 - t * (0.578 - 0.033 * k) + 0.017 * Math.sin(u),
+        0.066 + 0.048 * Math.sin(u) - 0.172 * k,
+      ]);
+      radii.push(0.058 * (1 - 0.44 * t) * Math.min(1, 8 * (1 - t)));
+    }
+    taper(s, k ? '#14141c' : '#202029', points, radii);
+  }
+  const points: Point[] = [],
+    radii: number[] = [];
+  for (let n = 0; n <= 16; n++) {
+    const t = n / 16,
+      u = t * 15.6 + j;
+    points.push([
+      j * (0.211 + 0.032 * Math.cos(u) + 0.002 * t),
+      1.911 - t * (0.319 + 0.032 * j),
+      0.159 + 0.035 * Math.sin(u),
+    ]);
+    radii.push(0.054 * (1 - 0.56 * t) * Math.min(1, 6 * (1 - t)));
+  }
+  taper(s, '#1b1b23', points, radii);
 }
 
 function head(s: Sculptor, woman: boolean, rock: boolean): void {
