@@ -86,6 +86,7 @@ test('never stores or sends the score', async ({ page }) => {
     'muted',
     'quality',
     'showStats',
+    'traffic',
     'version',
     'volume',
   ]);

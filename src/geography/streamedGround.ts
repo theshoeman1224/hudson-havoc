@@ -106,6 +106,11 @@ export class StreamedGround {
       : 'grass';
   }
 
+  isLoaded(x: number, z: number): boolean {
+    const { chunkSize } = this.#manifest;
+    return this.#active.has(chunkId(Math.floor(x / chunkSize), Math.floor(z / chunkSize)));
+  }
+
   /** Height of the bare ground. Only where it is loaded. */
   heightAt(x: number, z: number): number {
     const { chunkSize, terrainStep } = this.#manifest;

@@ -2,16 +2,24 @@ import { Scene } from '@babylonjs/core/scene';
 import { ChaseCamera, type SightCheck } from '../camera/chaseCamera';
 import type { RideSounds } from '../audio/rideSounds';
 import type { Appearance } from '../config/costumes';
-import { CHASE_CAMERA, MAP_HAZE, MAP_STREAMING, RIDER, SIMULATION } from '../config/gameConfig';
+import {
+  CHASE_CAMERA,
+  MAP_HAZE,
+  MAP_STREAMING,
+  RIDER,
+  SIMULATION,
+  TRAFFIC,
+} from '../config/gameConfig';
 import { FixedStepClock } from '../core/fixedStepClock';
 import { FrameRecorder, type FrameSummary } from '../core/frameRecorder';
 import type { GameEvent, GameEventType } from '../core/gameEvent';
 import { createPose, type Vec3 } from '../core/pose';
 import { PoseTrack } from '../core/poseTrack';
 import type { EasterEgg } from '../easter-eggs/easterEgg';
+import { createRandom } from '../core/random';
 import type { StreamingCounts } from '../geography/chunkStreamer';
-import { loadChunk, loadManifest } from '../geography/loadMap';
-import type { Credit } from '../geography/mapData';
+import { loadChunk, loadLanes, loadManifest } from '../geography/loadMap';
+import type { Credit, MapManifest } from '../geography/mapData';
 import { StreamedGround } from '../geography/streamedGround';
 import type { CameraDrag } from '../input/cameraDrag';
 import type { InputSource } from '../input/inputSource';
@@ -21,6 +29,8 @@ import { createRayHit, type NativeObjectCounts } from '../physics/physicsWorld';
 import type { RiderMode } from '../player/riderSimulation';
 import { CanvasFitter, createEngine } from '../rendering/createEngine';
 import { MapView } from '../rendering/mapView';
+import { TrafficView } from '../rendering/trafficView';
+import { TrafficSimulation } from '../traffic/trafficSimulation';
 import { PlaygroundView } from '../rendering/playgroundView';
 import { RiderView } from '../rendering/riderView';
 import { applyPose, WorldView } from '../rendering/worldView';
@@ -55,6 +65,7 @@ export interface GameReport extends FrameSummary {
   readonly session: SessionSummary;
   /** Only on generated maps. */
   readonly map: StreamingCounts | undefined;
+  readonly vehicles: number;
 }
 
 export interface RideGame {
@@ -67,6 +78,8 @@ export interface RideGame {
   pause(): void;
   resume(): void;
   setMaxPixelRatio(maxPixelRatio: number): void;
+  /** Changes the largest number of vehicles. */
+  setTraffic(limit: number): void;
   /** Changes looks only, at any time. */
   setAppearance(appearance: Appearance): void;
   dispose(): void;
@@ -78,6 +91,8 @@ export interface RideGameOptions {
   /** Loose crates and balls on the test block, in addition to the props that belong to the playground. */
   readonly props: number;
   readonly maxPixelRatio: number;
+  /** Largest number of vehicles. Only generated maps have streets for them. */
+  readonly traffic: number;
   readonly appearance: Appearance;
   readonly input: InputSource;
   readonly cameraDrag: CameraDrag;
@@ -103,6 +118,7 @@ interface Terrain {
   readonly surfaceAt: (position: Readonly<Vec3>) => Surface;
   /** Set on generated maps, which load while riding. */
   readonly ground?: StreamedGround;
+  readonly traffic?: TrafficSimulation | undefined;
 }
 
 function openTestBlock(worldView: WorldView, looseProps: number): Terrain {
@@ -119,9 +135,32 @@ function openTestBlock(worldView: WorldView, looseProps: number): Terrain {
   return { place, credits: [], surfaceAt };
 }
 
+/** A ride without traffic is better than none. */
+async function openTraffic(
+  manifest: MapManifest,
+  ground: StreamedGround,
+  limit: number,
+  seed: number,
+): Promise<TrafficSimulation | undefined> {
+  try {
+    return new TrafficSimulation({
+      graph: await loadLanes(manifest),
+      config: TRAFFIC,
+      limit,
+      random: createRandom(seed),
+      stepSeconds: SIMULATION.stepSeconds,
+      isOpen: (x, z) => ground.isLoaded(x, z),
+    });
+  } catch (error) {
+    console.warn('Riding without traffic', error);
+    return undefined;
+  }
+}
+
 /** Resolves once the surroundings of the starting point are there. */
 async function openMap(
   mapId: string,
+  traffic: { readonly limit: number; readonly seed: number },
   scene: Scene,
   worldView: WorldView,
   physics: HavokPhysicsWorld,
@@ -140,7 +179,10 @@ async function openMap(
   });
   worldView.setHaze(MAP_HAZE);
   const { heading, ...foot } = manifest.spawn;
-  await ground.fill(foot.x, foot.z, MAP_STREAMING.loadDistance);
+  const [vehicles] = await Promise.all([
+    openTraffic(manifest, ground, traffic.limit, traffic.seed),
+    ground.fill(foot.x, foot.z, MAP_STREAMING.loadDistance),
+  ]);
   return {
     place: createMapPlace({
       mapId,
@@ -151,6 +193,7 @@ async function openMap(
     credits: manifest.attribution,
     surfaceAt: (position) => ground.surfaceAt(position),
     ground,
+    traffic: vehicles,
   };
 }
 
@@ -184,13 +227,17 @@ export async function startRideGame(
     });
 
     const worldView = new WorldView(scene);
-    const { place, credits, ground, ...terrain } =
+    // Every measurement meets the same vehicles.
+    const seed = options.measurement ? 1 : Math.floor(Math.random() * 2 ** 32);
+    const trafficOptions = { limit: options.traffic, seed };
+    const { place, credits, ground, traffic, ...terrain } =
       options.mapId === undefined
         ? openTestBlock(worldView, options.props)
-        : await openMap(options.mapId, scene, worldView, physics, (cleanup) => {
+        : await openMap(options.mapId, trafficOptions, scene, worldView, physics, (cleanup) => {
             cleanups.push(cleanup);
           });
-    const sandbox = new Sandbox(physics, place);
+    const sandbox = new Sandbox(physics, place, { traffic });
+    const trafficView = new TrafficView(scene);
     const { rider, props } = sandbox;
     const playground = new PlaygroundView(worldView, props, place.landmarks, place.gadgets);
     const riderView = new RiderView(scene, options.appearance, {
@@ -223,6 +270,7 @@ export async function startRideGame(
       recovered: 0,
       toppled: 0,
       launched: 0,
+      honked: 0,
       discovered: 0,
     };
 
@@ -296,6 +344,7 @@ export async function startRideGame(
     const draw = (seconds: number): void => {
       const { alpha } = clock;
       playground.draw(alpha, seconds);
+      trafficView.draw(sandbox.vehicles, alpha);
       const { position } = foot.interpolate(alpha);
       const turn = rider.heading - previousHeading;
       const heading = previousHeading + turn * alpha;
@@ -420,6 +469,7 @@ export async function startRideGame(
       eventCounts: { ...eventCounts },
       session: sandbox.summary(),
       map: ground?.counts(),
+      vehicles: sandbox.vehicles.length,
     });
 
     draw(0);
@@ -434,6 +484,9 @@ export async function startRideGame(
       resume,
       setMaxPixelRatio: (maxPixelRatio) => {
         fitter.setMaxPixelRatio(maxPixelRatio);
+      },
+      setTraffic: (limit) => {
+        traffic?.setLimit(limit);
       },
       setAppearance: (appearance) => {
         if (riderView.setAppearance(appearance)) redrawIfPaused();

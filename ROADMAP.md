@@ -134,13 +134,19 @@ Exit gate: pilot area is navigable without holes, blocking road seams or uncontr
 
 ### M6 — Moving traffic
 
-- [ ] Construct a simplified fictional lane/path graph from pilot road geometry.
-- [ ] Implement vehicle following, spacing, simple junction behavior and bounded spawn/despawn.
-- [ ] Provide simple vehicle collision proxies, safe player recovery and chunk-boundary handling.
-- [ ] Add repeatable traffic scenarios and adjustable traffic density.
-- [ ] Confirm browser/mobile performance under traffic load.
+- [x] Construct a simplified fictional lane/path graph from pilot road geometry.
+- [x] Implement vehicle following, spacing, simple junction behavior and bounded spawn/despawn.
+- [x] Provide simple vehicle collision proxies, safe player recovery and chunk-boundary handling.
+- [x] Add repeatable traffic scenarios and adjustable traffic density.
+- [ ] Confirm browser/mobile performance under traffic load. (Browser done; phone waits for the user.)
 
 Exit gate: traffic moves coherently through a pilot area; bounded entities and no persistent stuck states, explosive collisions or visible spawn-on-player behavior.
+
+**Status (2026-12-31): implemented; phone performance and feel wait for the user.**
+- Exit gate evidence: thirty simulated minutes without overlaps, stuck vehicles or any appearing within 146 m of the rider; crashes
+  with real physics stay bounded, and the rider always gets up clear of vehicles.
+- Decision: [docs/decisions/0010-traffic.md](docs/decisions/0010-traffic.md). Baseline: [docs/testing/m6-baseline.md](docs/testing/m6-baseline.md).
+  What a person should check: [docs/testing/manual-checks.md](docs/testing/manual-checks.md).
 
 ### M7 — Hudson map expansion and polish
 

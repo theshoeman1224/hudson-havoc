@@ -54,7 +54,7 @@ class MapOptionsTest(unittest.TestCase):
     def chunks(self, **changes):
         with tempfile.TemporaryDirectory() as name:
             files, _ = build_map(write_inputs(Path(name), **changes))
-        return [json.loads(data) for path, data in files.items() if path.startswith("assets")]
+        return [json.loads(data) for path, data in files.items() if path.startswith("assets") and "/lanes-" not in path]
 
     def test_colors_a_modeled_house(self) -> None:
         options = {"11": {"model": "garrison", "wall": "#8c8b8a", "roof": "#000102"}}

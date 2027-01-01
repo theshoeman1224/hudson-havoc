@@ -1,6 +1,12 @@
 import { Wardrobe } from './wardrobe';
 import type { Credit } from '../geography/mapData';
-import { QUALITY_LEVELS, type LocalSettings, type Quality } from '../platform/localSettings';
+import {
+  QUALITY_LEVELS,
+  TRAFFIC_LEVELS,
+  type LocalSettings,
+  type Quality,
+  type TrafficLevel,
+} from '../platform/localSettings';
 import { renderRows, type StatRow } from './statsList';
 
 export type MenuView =
@@ -31,6 +37,13 @@ const QUALITY_LABELS: Readonly<Record<Quality, string>> = {
   high: 'High',
 };
 
+const TRAFFIC_LABELS: Readonly<Record<TrafficLevel, string>> = {
+  off: 'Off',
+  light: 'Light',
+  normal: 'Normal',
+  busy: 'Busy',
+};
+
 const KEYBOARD_HELP =
   'WASD or arrows to ride, Space to jump, drag to look around. Press Space again in the air for a trick; hold left, right or down for a different one.';
 const TOUCH_HELP =
@@ -55,6 +68,7 @@ export class Menu {
   readonly #session = document.createElement('p');
   readonly #results = document.createElement('dl');
   readonly #settings = document.createElement('form');
+  readonly #traffic = document.createElement('label');
   readonly #buttons = document.createElement('div');
   readonly #resume: HTMLButtonElement;
   readonly #restart: HTMLButtonElement;
@@ -163,6 +177,8 @@ export class Menu {
   /** Names the other place on the button, and the sources of the current one. */
   setPlace(isMap: boolean, credits: readonly Credit[]): void {
     this.#place.textContent = isMap ? 'Test block' : 'Hudson';
+    // The test block has no streets for it.
+    this.#traffic.hidden = !isMap;
     this.#credits.hidden = credits.length === 0;
     this.#credits.replaceChildren(
       ...credits.flatMap(({ text, url }, index) => {
@@ -220,6 +236,15 @@ export class Menu {
         ),
       );
     }
+    const traffic = document.createElement('select');
+    traffic.name = 'traffic';
+    traffic.append(
+      ...TRAFFIC_LEVELS.map((level) => {
+        const isChosen = level === settings.traffic;
+        return new Option(TRAFFIC_LABELS[level], level, isChosen, isChosen);
+      }),
+    );
+    this.#traffic.append('Traffic', traffic);
     const sound = this.#createGroup('Sound');
     sound.className = 'sound-settings';
     const volume = this.#createOption('range', 'volume', String(settings.volume), 'Volume', false);
@@ -228,6 +253,7 @@ export class Menu {
     this.#settings.append(
       this.#wardrobe.button,
       quality,
+      this.#traffic,
       sound,
       this.#createOption('checkbox', 'stats', 'on', 'Show performance numbers', settings.showStats),
     );
@@ -240,6 +266,7 @@ export class Menu {
     const data = new FormData(this.#settings);
     this.#actions.changeSettings({
       quality: QUALITY_LEVELS.find((level) => level === data.get('quality')) ?? settings.quality,
+      traffic: TRAFFIC_LEVELS.find((level) => level === data.get('traffic')) ?? settings.traffic,
       showStats: data.has('stats'),
       ...this.#wardrobe.appearance,
       volume: Number(data.get('volume')),

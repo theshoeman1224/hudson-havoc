@@ -95,11 +95,14 @@ class HavokBody implements PhysicsBodyHandle {
   readonly native: PhysicsBody;
   readonly #shape: PhysicsShape;
   readonly #velocity = new Vector3();
+  readonly #target = new Vector3();
+  readonly #targetRotation = new Quaternion();
   readonly #onDispose: (body: HavokBody) => void;
   #disposed = false;
 
   constructor(descriptor: BodyDescriptor, scene: Scene, onDispose: (body: HavokBody) => void) {
-    const { position, rotation, mass, character = false } = descriptor;
+    const { position, rotation, mass, character = false, driven = false } = descriptor;
+    const isFixed = mass === null && !driven;
     this.#onDispose = onDispose;
     this.#node = new TransformNode('physics-body', scene);
     this.#node.position.set(position.x, position.y, position.z);
@@ -120,9 +123,10 @@ class HavokBody implements PhysicsBodyHandle {
           friction: descriptor.friction ?? DEFAULT_FRICTION,
           restitution: descriptor.restitution ?? DEFAULT_RESTITUTION,
         };
-    this.#shape.filterMembershipMask = mass === null ? STATIC_LAYER : DYNAMIC_LAYER;
+    this.#shape.filterMembershipMask = isFixed ? STATIC_LAYER : DYNAMIC_LAYER;
     this.#shape.filterCollideMask = ALL_LAYERS;
-    const motion = mass === null ? PhysicsMotionType.STATIC : PhysicsMotionType.DYNAMIC;
+    const moving = driven ? PhysicsMotionType.ANIMATED : PhysicsMotionType.DYNAMIC;
+    const motion = isFixed ? PhysicsMotionType.STATIC : moving;
     this.native = new PhysicsBody(this.#node, motion, false, scene);
     this.native.shape = this.#shape;
     if (mass !== null) {
@@ -169,6 +173,12 @@ class HavokBody implements PhysicsBodyHandle {
   setVelocity(velocity: Readonly<Vec3>): void {
     this.#velocity.set(velocity.x, velocity.y, velocity.z);
     this.native.setLinearVelocity(this.#velocity);
+  }
+
+  moveTo({ position, rotation }: Pose): void {
+    this.#target.set(position.x, position.y, position.z);
+    this.#targetRotation.set(rotation.x, rotation.y, rotation.z, rotation.w);
+    this.native.setTargetTransform(this.#target, this.#targetRotation);
   }
 
   dispose(): void {

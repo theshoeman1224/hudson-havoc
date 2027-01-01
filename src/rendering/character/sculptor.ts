@@ -1,5 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -22,6 +22,41 @@ export interface Pill {
   readonly top: number;
   readonly radius: number;
   readonly depth?: number;
+}
+
+type Triangle = readonly [Vector2, Vector2, Vector2];
+
+/** Cuts off one convex corner after the other. Expects a counterclockwise outline. */
+function cutPolygon(outline: readonly Vector2[]): Triangle[] {
+  const turn = (a: Vector2, b: Vector2, c: Vector2): number =>
+    (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const left = [...outline];
+  const triangles: Triangle[] = [];
+  while (left.length >= 3) {
+    const corner = left.findIndex((b, index) => {
+      const a = left.at(index - 1) ?? b;
+      const c = left[(index + 1) % left.length] ?? b;
+      return (
+        turn(a, b, c) > 0 &&
+        !left.some(
+          (p) =>
+            p !== a &&
+            p !== b &&
+            p !== c &&
+            turn(a, b, p) >= 0 &&
+            turn(b, c, p) >= 0 &&
+            turn(c, a, p) >= 0,
+        )
+      );
+    });
+    const [a, b, c] = [left.at(corner - 1), left[corner], left[(corner + 1) % left.length]];
+    if (corner < 0 || !a || !b || !c) {
+      throw new Error('The outline of a slab must not cross itself');
+    }
+    triangles.push([a, b, c]);
+    left.splice(corner, 1);
+  }
+  return triangles;
 }
 
 /** Builds one mesh out of colored primitives, so a whole model costs a single draw call. */
@@ -139,6 +174,75 @@ export class Sculptor {
       depth / width,
       12,
     );
+  }
+
+  /** An upright cone standing on its tip. */
+  cone(color: string, at: Point, diameter: number, height: number): this {
+    const options = { diameterTop: diameter, diameterBottom: 0.05, height, tessellation: 16 };
+    return this.#add(CreateCylinder('part', options, this.#scene), color, at);
+  }
+
+  /**
+   * A body with straight sides, given by its side view as distance ahead and height. Goes from
+   * `low` to `high` meters to each side, from its lowest to its highest point. Faces are flat.
+   */
+  slab(
+    color: string,
+    profile: readonly (readonly [ahead: number, up: number])[],
+    low: number,
+    high: number,
+  ): this {
+    const heights = profile.map(([, up]) => up);
+    const [bottom, top] = [Math.min(...heights), Math.max(...heights)];
+    const reach = (up: number): number => low + ((high - low) * (up - bottom)) / (top - bottom);
+    const outline = profile.map(([ahead, up]) => new Vector2(ahead, up));
+    const isClockwise =
+      outline.reduce((sum, a, index) => {
+        const b = outline[(index + 1) % outline.length] ?? a;
+        return sum + a.x * b.y - b.x * a.y;
+      }, 0) < 0;
+    const ring = isClockwise ? outline.reverse() : outline;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const face = (corners: readonly Point[], isFlipped = false): void => {
+      const first = positions.length / 3;
+      positions.push(...corners.flat());
+      for (let index = 2; index < corners.length; index += 1) {
+        const [b, c] = isFlipped ? [index, index - 1] : [index - 1, index];
+        indices.push(first, first + c, first + b);
+      }
+    };
+    // Between the sides.
+    ring.forEach((a, index) => {
+      const b = ring[(index + 1) % ring.length] ?? a;
+      face([
+        [reach(a.y), a.y, a.x],
+        [reach(b.y), b.y, b.x],
+        [-reach(b.y), b.y, b.x],
+        [-reach(a.y), a.y, a.x],
+      ]);
+    });
+    // Both sides, cut into triangles because the outline may be hollow.
+    for (const [a, b, c] of cutPolygon(ring)) {
+      for (const side of [1, -1]) {
+        face(
+          [a, b, c].map(({ x, y }): Point => [side * reach(y), y, x]),
+          side > 0,
+        );
+      }
+    }
+    const mesh = new Mesh('slab', this.#scene);
+    const data = new VertexData();
+    const normals: number[] = [];
+    VertexData.ComputeNormals(positions, indices, normals);
+    Object.assign(data, {
+      positions,
+      indices,
+      normals,
+      uvs: new Float32Array((positions.length / 3) * 2),
+    });
+    data.applyToMesh(mesh);
+    return this.#add(mesh, color);
   }
 
   /** Merges everything, moved so that `origin` becomes the mesh's own origin. */

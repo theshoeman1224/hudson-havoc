@@ -39,6 +39,11 @@ export interface BodyDescriptor {
    */
   readonly character?: boolean;
   /**
+   * Goes wherever `moveTo` sends it and pushes everything else out of the way, like a vehicle.
+   * Has no mass.
+   */
+  readonly driven?: boolean;
+  /**
    * Called during `step` for every touching body that pushes back, so also for resting on the
    * ground. Must not create or dispose bodies. `hit` is only valid during the call.
    */
@@ -59,6 +64,8 @@ export interface PhysicsBodyHandle {
   readPose(out: Pose): void;
   readVelocity(out: Vec3): void;
   setVelocity(velocity: Readonly<Vec3>): void;
+  /** Only for driven bodies: sets where the next step ends. Call it before every step. */
+  moveTo(pose: Pose): void;
   dispose(): void;
 }
 
@@ -71,7 +78,7 @@ export interface RayHit {
 
 export interface RayFilter {
   readonly ignore?: PhysicsBodyHandle | undefined;
-  /** Only hit static bodies, passing through props and characters. */
+  /** Only hit static bodies, passing through props, vehicles and characters. */
   readonly staticOnly?: boolean;
 }
 
@@ -122,7 +129,10 @@ function assertValidMesh({ positions, indices }: MeshShape, mass: number | null)
 }
 
 /** Rejects descriptors that would otherwise fail silently or corrupt native simulation state. */
-export function assertValidBody({ shape, mass, position }: BodyDescriptor): void {
+export function assertValidBody({ shape, mass, position, driven }: BodyDescriptor): void {
+  if (driven && mass !== null) {
+    throw new RangeError('Driven bodies have no mass');
+  }
   if (![position.x, position.y, position.z].every(Number.isFinite)) {
     throw new RangeError('Body position must be finite');
   }

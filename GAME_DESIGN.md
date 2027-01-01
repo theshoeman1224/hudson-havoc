@@ -97,6 +97,13 @@ Both fictional riders share a skeleton, animation set and gameplay collider. Int
 
 Traffic consists of fictional vehicles following authored or generated lane paths, with simplified junction, yielding, spawn and despawn rules. Traffic density must be adjustable for performance. Vehicles are environmental obstacles and scenery, not objectives.
 
+As built in M6, all values being proposals:
+- Five invented vehicles, among them a pickle delivery van and an ice cream truck, drive on the right-hand side, keep their
+  distance and take turns at junctions.
+- They brake for the rider and honk. Riding into one, or crossing too close in front of it, is a normal comedic crash.
+- Vehicles give no points.
+- The pause menu offers Off, Light, Normal (default) and Busy. The test block has no streets and no traffic.
+
 Chaos is cartoon slapstick: knock over cones and bins, scatter light props, activate absurd gadgets, discover jokes and chain stunts. Friendly fictional NPC reactions may add atmosphere. As a design recommendation, do not score or simulate injury to children or identifiable real people, and do not associate harm-oriented content with real locations. If NPC interactions are introduced, use non-injurious, exaggerated reactions and fictional characters.
 
 ## 8. Scoring and Easter eggs

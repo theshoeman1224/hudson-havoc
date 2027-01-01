@@ -90,7 +90,7 @@ docs/
 .github/workflows/
 ```
 
-As of M5, `src/` contains `app` (session state), `audio`, `geography` (generated maps), `core`, `config`, `input`, `scooter`, `scoring`, `easter-eggs`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (session rules in `Sandbox`, composition and loop), `platform` and `ui`.
+As of M6, `src/` contains `app` (session state), `audio`, `traffic`, `geography` (generated maps), `core`, `config`, `input`, `scooter`, `scoring`, `easter-eggs`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (session rules in `Sandbox`, composition and loop), `platform` and `ui`.
 
 No folders should be created solely to match the layout before they have a purpose. Prefer straightforward modules over premature framework abstractions.
 
@@ -164,7 +164,7 @@ Implemented in M5 (details in [decision 0009](docs/decisions/0009-geographic-dat
 - `tools/world-generator` (Python, standard library only, except for the rarely used scripts in `survey`) writes a manifest and one JSON file per 128 m chunk. JSON replaces the proposed GLB, because no model loader is needed for plain triangles.
 - `src/geography`: `mapData` checks files on load, `ChunkStreamer` decides what to load, `StreamedGround` owns colliders and barriers, and `chunkMesh` prepares one mesh per chunk. `rendering/mapView` draws them.
 - `PhysicsWorld` accepts static triangle meshes. `Place` (`src/world/place.ts`) holds the hand-placed objects of a session, separate from map data.
-- Not yet: LODs, instanced scenery, and lane paths for traffic.
+- Not yet: LODs and instanced scenery.
 
 Reference sources to verify at implementation:
 - https://www.openstreetmap.org/copyright
@@ -174,6 +174,14 @@ Reference sources to verify at implementation:
 ## 7. Traffic approach
 
 Run vehicles on a lightweight lane/path graph rather than expensive fully simulated drivers. Use route segments, progress along segment and simple traffic state. Add spacing/yield behavior and conservative junction rules. Keep vehicle collision proxy shapes simple. Spawn/despawn only within loaded gameplay areas, respecting visibility, clear positions and a hard cap. Pause/despawn gracefully at chunk boundaries. Use a deterministic test route for regression.
+
+Implemented in M6 (details in [decision 0010](docs/decisions/0010-traffic.md)):
+
+- `tools/world-generator/worldgen/lanes.py` writes the lanes, the curves through junctions, their order and which of them cross.
+- `src/traffic`: `laneGraph` checks that file, `vehicles` lists sizes, and `trafficSimulation` decides where every vehicle goes in
+  each fixed step. It knows the rider only as a moving obstacle and has no Babylon imports. All chance comes from a seed.
+- `game/trafficBodies` moves one driven box per vehicle through `PhysicsWorld`; `rendering/trafficView` draws instances of shared models.
+- `Sandbox` runs traffic before the physics step and reports `honked` events. `StreamedGround.isLoaded` limits where vehicles may be.
 
 ## 8. Asset and performance strategy
 

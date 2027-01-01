@@ -106,7 +106,7 @@ class SurveyTest(unittest.TestCase):
             path = write_inputs(Path(name), osm=osm, inputs=inputs, clearings=survey.pop("clearings", []))
             (Path(name) / "survey.json").write_text(json.dumps({**EMPTY, **survey}))
             files, notes = build_map(path)
-        chunks = [json.loads(data) for file, data in files.items() if file.startswith("assets")]
+        chunks = [json.loads(data) for file, data in files.items() if file.startswith("assets") and "/lanes-" not in file]
         return {chunk["id"]: chunk for chunk in chunks}, notes
 
     def test_measurements_replace_guesses(self) -> None:

@@ -2,10 +2,10 @@
 
 An original, browser-first 3D scooter arcade sandbox set in a stylized Hudson, New Hampshire. Working title.
 
-**Status: M5 pilot implemented, waiting for the user to ride it.** Choose a rider and one of four outfits, then explore a small
+**Status: M6 implemented.** Choose a rider and one of four outfits, then explore a small
 fictional test block, by keyboard or touch. Land tricks, knock things over, get launched by giant toasters and find four
 hidden jokes for a session score. The pause menu also opens a first piece of the real town: 1152 x 1024 m of streets, hills,
-trees and simple buildings, without objects to play with yet. See [ROADMAP.md](ROADMAP.md).
+trees and simple buildings, with moving traffic but without objects to play with yet. See [ROADMAP.md](ROADMAP.md).
 
 ## Controls
 
@@ -26,7 +26,7 @@ Open **Pause → Rider & outfit** to choose **Man** or **Woman** and **Hot dog**
 Use **Show back** to see the chase view. Changes apply immediately. **Done** or Escape returns to Pause.
 The game remembers both choices on this browser. All eight combinations ride the same.
 
-The game also pauses itself when you switch apps or tabs. The pause menu has volume and mute, graphics quality, live
+The game also pauses itself when you switch apps or tabs. The pause menu has volume and mute, graphics quality, the amount of traffic, live
 performance numbers and a 30-second performance test. These choices are remembered in the browser; scores never are.
 
 ## Setup
@@ -57,7 +57,7 @@ npm run dev                               # http://localhost:5317
 | `npm run dev:lan` / `npm run preview:lan` | Same servers, **exposed to your local network** for phone testing |
 
 URL options: `?props=200` sets the number of loose crates and balls (0–500, default 24) besides the fixed cones, bins, pins and beach balls, `?dpr=1` overrides the pixel density
-cap of the chosen quality (0.5–3), `?map=hudson-pilot` starts on the town map, and `?test=600` runs a hands-free performance test of that many seconds (1–900).
+cap of the chosen quality (0.5–3), `?map=hudson-pilot` starts on the town map, `?traffic=40` sets the largest number of vehicles there (0–60), and `?test=600` runs a hands-free performance test of that many seconds (1–900).
 
 ### Development preview on Cloudflare Pages
 
@@ -98,6 +98,7 @@ E2E_WEBKIT=1 npm run test:e2e
 | `src/physics/` | `physicsWorld.ts` is the interface; the Havok adapter and loader sit behind it |
 | `src/camera/` | Chase camera math |
 | `src/geography/` | Generated maps: checked files, chunk loading, solid ground and barriers. No Babylon imports (lint-enforced) |
+| `src/traffic/` | Lanes, and where every vehicle goes. No Babylon imports (lint-enforced) |
 | `src/world/` | Test block layout, playground objects, gadgets and discoveries as data; topple detection |
 | `src/rendering/` | WebGL 2 engine, world and rider visuals |
 | `src/game/` | `sandbox.ts` holds one session's rules; `rideGame.ts` runs the loop and draws |
@@ -115,7 +116,8 @@ Objects, gadgets and discoveries are lists in `src/world/playground.ts`.
 - Handling values are proposals. The user found scooter movement smooth on desktop; jumps, crashes and camera have had no specific feedback.
 - Trick timing, points and combo rules are proposals; the user has asked for one change so far (no points for plain jumps).
 - Browsers allow sound only after an input, and a touch counts when the finger lifts. On a phone the first ride is silent until then.
-- The town map shows roofs, trees and pavement as measured in 2020; windows, doors, lane lines and most wall colors are invented. It has no props, discoveries or traffic, and has not been tried on a phone.
+- The town map shows roofs, trees and pavement as measured in 2020; windows, doors, lane lines and most wall colors are invented. It has no props or discoveries yet, and has not been tried on a phone.
+- Traffic follows simplified rules: no overtaking, parking or traffic lights, and one lane per direction everywhere.
 - WebGL 2 is required. Unsupported browsers get an explanatory message.
 
 ## Documentation
@@ -126,8 +128,8 @@ Objects, gadgets and discoveries are lists in `src/world/playground.ts`.
   [mobile controls and lifecycle](docs/decisions/0004-mobile-controls-and-lifecycle.md),
   [character and costumes](docs/decisions/0005-character-and-costumes.md), [sound](docs/decisions/0006-sound.md),
   [scoring and sandbox](docs/decisions/0007-scoring-and-sandbox.md), [rider selection](docs/decisions/0008-wardrobe.md),
-  [geographic data and streaming](docs/decisions/0009-geographic-data-and-streaming.md)
-- Testing: [M5 baseline](docs/testing/m5-baseline.md), [M4](docs/testing/m4-baseline.md), [M3](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md)
+  [geographic data and streaming](docs/decisions/0009-geographic-data-and-streaming.md), [traffic](docs/decisions/0010-traffic.md)
+- Testing: [M6 baseline](docs/testing/m6-baseline.md), [M5](docs/testing/m5-baseline.md), [M4](docs/testing/m4-baseline.md), [M3](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md), [checks for a person](docs/testing/manual-checks.md)
 - [Third-party notices](assets/licenses/README.md)
 
 The town map contains information from OpenStreetMap, © OpenStreetMap contributors, available under the

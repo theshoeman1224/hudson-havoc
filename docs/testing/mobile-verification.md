@@ -36,6 +36,8 @@ Repeat on one Android phone (Chrome) and one iPhone (Safari).
 10. Open **Pause → Rider & outfit** in both orientations. Check the face and hair inside Hot dog and Pickle.
     Switch riders in Rocker and Emo. Check both preview angles, tap Done and Resume, then jump and crash.
     Verify that the player keeps the same score when changing clothes and the same rider and outfit after reload.
+11. Traffic (M6): on the town map, stand beside Central Street, then ride along with the vehicles for a few minutes. Note any
+    that appear or vanish in view, get stuck, or overlap. Run the performance test at Traffic **Off** and **Busy** and record both.
 
 If more than a few percent of frames are below 30 FPS, repeat step 6 at Low quality. A large gain means the limit is
 pixel fill rate; little change points to CPU or physics cost.

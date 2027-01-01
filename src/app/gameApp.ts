@@ -6,6 +6,7 @@ import {
   PILOT_MAP,
   QUALITY_PIXEL_RATIO,
   RIDE_SOUNDS,
+  TRAFFIC_LIMITS,
   TOUCH_STICK,
   type UrlOptions,
 } from '../config/gameConfig';
@@ -137,6 +138,7 @@ export class GameApp {
         mapId: this.#mapId,
         props: isTest ? this.#testProps() : this.#options.props,
         maxPixelRatio: this.#pixelRatio(),
+        traffic: this.#trafficLimit(),
         appearance: this.#settings,
         input: isTest ? new ScriptedInput() : this.#playerInput,
         cameraDrag: this.#cameraDrag,
@@ -244,6 +246,7 @@ export class GameApp {
     this.#hud.setStatsVisible(settings.showStats);
     this.#player.changeSettings(settings);
     if (qualityChanged) this.#game?.setMaxPixelRatio(this.#pixelRatio());
+    this.#game?.setTraffic(this.#trafficLimit());
     this.#game?.setAppearance(settings);
     if (this.#game) {
       this.#publish(this.#game.report());
@@ -252,6 +255,10 @@ export class GameApp {
 
   #pixelRatio(): number {
     return this.#options.pixelRatio ?? QUALITY_PIXEL_RATIO[this.#settings.quality];
+  }
+
+  #trafficLimit(): number {
+    return this.#options.traffic ?? TRAFFIC_LIMITS[this.#settings.traffic];
   }
 
   #testProps(): number {
@@ -318,6 +325,7 @@ export class GameApp {
       chunks: String(report.map?.active ?? 0),
       failedChunks: String(report.map?.failed ?? 0),
       costume: this.#settings.costume,
+      vehicles: String(report.vehicles),
       audible: String(this.#player.isAudible),
       report: JSON.stringify(report),
     });

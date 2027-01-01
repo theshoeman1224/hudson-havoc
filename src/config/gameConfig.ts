@@ -4,9 +4,10 @@ import type { HandlingConfig } from '../scooter/handling';
 import type { ChaseCameraConfig } from '../camera/chaseCamera';
 import type { StreamingConfig } from '../geography/chunkStreamer';
 import type { StickConfig } from '../input/thumbStick';
-import type { Quality } from '../platform/localSettings';
+import type { Quality, TrafficLevel } from '../platform/localSettings';
 import type { RiderConfig } from '../player/riderSimulation';
 import type { ScoreConfig } from '../scoring/sessionScore';
+import type { TrafficConfig } from '../traffic/trafficSimulation';
 
 export const SIMULATION = {
   stepSeconds: 1 / 60,
@@ -80,6 +81,7 @@ export const RIDE_SOUNDS: RideSoundConfig = {
   loudLandingSeconds: 1.3,
   squishLandingSeconds: 1.15,
   loudBumpImpulse: 40,
+  hornReach: 45,
 };
 
 /** Generated maps in public/world, for the menu. */
@@ -95,6 +97,34 @@ export const MAP_STREAMING: StreamingConfig = {
 };
 /** Hides the edge of the loaded area; ends before chunks appear. */
 export const MAP_HAZE = { start: 80, end: 165 } as const;
+
+/** Proposed values. New vehicles appear where the haze hides nearly everything. */
+export const TRAFFIC: TrafficConfig = {
+  appearFrom: 148,
+  appearTo: 170,
+  vanishBeyond: 180,
+  startClear: 45,
+  appearClear: 14,
+  acceleration: 2.2,
+  braking: 3,
+  hardestBraking: 10,
+  gapSeconds: 1.1,
+  gapMeters: 2,
+  sideRoom: 0.7,
+  yieldSeconds: 3.5,
+  patienceSeconds: 9,
+  stuckSeconds: 25,
+  hornSeconds: 1.2,
+  hornGapSeconds: 5,
+};
+
+/** Largest number of vehicles at a time, by the setting in the pause menu. */
+export const TRAFFIC_LIMITS: Readonly<Record<TrafficLevel, number>> = {
+  off: 0,
+  light: 8,
+  normal: 16,
+  busy: 28,
+};
 
 export const CHASE_CAMERA: ChaseCameraConfig = {
   distance: 6.5,
@@ -138,6 +168,8 @@ export interface UrlOptions {
   readonly testSeconds: number | undefined;
   /** Starts on this generated map instead of the test block. */
   readonly mapId: string | undefined;
+  /** Replaces the number of vehicles of the chosen traffic level. */
+  readonly traffic: number | undefined;
 }
 
 const DEFAULT_PROPS = 24;
@@ -150,13 +182,14 @@ function readNumber(raw: string | null, min: number, max: number): number | unde
   return Number.isFinite(value) ? Math.min(Math.max(value, min), max) : undefined;
 }
 
-/** Reads `?props=`, `?dpr=`, `?test=` and `?map=`. Malformed values are ignored. */
+/** Reads `?props=`, `?dpr=`, `?test=`, `?traffic=` and `?map=`. Malformed values are ignored. */
 export function parseUrlOptions(search: string): UrlOptions {
   const params = new URLSearchParams(search);
   return {
     props: Math.round(readNumber(params.get('props'), 0, 500) ?? DEFAULT_PROPS),
     pixelRatio: readNumber(params.get('dpr'), 0.5, 3),
     testSeconds: readNumber(params.get('test'), 1, 900),
+    traffic: readNumber(params.get('traffic'), 0, 60),
     // Becomes part of an address, so nothing but plain names.
     mapId: /^[a-z0-9-]{1,40}$/.exec(params.get('map') ?? '')?.[0],
   };

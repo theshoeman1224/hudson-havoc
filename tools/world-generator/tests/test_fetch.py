@@ -31,7 +31,7 @@ class FetchTest(unittest.TestCase):
             "osm3s": {"timestamp_osm_base": "2020-01-01T00:00:00Z"},
             "elements": [
                 way(5, private, [(0, 0), (1, 0), (1, 1)]),
-                way(4, {"highway": "service"}, [(-900, 0), (0, 0)]),
+                way(4, {"highway": "service", "oneway": "yes"}, [(-900, 0), (0, 0)]),
                 way(3, {"highway": "service"}, [(900, 0), (950, 0)]),
                 way(2, {"landuse": "forest"}, [(0, 0), (1, 1)]),
                 {"type": "relation", "id": 1, "tags": {"building": "yes"}, "bounds": box, "members": MEMBERS},
@@ -40,6 +40,7 @@ class FetchTest(unittest.TestCase):
         }
         trimmed = trim_osm(answer, BOUNDS)
         self.assertEqual([(e["type"], e["id"]) for e in trimmed["elements"]], [("relation", 1), ("way", 4), ("way", 5)])
+        self.assertEqual(trimmed["elements"][1]["tags"], {"highway": "service", "oneway": "yes"})
         self.assertEqual(trimmed["elements"][2]["tags"], {"building": "yes"})
         self.assertEqual(trimmed["timestamp"], "2020-01-01T00:00:00Z")
 

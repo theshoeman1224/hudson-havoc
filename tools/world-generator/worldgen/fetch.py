@@ -34,6 +34,7 @@ _KEPT_TAGS = (
     "height",
     "highway",
     "natural",
+    "oneway",
     "parking",
     "tunnel",
     "width",
