@@ -22,6 +22,7 @@ import {
   type LocalSettings,
 } from '../platform/localSettings';
 import { watchPageLifecycle } from '../platform/pageLifecycle';
+import { watchBackButton } from '../platform/phoneApp';
 import { Hud } from '../ui/hud';
 import { Menu, type MenuView } from '../ui/menu';
 import { sessionLine, sessionRows } from '../ui/sessionText';
@@ -110,6 +111,13 @@ export class GameApp {
         event.preventDefault();
         this.#pause();
       }
+    });
+    watchBackButton(() => {
+      if (this.#state === 'playing' || this.#state === 'testing') {
+        this.#pause();
+        return true;
+      }
+      return this.#menu.goBack();
     });
     setInterval(() => {
       if (this.#game && (this.#state === 'playing' || this.#state === 'testing')) {

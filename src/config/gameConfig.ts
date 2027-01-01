@@ -84,6 +84,12 @@ export const RIDE_SOUNDS: RideSoundConfig = {
   hornReach: 45,
 };
 
+/** Privacy, credits and licenses; the apps open the copy on the web in the phone's browser. */
+export const ABOUT_PAGE = {
+  web: './about.html',
+  app: 'https://hudson-havoc.pages.dev/about',
+};
+
 /** The generated map in public/world that the game opens with. */
 export const TOWN_MAP = 'hudson';
 

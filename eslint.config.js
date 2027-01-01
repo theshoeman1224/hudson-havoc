@@ -3,7 +3,15 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['dist', 'node_modules', 'test-results', 'playwright-report', 'benchmark-results']),
+  globalIgnores([
+    'dist',
+    'android',
+    'ios',
+    'node_modules',
+    'test-results',
+    'playwright-report',
+    'benchmark-results',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.ts'],

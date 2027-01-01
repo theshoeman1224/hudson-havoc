@@ -1,7 +1,6 @@
-const SCRIPT = 'sw.js';
+import { isPhoneApp } from './phoneApp';
 
-/** The phone apps bring all files along. */
-const isInApp = (): boolean => 'Capacitor' in window;
+const SCRIPT = 'sw.js';
 
 /** The map files this page has loaded so far. */
 function loadedMapFiles(): string[] {
@@ -14,7 +13,8 @@ function loadedMapFiles(): string[] {
  * not compete with the start. The game works the same when this fails.
  */
 export async function enableOfflinePlay(): Promise<void> {
-  if (!import.meta.env.PROD || isInApp() || !('serviceWorker' in navigator)) return;
+  // The phone apps bring all files along.
+  if (!import.meta.env.PROD || isPhoneApp() || !('serviceWorker' in navigator)) return;
   try {
     await navigator.serviceWorker.register(SCRIPT);
     const registration = await navigator.serviceWorker.ready;

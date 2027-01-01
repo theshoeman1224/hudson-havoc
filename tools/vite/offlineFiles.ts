@@ -6,8 +6,8 @@ import type { Plugin } from 'vite';
 const WORKER = 'sw.js';
 /** The folders of public/ without map files. */
 const PUBLIC_FOLDERS = ['', 'icons/'];
-/** Instructions for the host, not files it serves. */
-const NOT_SERVED = new Set(['_headers']);
+/** For the host, not for the game. */
+const NOT_SERVED = new Set(['_headers', '404.html']);
 
 /**
  * Writes the list of the game's own files and a version into the service worker. Map files are

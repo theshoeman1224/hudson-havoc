@@ -78,14 +78,19 @@ async function openManifest(event: FetchEvent): Promise<Response> {
   }
 }
 
+/** Hosts may redirect index.html to its folder, and browsers reject a redirect as a saved page. */
+async function saveAppFile(cache: Cache, path: string): Promise<void> {
+  // Past the browser's own cache, which may still hold files of the version before.
+  const response = await fetchFresh(new Request(path, { cache: 'reload' }));
+  const { headers } = response;
+  await cache.put(path, response.redirected ? new Response(response.body, { headers }) : response);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(APP_CACHE)
-      // Past the browser's own cache, which may still hold files of the version before.
-      .then((cache) =>
-        cache.addAll(__APP_FILES__.map((path) => new Request(path, { cache: 'reload' }))),
-      ),
+      .then((cache) => Promise.all(__APP_FILES__.map((path) => saveAppFile(cache, path)))),
   );
 });
 

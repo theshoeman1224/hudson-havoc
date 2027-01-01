@@ -20,7 +20,10 @@ const TYPES: Readonly<Record<string, string>> = {
   '.webmanifest': 'application/manifest+json',
 };
 
-/** Serves the production build, and can go away or move on to a next version of the game. */
+/**
+ * Serves the production build like Cloudflare Pages does, without `.html` in addresses. It can go
+ * away, or move on to a next version of the game.
+ */
 class Host {
   #server: Server | undefined;
   #port = 0;
@@ -35,7 +38,13 @@ class Host {
   async start(): Promise<void> {
     const server = createServer((request, response) => {
       const { pathname } = new URL(request.url ?? '/', 'http://localhost');
-      const path = pathname === '/' ? '/index.html' : pathname;
+      if (pathname.endsWith('.html')) {
+        const location = pathname.replace(/(index)?\.html$/, '');
+        response.writeHead(308, { Location: location }).end();
+        return;
+      }
+      const page = pathname === '/' ? '/index' : pathname;
+      const path = extname(page) ? page : `${page}.html`;
       this.asked.push(path);
       readFile(join('dist', path)).then(
         (file) => {
@@ -149,6 +158,8 @@ test('opens and plays without a connection after one visit', async ({ page }) =>
   await expect(uiOf(page)).toHaveAttribute('data-failed-chunks', '0');
   await expect(page.locator('.credits')).toContainText('© OpenStreetMap contributors');
   await expectSceneVisible(page);
+  await page.goto(`${host.url}about.html`);
+  await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
   // The test block needs nothing that is not there.
   await page.goto(`${host.url}?map=test-block`);
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
