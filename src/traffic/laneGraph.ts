@@ -25,7 +25,7 @@ export class Path {
       this.#distances[index] = (this.#distances[index - 1] ?? 0) + Math.hypot(u - x, v - y, w - z);
     }
     this.length = this.#distances[count - 1] ?? 0;
-    if (!(this.length > 0)) {
+    if (!Number.isFinite(this.length) || this.length <= 0) {
       throw new RangeError('A path needs a length');
     }
     this.speed = speed;
