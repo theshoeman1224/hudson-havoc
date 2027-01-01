@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestBlock } from '../../src/world/place';
 import type { GameEvent, GameEventType } from '../../src/core/gameEvent';
 import type { Vec3 } from '../../src/core/pose';
+import type { LiveProp } from '../../src/game/playAreas';
 import { Sandbox } from '../../src/game/sandbox';
 import { NEUTRAL_INPUT, type InputSnapshot } from '../../src/input/inputSnapshot';
 import { EASTER_EGGS, GADGETS, PROPS } from '../../src/world/playground';
@@ -61,12 +62,15 @@ function towards(sandbox: Sandbox, { x, z }: { x: number; z: number }): InputSna
   return { ...NEUTRAL_INPUT, throttle: Math.abs(steer) > 0.8 ? 0.3 : 0.7, steer };
 }
 
+const propsOf = (sandbox: Sandbox): readonly LiveProp[] =>
+  sandbox.areas.flatMap(({ props }) => props);
+
 const ofType = <T extends GameEventType>(type: T): Extract<GameEvent, { type: T }>[] =>
   events.filter((event): event is Extract<GameEvent, { type: T }> => event.type === type);
 
 describe('Sandbox objects', () => {
   it('has unique object ids', () => {
-    const ids = [...startAt(0, -45, 0, 200).props, ...GADGETS].map(({ id }) => id);
+    const ids = [...propsOf(startAt(0, -45, 0, 200)), ...GADGETS].map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -79,7 +83,7 @@ describe('Sandbox objects', () => {
 
   it('pays once for a cone, however often it is pushed', () => {
     const sandbox = startAt(2.8, -40);
-    const cone = sandbox.props.find(({ id }) => id === 'cone-1');
+    const cone = propsOf(sandbox).find(({ id }) => id === 'cone-1');
     if (!cone) throw new Error('cone-1 is missing');
     const cones = (): GameEvent[] =>
       ofType('toppled').filter(({ objectId }) => objectId === 'cone-1');
@@ -162,7 +166,7 @@ const ROUTES: Readonly<Record<string, () => Sandbox>> = {
       sandbox,
       () => ofType('discovered').length > 0,
       () => {
-        const pin = sandbox.props.find(({ id }) => id.startsWith('pin') && isStanding(id));
+        const pin = propsOf(sandbox).find(({ id }) => id.startsWith('pin') && isStanding(id));
         return towards(sandbox, pin?.track.current.position ?? { x: 0, z: 0 });
       },
       180,
@@ -252,7 +256,7 @@ describe('Sandbox sessions', () => {
       tricksLanded: 0,
       found: [],
     });
-    expect(second.props.map(({ track }) => track.current.position)).toEqual(
+    expect(propsOf(second).map(({ track }) => track.current.position)).toEqual(
       PROPS.map(({ body }) => body.position),
     );
   });

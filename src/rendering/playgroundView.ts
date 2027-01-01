@@ -1,7 +1,10 @@
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { createPose } from '../core/pose';
 import type { PoseTrack } from '../core/poseTrack';
 import type { Prop } from '../world/model';
-import type { Gadget, Landmark } from '../world/playground';
+import type { PlayArea } from '../world/playArea';
+import type { Landmark } from '../world/playground';
 import { applyPose, type WorldView } from './worldView';
 
 const DANCE_SECONDS = 1.6;
@@ -29,55 +32,61 @@ function pop(node: TransformNode, restY: number, progress: number): void {
   node.position.y = restY + Math.sin(progress * Math.PI) * POP_HEIGHT;
 }
 
-export interface DrawnProp extends Prop {
+interface DrawnProp extends Prop {
   readonly track: PoseTrack;
 }
 
-/** Draws loose objects, landmarks and gadgets. Holds no game state. */
+export interface DrawnArea extends PlayArea {
+  readonly props: readonly DrawnProp[];
+}
+
+/** The nodes of one play area. */
+interface AreaNodes {
+  readonly statics: readonly AbstractMesh[];
+  readonly props: readonly { readonly node: TransformNode; readonly track: PoseTrack }[];
+  readonly landmarks: ReadonlyMap<string, TransformNode>;
+  readonly popUps: ReadonlyMap<string, TransformNode>;
+}
+
+/** Draws the play areas that are there: solids, loose objects, landmarks and gadgets. */
 export class PlaygroundView {
-  readonly #props: readonly { readonly node: TransformNode; readonly track: PoseTrack }[];
-  readonly #landmarks: ReadonlyMap<string, TransformNode>;
-  readonly #popUps: ReadonlyMap<string, TransformNode>;
+  readonly #world: WorldView;
+  readonly #areas = new Map<DrawnArea, AreaNodes>();
   readonly #moments = new Map<TransformNode, Moment>();
 
-  constructor(
-    world: WorldView,
-    props: readonly DrawnProp[],
-    landmarks: readonly Landmark[],
-    gadgets: readonly Gadget[],
-  ) {
-    this.#props = props.map(({ body, parts, track }) => {
-      const { shape } = body;
-      const halfHeight = shape.kind === 'box' ? shape.size.y / 2 : shape.radius;
-      return { track, node: world.addModel(parts, halfHeight) };
-    });
-    const place = (
-      { id, at, heading = 0 }: Landmark,
-      node: TransformNode,
-    ): [string, TransformNode] => {
-      node.position.set(at.x, at.y, at.z);
-      node.rotation.y = heading;
-      return [id, node];
-    };
-    this.#landmarks = new Map(
-      [...landmarks, ...gadgets].map((landmark) => place(landmark, world.addModel(landmark.parts))),
-    );
-    this.#popUps = new Map(gadgets.map((gadget) => place(gadget, world.addModel(gadget.popUp))));
+  constructor(world: WorldView) {
+    this.#world = world;
   }
 
   /** Makes a landmark hop and turn. */
   celebrate(landmarkId: string): void {
-    this.#begin(this.#landmarks.get(landmarkId), DANCE_SECONDS, dance);
+    for (const { landmarks } of this.#areas.values()) {
+      this.#begin(landmarks.get(landmarkId), DANCE_SECONDS, dance);
+    }
   }
 
   /** Shows a gadget firing. */
   popUp(gadgetId: string): void {
-    this.#begin(this.#popUps.get(gadgetId), POP_SECONDS, pop);
+    for (const { popUps } of this.#areas.values()) {
+      this.#begin(popUps.get(gadgetId), POP_SECONDS, pop);
+    }
   }
 
-  draw(alpha: number, seconds: number): void {
-    for (const { node, track } of this.#props) {
-      applyPose(node, track.interpolate(alpha));
+  draw(areas: readonly DrawnArea[], alpha: number, seconds: number): void {
+    for (const area of this.#areas.keys()) {
+      if (!areas.includes(area)) {
+        this.#remove(area);
+      }
+    }
+    for (const area of areas) {
+      let nodes = this.#areas.get(area);
+      if (!nodes) {
+        nodes = this.#add(area);
+        this.#areas.set(area, nodes);
+      }
+      for (const { node, track } of nodes.props) {
+        applyPose(node, track.interpolate(alpha));
+      }
     }
     for (const moment of this.#moments.values()) {
       const { node, restY, totalSeconds, pose } = moment;
@@ -89,6 +98,54 @@ export class PlaygroundView {
         node.rotation.y = moment.restTurn;
         this.#moments.delete(node);
       }
+    }
+  }
+
+  #add({ statics, props, landmarks, gadgets }: DrawnArea): AreaNodes {
+    const world = this.#world;
+    const place = (
+      { id, at, heading = 0 }: Landmark,
+      node: TransformNode,
+    ): [string, TransformNode] => {
+      node.position.set(at.x, at.y, at.z);
+      node.rotation.y = heading;
+      return [id, node];
+    };
+    return {
+      statics: statics.map(({ body, color }) => {
+        const pose = createPose();
+        Object.assign(pose.position, body.position);
+        Object.assign(pose.rotation, body.rotation);
+        const mesh = world.add(body.shape, color);
+        applyPose(mesh, pose);
+        return mesh;
+      }),
+      props: props.map(({ body, parts, track }) => {
+        const { shape } = body;
+        const halfHeight = shape.kind === 'box' ? shape.size.y / 2 : shape.radius;
+        return { track, node: world.addModel(parts, halfHeight) };
+      }),
+      landmarks: new Map(
+        [...landmarks, ...gadgets].map((item) => place(item, world.addModel(item.parts))),
+      ),
+      popUps: new Map(gadgets.map((gadget) => place(gadget, world.addModel(gadget.popUp)))),
+    };
+  }
+
+  #remove(area: DrawnArea): void {
+    const nodes = this.#areas.get(area);
+    if (nodes) {
+      const { statics, props, landmarks, popUps } = nodes;
+      for (const node of [
+        ...statics,
+        ...props.map((prop) => prop.node),
+        ...landmarks.values(),
+        ...popUps.values(),
+      ]) {
+        this.#moments.delete(node);
+        node.dispose();
+      }
+      this.#areas.delete(area);
     }
   }
 

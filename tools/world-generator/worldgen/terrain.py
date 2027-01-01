@@ -54,12 +54,34 @@ class Terrain:
         self._sample_heights: dict[tuple[float, float], float] = {}
         self._cache: dict[tuple[int, int], int] = {}
         for road in roads:
-            for (ax, az), (bx, bz) in zip(road.line, road.line[1:]):
-                count = max(ceil(hypot(bx - ax, bz - az) / _SAMPLE_SPACING), 1)
-                for index in range(count + 1):
-                    share = index / count
-                    x, z = ax + (bx - ax) * share, az + (bz - az) * share
-                    self._samples[floor(x / _BUCKET), floor(z / _BUCKET)].append((x, z))
+            points = [
+                (ax + (bx - ax) * index / count, az + (bz - az) * index / count)
+                for (ax, az), (bx, bz) in zip(road.line, road.line[1:])
+                for count in [max(ceil(hypot(bx - ax, bz - az) / _SAMPLE_SPACING), 1)]
+                for index in range(count + 1)
+            ]
+            for x, z in points:
+                self._samples[floor(x / _BUCKET), floor(z / _BUCKET)].append((x, z))
+            if road.is_bridge:
+                self._span(points)
+
+    def _span(self, points: list[Point]) -> None:
+        """A bridge goes evenly from one bank to the other; the brook below is filled up."""
+        banks = [self._bank(points[0]), self._bank(points[-1])]
+        known = [height for height in banks if height is not None]
+        if not known:
+            return
+        # Beyond the edge of the map nothing is known, so such a bridge is level.
+        first, last = (known[0] if height is None else height for height in banks)
+        for index, point in enumerate(points):
+            share = index / (len(points) - 1)
+            self._sample_heights[point] = first + (last - first) * share
+
+    def _bank(self, point: Point) -> float | None:
+        try:
+            return self._natural(*point)
+        except ValueError:
+            return None
 
     def corner_cm(self, column: int, row: int) -> int:
         """Height of a grid point in whole centimeters, exactly as it is stored."""

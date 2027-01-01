@@ -1,0 +1,161 @@
+{
+  "id": "hudson",
+  "name": "Hudson, New Hampshire",
+  "origin": {
+    "lat": 42.7661,
+    "lon": -71.4208
+  },
+  "chunkSize": 128,
+  "terrainStep": 4,
+  "area": {
+    "west": -14, "south": -5, "columns": 26, "rows": 11
+  },
+  "seed": 1,
+  "spawn": {
+    "x": 49.8,
+    "z": 59,
+    "heading": -2.61
+  },
+  "inputs": {
+    "osm": "osm.json",
+    "elevation": "elevation.json",
+    "survey": "survey.json"
+  },
+  "survey": {
+    "scans": ["NH_Coastal_1_2019", "NH_Coastal_2_2019"]
+  },
+  "corrections": {
+    "exclude": {
+      "reason": "",
+      "ids": []
+    },
+    "add": [
+      {
+        "id": -5,
+        "reason": "The river's part of the map, after OpenStreetMap; its full outline has several pieces and is not supported",
+        "tags": { "natural": "water" },
+        "line": [[-1800, -321], [-1765, -474], [-1754, -509], [-1739, -550], [-1689, -644], [-1700, -700], [-1850, -700], [-1850, -321], [-1800, -321]]
+      },
+      {
+        "id": -2,
+        "reason": "Entrance of the lot at the start; not in the source data",
+        "tags": {
+          "highway": "service",
+          "width": "5"
+        },
+        "line": [
+          [85.7, 52.7],
+          [82.6, 60.0]
+        ]
+      },
+      {
+        "id": -3,
+        "reason": "Paved lot between two houses; not in the source data",
+        "tags": {
+          "amenity": "parking"
+        },
+        "line": [
+          [71.6, 64.3],
+          [83.2, 62.3],
+          [88.0, 69.8],
+          [85.2, 74.3],
+          [85.7, 86.8],
+          [69.2, 83.3],
+          [68.9, 76.3],
+          [71.6, 64.3]
+        ]
+      },
+      {
+        "id": -4,
+        "reason": "Paved lot around the pumps; the canopy hides it from the scan",
+        "tags": {
+          "amenity": "parking"
+        },
+        "line": [
+          [467, 131],
+          [479, 127],
+          [503, 108],
+          [526, 136],
+          [510, 158],
+          [499, 163],
+          [484, 153],
+          [467, 131]
+        ]
+      }
+    ]
+  },
+  "attribution": [
+    {
+      "text": "© OpenStreetMap contributors",
+      "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
+      "text": "USGS 3D Elevation Program",
+      "url": "https://www.usgs.gov/3d-elevation-program"
+    }
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap",
+      "license": "Open Database License (ODbL) 1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "service": "Overpass API",
+      "dataDate": "2026-12-31T23:43:35Z"
+    },
+    {
+      "name": "USGS 3D Elevation Program, bare earth, 1 m lidar (NH_Coastal_2019_B19, MA_CentralEastern_2021_B21)",
+      "license": "Public domain",
+      "url": "https://www.usgs.gov/3d-elevation-program",
+      "service": "3DEPElevation ImageServer",
+      "dataDate": "2019-11-16/2021-04-24",
+      "retrieved": "2026-12-31",
+      "verticalDatum": "NAVD 88, meters"
+    },
+    {
+      "name": "USGS 3D Elevation Program, laser scans of April 2020 (NH_Coastal_1_2019, NH_Coastal_2_2019): roofs, trees, pavement and street widths",
+      "license": "Public domain",
+      "url": "https://www.usgs.gov/3d-elevation-program",
+      "service": "usgs-lidar-public (entwine point tiles)",
+      "dataDate": "2020-04-23",
+      "retrieved": "2026-12-31"
+    },
+    {
+      "name": "USGS The National Map aerial imagery: roof colors, and a reference for the lot drawn by hand",
+      "license": "Public domain",
+      "url": "https://www.usgs.gov/programs/national-geospatial-program/national-map",
+      "service": "USGSNAIPPlus ImageServer, USGSImageryOnly MapServer",
+      "retrieved": "2026-12-31"
+    }
+  ],
+  "houses": {
+    "58614571": {
+      "wall": "#8f8b82",
+      "roof": "#a8835d"
+    },
+    "91318894": {
+      "model": "garrison",
+      "wall": "#8c8b8a",
+      "roof": "#8a6547"
+    },
+    "835987166": {
+      "wall": "#eceae4",
+      "roof": "#d5d4cd"
+    },
+    "69338553": {
+      "wall": "#e6e1d4",
+      "roof": "#6e7069"
+    },
+    "533629": {
+      "wall": "#a8654f",
+      "roof": "#dcdcd6"
+    }
+  },
+  "clearings": [
+    [
+      [54, 46],
+      [84, 55],
+      [80, 66],
+      [56, 62]
+    ]
+  ]
+}

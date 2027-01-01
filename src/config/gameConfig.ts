@@ -84,8 +84,8 @@ export const RIDE_SOUNDS: RideSoundConfig = {
   hornReach: 45,
 };
 
-/** Generated maps in public/world, for the menu. */
-export const PILOT_MAP = 'hudson-pilot';
+/** The generated map in public/world that the game opens with. */
+export const TOWN_MAP = 'hudson';
 
 /** Proposed values for 128 m chunks. At top speed, 170 m are twelve seconds. */
 export const MAP_STREAMING: StreamingConfig = {
@@ -166,13 +166,14 @@ export interface UrlOptions {
   readonly pixelRatio: number | undefined;
   /** Starts a performance test of this many seconds straight away. */
   readonly testSeconds: number | undefined;
-  /** Starts on this generated map instead of the test block. */
+  /** The generated map to start on; undefined means the test block. */
   readonly mapId: string | undefined;
   /** Replaces the number of vehicles of the chosen traffic level. */
   readonly traffic: number | undefined;
 }
 
 const DEFAULT_PROPS = 24;
+const TEST_BLOCK = 'test-block';
 
 function readNumber(raw: string | null, min: number, max: number): number | undefined {
   if (raw === null || raw.trim() === '') {
@@ -185,12 +186,13 @@ function readNumber(raw: string | null, min: number, max: number): number | unde
 /** Reads `?props=`, `?dpr=`, `?test=`, `?traffic=` and `?map=`. Malformed values are ignored. */
 export function parseUrlOptions(search: string): UrlOptions {
   const params = new URLSearchParams(search);
+  // Becomes part of an address, so nothing but plain names.
+  const map = /^[a-z0-9-]{1,40}$/.exec(params.get('map') ?? '')?.[0] ?? TOWN_MAP;
   return {
     props: Math.round(readNumber(params.get('props'), 0, 500) ?? DEFAULT_PROPS),
     pixelRatio: readNumber(params.get('dpr'), 0.5, 3),
     testSeconds: readNumber(params.get('test'), 1, 900),
     traffic: readNumber(params.get('traffic'), 0, 60),
-    // Becomes part of an address, so nothing but plain names.
-    mapId: /^[a-z0-9-]{1,40}$/.exec(params.get('map') ?? '')?.[0],
+    mapId: map === TEST_BLOCK ? undefined : map,
   };
 }

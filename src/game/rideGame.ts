@@ -13,7 +13,7 @@ import {
 import { FixedStepClock } from '../core/fixedStepClock';
 import { FrameRecorder, type FrameSummary } from '../core/frameRecorder';
 import type { GameEvent, GameEventType } from '../core/gameEvent';
-import { createPose, type Vec3 } from '../core/pose';
+import type { Vec3 } from '../core/pose';
 import { PoseTrack } from '../core/poseTrack';
 import type { EasterEgg } from '../easter-eggs/easterEgg';
 import { createRandom } from '../core/random';
@@ -33,7 +33,7 @@ import { TrafficView } from '../rendering/trafficView';
 import { TrafficSimulation } from '../traffic/trafficSimulation';
 import { PlaygroundView } from '../rendering/playgroundView';
 import { RiderView } from '../rendering/riderView';
-import { applyPose, WorldView } from '../rendering/worldView';
+import { WorldView } from '../rendering/worldView';
 import type { ActiveTrick } from '../scooter/tricks';
 import type { Award } from '../scoring/sessionScore';
 import { createMapPlace, createTestBlock, type Place } from '../world/place';
@@ -126,12 +126,6 @@ function openTestBlock(worldView: WorldView, looseProps: number): Terrain {
   ROADS.forEach((road, index) => {
     worldView.addDecal(road, index);
   });
-  for (const { body, color } of place.statics) {
-    const pose = createPose();
-    Object.assign(pose.position, body.position);
-    Object.assign(pose.rotation, body.rotation);
-    applyPose(worldView.add(body.shape, color), pose);
-  }
   return { place, credits: [], surfaceAt };
 }
 
@@ -188,7 +182,6 @@ async function openMap(
       mapId,
       spawn: { foot, heading },
       lowestGround: manifest.lowest,
-      heightAt: (x, z) => ground.heightAt(x, z),
     }),
     credits: manifest.attribution,
     surfaceAt: (position) => ground.surfaceAt(position),
@@ -236,10 +229,11 @@ export async function startRideGame(
         : await openMap(options.mapId, trafficOptions, scene, worldView, physics, (cleanup) => {
             cleanups.push(cleanup);
           });
-    const sandbox = new Sandbox(physics, place, { traffic });
+    const sandbox = new Sandbox(physics, place, { ground, traffic });
     const trafficView = new TrafficView(scene);
-    const { rider, props } = sandbox;
-    const playground = new PlaygroundView(worldView, props, place.landmarks, place.gadgets);
+    const { rider } = sandbox;
+    const eggs = place.areas.flatMap((area) => area.eggs);
+    const playground = new PlaygroundView(worldView);
     const riderView = new RiderView(scene, options.appearance, {
       rider: RIDER.riderWreck.centerY,
       scooter: RIDER.scooterWreck.centerY,
@@ -290,7 +284,7 @@ export async function startRideGame(
       if (event.type === 'launched') {
         playground.popUp(event.objectId);
       } else if (event.type === 'discovered') {
-        const landmarkId = place.eggs.find(({ id }) => id === event.eggId)?.landmarkId;
+        const landmarkId = eggs.find(({ id }) => id === event.eggId)?.landmarkId;
         if (landmarkId !== undefined) {
           playground.celebrate(landmarkId);
         }
@@ -343,7 +337,7 @@ export async function startRideGame(
 
     const draw = (seconds: number): void => {
       const { alpha } = clock;
-      playground.draw(alpha, seconds);
+      playground.draw(sandbox.areas, alpha, seconds);
       trafficView.draw(sandbox.vehicles, alpha);
       const { position } = foot.interpolate(alpha);
       const turn = rider.heading - previousHeading;
@@ -454,7 +448,7 @@ export async function startRideGame(
     const report = (): GameReport => ({
       ...recorder.summarize(),
       steps: sandbox.steps,
-      props: props.length,
+      props: sandbox.areas.reduce((sum, { props }) => sum + props.length, 0),
       native: physics.nativeObjectCounts(),
       meshes: scene.meshes.length,
       renderSize: [engine.getRenderWidth(), engine.getRenderHeight()],
@@ -477,7 +471,7 @@ export async function startRideGame(
     resume();
 
     return {
-      eggs: place.eggs,
+      eggs,
       credits,
       report,
       pause,

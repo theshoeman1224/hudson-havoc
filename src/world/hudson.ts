@@ -1,9 +1,23 @@
+import type { EasterEgg } from '../easter-eggs/easterEgg';
+import {
+  BALLET_DUCK_PARTS,
+  BOOK_PARTS,
+  DONUT_PARTS,
+  ELEPHANT_PARTS,
+  GAZEBO_PARTS,
+  POND_MONSTER_PARTS,
+  SHOE_PARTS,
+  TRAVELING_GNOME_PARTS,
+} from './hudsonModels';
 import { part, type ModelPart, type Rgb } from './model';
-import type { Landmark } from './playground';
+import type { PlayArea } from './playArea';
+import { beachBalls, bins, cones, pins, toaster, type Landmark } from './playground';
+import { block, ramp } from './solids';
 
 /**
- * Hand-placed scenery on the Hudson map, around the house where the ride starts. Scenery only:
- * nothing here scores. Heights are measured from the ground.
+ * Hand-placed things on the Hudson map. Heights are measured from the ground. Everything to play
+ * with stands in public parks and fields; homes, schools, churches, cemeteries and memorials have
+ * nothing of the kind.
  */
 
 const WHITE: Rgb = [0.96, 0.96, 0.95];
@@ -71,28 +85,296 @@ const HEDGE_PARTS: readonly ModelPart[] = [0, 1, 2, 3].flatMap((index) => [
   part('sphere', YELLOW, [index - 1.3, 0.75, -0.55], [0.14, 0.14, 0.14]),
 ]);
 
-export const HUDSON_SCENERY: readonly Landmark[] = [
-  {
-    id: 'flagpole',
-    at: byHouse(13.7, -1),
-    heading: HEADING,
-    collider: { x: 0.2, y: 6, z: 0.2 },
-    parts: FLAG_PARTS,
-  },
-  {
-    id: 'hoop',
-    at: byHouse(15, 3.2),
-    heading: HEADING,
-    collider: { x: 0.9, y: 3.2, z: 0.7 },
-    parts: HOOP_PARTS,
-  },
-  {
-    id: 'young-tree',
-    at: byHouse(8, 4.5),
-    heading: HEADING,
-    collider: { x: 0.2, y: 2, z: 0.2 },
-    parts: YOUNG_TREE_PARTS,
-  },
-  { id: 'shrubs', at: byHouse(10.9, 0.9), heading: HEADING, parts: SHRUB_PARTS },
-  { id: 'hedge', at: byHouse(17.5, 6), heading: HEADING, parts: HEDGE_PARTS },
+const HOME: PlayArea = {
+  id: 'home',
+  statics: [],
+  props: [],
+  gadgets: [],
+  eggs: [],
+  landmarks: [
+    {
+      id: 'flagpole',
+      at: byHouse(13.7, -1),
+      heading: HEADING,
+      collider: { x: 0.2, y: 6, z: 0.2 },
+      parts: FLAG_PARTS,
+    },
+    {
+      id: 'hoop',
+      at: byHouse(15, 3.2),
+      heading: HEADING,
+      collider: { x: 0.9, y: 3.2, z: 0.7 },
+      parts: HOOP_PARTS,
+    },
+    {
+      id: 'young-tree',
+      at: byHouse(8, 4.5),
+      heading: HEADING,
+      collider: { x: 0.2, y: 2, z: 0.2 },
+      parts: YOUNG_TREE_PARTS,
+    },
+    { id: 'shrubs', at: byHouse(10.9, 0.9), heading: HEADING, parts: SHRUB_PARTS },
+    { id: 'hedge', at: byHouse(17.5, 6), heading: HEADING, parts: HEDGE_PARTS },
+  ],
+};
+
+/** Ride up to something to discover it. */
+function reach(
+  landmark: Landmark,
+  radius: number,
+  egg: Pick<EasterEgg, 'id' | 'name' | 'hint'>,
+): EasterEgg {
+  const { x, z } = landmark.at;
+  const region = { base: { x, y: -1, z }, radius, height: 5 };
+  return { ...egg, points: 250, trigger: { kind: 'reach', region }, landmarkId: landmark.id };
+}
+
+const DONUT: Landmark = {
+  id: 'donut',
+  // Half sunk, so that a fast rider clears it.
+  at: { x: 110, y: -0.9, z: 508 },
+  collider: { x: 3, y: 3.2, z: 0.8 },
+  parts: DONUT_PARTS,
+};
+const GNOME: Landmark = {
+  id: 'traveling-gnome',
+  at: { x: 58, y: 0, z: 552 },
+  heading: 2.2,
+  collider: { x: 0.6, y: 1.4, z: 0.6 },
+  parts: TRAVELING_GNOME_PARTS,
+};
+const FIELD_PINS = pins('field-pin', { x: 150, z: 540 });
+
+/** The wide playing field by the pond. */
+const STUNT_FIELD: PlayArea = {
+  id: 'stunt-field',
+  statics: [
+    ramp({ x: 82, z: 500, heading: 0, degrees: 16, length: 6, width: 5 }),
+    ramp({ x: 110, z: 495, heading: 0, degrees: 24, length: 8, width: 6 }),
+    ramp({ x: 82, z: 532, heading: Math.PI, degrees: 20, length: 7, width: 5 }),
+  ],
+  props: [
+    ...FIELD_PINS,
+    ...cones(
+      'field-cone',
+      [0, 1, 2, 3, 4, 5].map((index) => ({ x: 96 + index * 6, z: 548 })),
+    ),
+    ...beachBalls('field-ball', [
+      { x: 128, z: 520 },
+      { x: 132, z: 526 },
+      { x: 68, z: 516 },
+    ]),
+  ],
+  landmarks: [DONUT, GNOME],
+  gadgets: [
+    toaster('field-toaster-1', { x: 134, z: 500 }),
+    toaster('field-toaster-2', { x: 62, z: 530 }),
+  ],
+  eggs: [
+    {
+      id: 'glazed-over',
+      name: 'Glazed over',
+      hint: 'A breakfast rises behind a ramp on the big field by the pond. Clear it in style.',
+      points: 250,
+      trigger: {
+        kind: 'trick-over',
+        region: { base: { x: DONUT.at.x, y: 2, z: DONUT.at.z }, radius: 2.8, height: 20 },
+      },
+      landmarkId: DONUT.id,
+    },
+    {
+      id: 'split-happens',
+      name: 'Split happens',
+      hint: 'Ten pins wait on the big field by the pond. All of them have to go.',
+      points: 250,
+      trigger: { kind: 'topple-all', objectIds: FIELD_PINS.map(({ id }) => id) },
+    },
+    reach(GNOME, 3, {
+      id: 'gnome-away-from-home',
+      name: 'Gnome away from home',
+      hint: 'A small traveler with a suitcase waits where the field meets the pond.',
+    }),
+  ],
+};
+
+const MONSTER: Landmark = {
+  id: 'pond-monster',
+  at: { x: 14, y: 0, z: 594 },
+  heading: 2.1,
+  collider: { x: 2.4, y: 3.4, z: 2.4 },
+  parts: POND_MONSTER_PARTS,
+};
+const POND: PlayArea = {
+  id: 'pond',
+  statics: [],
+  props: [],
+  gadgets: [],
+  landmarks: [MONSTER],
+  eggs: [
+    reach(MONSTER, 6, {
+      id: 'nessie-visiting',
+      name: 'A cousin from Scotland',
+      hint: 'Something in the big pond wears sunglasses.',
+    }),
+  ],
+};
+
+const SKATE_HEADING = 2.23;
+const SKATE_PARK: PlayArea = {
+  id: 'skate-park',
+  statics: [
+    ramp({ x: -752, z: -518, heading: SKATE_HEADING, degrees: 18, length: 5, width: 4 }),
+    block(-741, -519, { x: 3, y: 0.5, z: 1.2 }, [0.5, 0.62, 0.72], SKATE_HEADING),
+  ],
+  props: [
+    ...cones('skate-cone', [
+      { x: -747, z: -526 },
+      { x: -743, z: -529 },
+      { x: -739, z: -532 },
+    ]),
+    ...bins('skate-bin', [
+      { x: -734, z: -522 },
+      { x: -733, z: -523.2 },
+    ]),
+  ],
+  landmarks: [],
+  gadgets: [],
+  eggs: [],
+};
+
+const BOOK: Landmark = {
+  id: 'giant-book',
+  at: { x: -1541, y: 0, z: -16 },
+  heading: 2.8,
+  collider: { x: 4.9, y: 3.6, z: 0.6 },
+  parts: BOOK_PARTS,
+};
+const LIBRARY_PARK: PlayArea = {
+  id: 'library-park',
+  statics: [],
+  props: beachBalls('library-ball', [{ x: -1552, z: -26 }]),
+  landmarks: [{ id: 'gazebo', at: { x: -1555, y: 0, z: -38 }, parts: GAZEBO_PARTS }, BOOK],
+  gadgets: [],
+  eggs: [
+    reach(BOOK, 4, {
+      id: 'long-overdue',
+      name: 'Long overdue',
+      hint: 'Somebody forgot to return this one. It is taller than the park benches downtown.',
+    }),
+  ],
+};
+
+const LIONS_FIELD: PlayArea = {
+  id: 'lions-field',
+  statics: [ramp({ x: -1148, z: -232, heading: Math.PI / 2, degrees: 18, length: 6, width: 5 })],
+  props: [
+    ...cones('lions-cone', [
+      { x: -1130, z: -252 },
+      { x: -1124, z: -252 },
+      { x: -1118, z: -252 },
+    ]),
+    ...beachBalls('lions-ball', [
+      { x: -1122, z: -240 },
+      { x: -1116, z: -230 },
+    ]),
+  ],
+  landmarks: [],
+  gadgets: [toaster('lions-toaster', { x: -1140, z: -246 })],
+  eggs: [],
+};
+
+const SHOE: Landmark = {
+  id: 'giant-shoe',
+  at: { x: 905, y: 0, z: 446 },
+  heading: 2.4,
+  collider: { x: 2.9, y: 4.2, z: 7 },
+  parts: SHOE_PARTS,
+};
+const SHOE_FIELD: PlayArea = {
+  id: 'shoe-field',
+  statics: [
+    ramp({ x: 900, z: 400, heading: Math.PI / 2, degrees: 18, length: 6, width: 5 }),
+    ramp({ x: 932, z: 400, heading: -Math.PI / 2, degrees: 18, length: 6, width: 5 }),
+  ],
+  props: [
+    ...cones(
+      'shoe-cone',
+      [0, 1, 2, 3, 4].map((index) => ({ x: 900 + index * 6, z: 420 })),
+    ),
+    ...bins('shoe-bin', [
+      { x: 911, z: 441 },
+      { x: 912.2, z: 441.4 },
+    ]),
+  ],
+  landmarks: [SHOE],
+  gadgets: [toaster('shoe-toaster', { x: 940, z: 430 })],
+  eggs: [
+    reach(SHOE, 7, {
+      id: 'if-the-shoe-fits',
+      name: 'If the shoe fits',
+      hint: 'Beside the old animal farm, somebody lives in their footwear.',
+    }),
+  ],
+};
+
+const ELEPHANT: Landmark = {
+  id: 'elephant',
+  at: { x: 1168, y: 0, z: -14 },
+  collider: { x: 4.4, y: 3.8, z: 5.6 },
+  parts: ELEPHANT_PARTS,
+};
+const ANIMAL_FARM: PlayArea = {
+  id: 'animal-farm',
+  statics: [],
+  props: beachBalls('farm-ball', [
+    { x: 1162, z: -8 },
+    { x: 1174, z: -20 },
+  ]),
+  landmarks: [ELEPHANT],
+  gadgets: [],
+  eggs: [
+    reach(ELEPHANT, 6, {
+      id: 'elephant-in-the-room',
+      name: 'The elephant in the room',
+      hint: 'In the park of the old animal farm stands what nobody wants to mention.',
+    }),
+  ],
+};
+
+const DUCKS: readonly Landmark[] = [
+  { x: 1300, z: 26 },
+  { x: 1296.5, z: 30 },
+  { x: 1303.5, z: 30 },
+].map(({ x, z }, index) => ({
+  id: `ballet-duck-${index + 1}`,
+  at: { x, y: 0, z },
+  heading: Math.PI,
+  collider: { x: 0.9, y: 2.4, z: 0.9 },
+  parts: BALLET_DUCK_PARTS,
+}));
+const SWAN_LAKE: PlayArea = {
+  id: 'swan-lake',
+  statics: [],
+  props: [],
+  landmarks: DUCKS,
+  gadgets: [],
+  eggs: DUCKS.slice(0, 1).map((duck) =>
+    reach(duck, 6, {
+      id: 'swan-lake-understudies',
+      name: 'The understudies',
+      hint: 'The swans called in sick. Somebody has to dance on the lake.',
+    }),
+  ),
+};
+
+export const HUDSON_AREAS: readonly PlayArea[] = [
+  HOME,
+  STUNT_FIELD,
+  POND,
+  SKATE_PARK,
+  LIBRARY_PARK,
+  LIONS_FIELD,
+  SHOE_FIELD,
+  ANIMAL_FARM,
+  SWAN_LAKE,
 ];

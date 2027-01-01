@@ -1,30 +1,16 @@
 import { HANDLING, RIDER, SCORE, SIMULATION } from '../config/gameConfig';
 import { GameEventLog, type GameEvent } from '../core/gameEvent';
-import { yawPitchRotation } from '../core/pose';
-import { PoseTrack } from '../core/poseTrack';
 import { isInside } from '../core/region';
-import { assertValidEggs } from '../easter-eggs/easterEgg';
 import { EggHunt } from '../easter-eggs/eggHunt';
 import type { InputSnapshot } from '../input/inputSnapshot';
-import type { PhysicsBodyHandle, PhysicsWorld } from '../physics/physicsWorld';
+import type { PhysicsWorld } from '../physics/physicsWorld';
 import { RiderSimulation } from '../player/riderSimulation';
 import type { RidePose } from '../player/safePoseHistory';
 import { SessionScore, type Award } from '../scoring/sessionScore';
-import type { Prop } from '../world/model';
 import type { Place } from '../world/place';
-import type { Landmark } from '../world/playground';
-import { ToppleWatch } from '../world/toppleWatch';
 import type { TrafficSimulation, Vehicle } from '../traffic/trafficSimulation';
+import { PlayAreas, type AreaGround, type LiveArea } from './playAreas';
 import { TrafficBodies } from './trafficBodies';
-
-export interface SandboxProp extends Prop {
-  readonly track: PoseTrack;
-}
-
-interface WatchedProp extends SandboxProp {
-  readonly handle: PhysicsBodyHandle;
-  readonly watch: ToppleWatch;
-}
 
 export interface SandboxStep {
   readonly events: readonly GameEvent[];
@@ -46,17 +32,6 @@ export interface SessionSummary {
 /** Faster than this, a rider must have been moved, in m/s. */
 const MAX_RIDER_SPEED = 40;
 
-function createLandmarkBody(physics: PhysicsWorld, { at, collider, heading = 0 }: Landmark): void {
-  if (collider) {
-    physics.createBody({
-      shape: { kind: 'box', size: collider },
-      mass: null,
-      position: { x: at.x, y: at.y + collider.y / 2, z: at.z },
-      rotation: yawPitchRotation(heading, 0),
-    });
-  }
-}
-
 /**
  * One session in a place: rider, loose objects, gadgets, discoveries and score. It knows
  * nothing about drawing, and creating a new one starts from zero. The physics world owns the
@@ -64,11 +39,9 @@ function createLandmarkBody(physics: PhysicsWorld, { at, collider, heading = 0 }
  */
 export class Sandbox {
   readonly rider: RiderSimulation;
-  readonly props: readonly SandboxProp[];
-  readonly #props: readonly WatchedProp[];
   readonly #physics: PhysicsWorld;
   readonly #events = new GameEventLog();
-  readonly #place: Place;
+  readonly #areas: PlayAreas;
   readonly #hunt: EggHunt;
   readonly #score = new SessionScore(SCORE);
   readonly #foot = { x: 0, y: 0, z: 0 };
@@ -81,33 +54,19 @@ export class Sandbox {
   constructor(
     physics: PhysicsWorld,
     place: Place,
-    options: { readonly spawn?: RidePose; readonly traffic?: TrafficSimulation | undefined } = {},
+    options: {
+      readonly spawn?: RidePose;
+      /** For places that load while riding. */
+      readonly ground?: AreaGround | undefined;
+      readonly traffic?: TrafficSimulation | undefined;
+    } = {},
   ) {
-    const { spawn = place.spawn, traffic } = options;
+    const { spawn = place.spawn, ground, traffic } = options;
     this.#traffic = traffic;
     this.#vehicles = new TrafficBodies(physics);
-    const { props, landmarks, gadgets, eggs } = place;
-    assertValidEggs(eggs, {
-      objectIds: new Set(props.map(({ id }) => id)),
-      landmarkIds: new Set(landmarks.map(({ id }) => id)),
-    });
-    this.#place = place;
-    this.#hunt = new EggHunt(eggs);
     this.#physics = physics;
-    for (const { body } of place.statics) {
-      physics.createBody(body);
-    }
-    for (const landmark of [...landmarks, ...gadgets]) {
-      createLandmarkBody(physics, landmark);
-    }
-    this.#props = props.map((prop) => {
-      const handle = physics.createBody(prop.body);
-      const track = new PoseTrack();
-      handle.readPose(track.current);
-      track.advance();
-      return { ...prop, handle, track, watch: new ToppleWatch(track.current) };
-    });
-    this.props = this.#props;
+    this.#areas = new PlayAreas(physics, place.areas, ground);
+    this.#hunt = new EggHunt(this.areas.flatMap(({ eggs }) => eggs));
     this.rider = new RiderSimulation({
       physics,
       handling: HANDLING,
@@ -121,6 +80,11 @@ export class Sandbox {
 
   get vehicles(): readonly Vehicle[] {
     return this.#traffic?.vehicles ?? [];
+  }
+
+  /** The play areas that are there right now. */
+  get areas(): readonly LiveArea[] {
+    return this.#areas.live;
   }
 
   get steps(): number {
@@ -144,15 +108,14 @@ export class Sandbox {
   step(input: InputSnapshot): SandboxStep {
     this.#step += 1;
     const events = [...this.rider.step(input)];
+    if (this.#areas.update()) {
+      this.#hunt.setEggs(this.areas.flatMap(({ eggs }) => eggs));
+    }
     this.#useGadgets();
     this.#moveTraffic();
     this.#physics.step(SIMULATION.stepSeconds);
-    for (const { id, handle, track, watch } of this.#props) {
-      track.advance();
-      handle.readPose(track.current);
-      if (watch.step(track.current)) {
-        this.#events.add(this.#step, { type: 'toppled', objectId: id });
-      }
+    for (const objectId of this.#areas.readProps()) {
+      this.#events.add(this.#step, { type: 'toppled', objectId });
     }
     events.push(...this.#events.drain());
 
@@ -196,7 +159,7 @@ export class Sandbox {
   #useGadgets(): void {
     this.rider.readFoot(this.#foot);
     const speed = Math.abs(this.rider.speed);
-    for (const { id, pad, upSpeed, minSpeed } of this.#place.gadgets) {
+    for (const { id, pad, upSpeed, minSpeed } of this.areas.flatMap(({ gadgets }) => gadgets)) {
       if (speed >= minSpeed && isInside(pad, this.#foot) && this.rider.launch(upSpeed)) {
         this.#events.add(this.#step, { type: 'launched', objectId: id });
       }

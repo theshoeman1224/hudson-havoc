@@ -116,7 +116,8 @@ def lanes_of(
     for index, piece in enumerate(kept):
         line = _rounded(_trimmed(piece.line, *piece.trims))
         offset = _offset(piece)
-        speed, rank = _SPEEDS[piece.highway], _RANKS[piece.highway]
+        highway = piece.highway.removesuffix("_link")
+        speed, rank = _SPEEDS[highway], _RANKS[highway]
         start, end = map(find, piece.ends)
         lanes.append(_Lane(shifted(line, -offset), speed, rank, start, end, index))
         if not piece.oneway:

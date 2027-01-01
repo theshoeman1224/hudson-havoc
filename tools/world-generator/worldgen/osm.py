@@ -18,6 +18,9 @@ ROAD_WIDTHS = {
     "living_street": 6.0,
     "service": 4.5,
 }
+# Slip roads are narrow versions of their street.
+_LINK_WIDTH = 6.0
+ROAD_WIDTHS |= {f"{kind}_link": _LINK_WIDTH for kind in ("motorway", "trunk", "primary", "secondary", "tertiary")}
 PATH_WIDTHS = {"footway": 2.0, "path": 2.0, "cycleway": 3.0, "pedestrian": 4.0}
 STOREY_HEIGHT = 3.2
 
@@ -34,6 +37,7 @@ class Road:
     highway: str = ""
     # 1 along the line, -1 against it, 0 for both ways.
     oneway: int = 0
+    is_bridge: bool = False
 
 
 @dataclass(frozen=True)
@@ -142,15 +146,22 @@ def read_features(data: dict[str, Any], projection: LocalProjection) -> Features
             if width is None or hidden or len(points) < 2 or tags.get("area") == "yes":
                 result.skipped.append(f"way {way_id}: highway={highway} is not drawn")
                 continue
-            if tags.get("bridge", "no") != "no":
-                result.skipped.append(f"way {way_id}: bridge drawn at ground level")
             tagged = _number(tags.get("width"))
             if tagged and 1.5 <= tagged <= 30:
                 width = tagged
             kind = "road" if highway in ROAD_WIDTHS else "path"
             is_street = kind == "road" and highway != "service"
             result.roads.append(
-                Road(way_id, kind, points, width, is_street, highway, _oneway(tags))
+                Road(
+                    way_id,
+                    kind,
+                    points,
+                    width,
+                    is_street,
+                    highway,
+                    _oneway(tags),
+                    is_bridge=tags.get("bridge", "no") != "no",
+                )
             )
             continue
         ring = clean_ring(points)
