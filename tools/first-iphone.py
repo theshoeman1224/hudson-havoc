@@ -1,21 +1,29 @@
-"""Reads `simctl list devices available --json` and prints the id of an iPhone with the newest iOS."""
+"""Prints the id of an iPhone simulator for an iOS version.
+
+Usage: `xcrun simctl list devices available --json | python3 tools/first-iphone.py 27.1`
+
+Takes the newest iOS that is not newer than the given one, because a simulator from a later Xcode may never start.
+"""
 
 import json
 import re
 import sys
 
 
-def newest_iphone(runtimes: dict[str, list[dict[str, str]]]) -> str:
-    versions = []
+def iphone_for(runtimes: dict[str, list[dict[str, str]]], wanted: tuple[int, int]) -> str:
+    fitting = []
     for runtime, devices in runtimes.items():
         match = re.search(r"\.iOS-(\d+)-(\d+)", runtime)
         phones = [device["udid"] for device in devices if device["name"].startswith("iPhone")]
         if match and phones:
-            versions.append(((int(match[1]), int(match[2])), phones[0]))
-    if not versions:
-        raise SystemExit("There is no iPhone simulator")
-    return max(versions)[1]
+            version = int(match[1]), int(match[2])
+            if version <= wanted:
+                fitting.append((version, phones[0]))
+    if not fitting:
+        raise SystemExit("There is no iPhone simulator for this iOS version")
+    return max(fitting)[1]
 
 
 if __name__ == "__main__":
-    print(newest_iphone(json.load(sys.stdin)["devices"]))
+    major, minor = sys.argv[1].split(".")[:2]
+    print(iphone_for(json.load(sys.stdin)["devices"], (int(major), int(minor))))

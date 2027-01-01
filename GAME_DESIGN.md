@@ -133,6 +133,7 @@ Award points once per eligible event and avoid repeatedly awarding points for re
 
 - Landscape-first gameplay is a proposed default; support responsive desktop and mobile displays and handle orientation gracefully.
 - Minimal HUD: session score, optional current combo, pause, and mobile touch controls.
+- Installable from the browser and playable offline; Android and iOS apps hold the whole town (M8). Android's Back button pauses.
 - Open directly into play. Change rider, outfit and settings from Pause.
 - Sound effects: electric motor hum, rolling surface, jump/landing, arcade crash, environment and comedic interaction feedback.
 - Sound style: retro arcade, chosen by the user on 2026-12-31 from three styles on a listening page.

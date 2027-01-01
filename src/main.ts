@@ -17,4 +17,5 @@ const app = new GameApp(
   requireElement('ui-root', HTMLDivElement),
   options,
 );
-void app.start(options.testSeconds).then(enableOfflinePlay);
+await app.start(options.testSeconds);
+await enableOfflinePlay();

@@ -32,8 +32,9 @@ export function routeOf(
   }
   const path = address.pathname.slice(root.pathname.length);
   if (mode === 'navigate') {
-    // Only the game itself; a link to the license texts must not open the game.
-    return path === '' || path === 'index.html' ? 'page' : appFiles.has(path) ? 'app' : 'network';
+    if (path === '' || path === 'index.html') return 'page';
+    // A link to the license texts must not open the game.
+    return appFiles.has(path) ? 'app' : 'network';
   }
   if (path.startsWith('assets/world/')) return 'chunk';
   if (path.startsWith('world/')) return 'manifest';

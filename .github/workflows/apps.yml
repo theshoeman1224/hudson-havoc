@@ -33,7 +33,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run app:android
       - uses: actions/upload-artifact@v7
         with:
@@ -51,7 +51,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run app:sync
       - name: Build for the simulator
         run: >
@@ -59,9 +59,14 @@ jobs:
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build
           CODE_SIGNING_ALLOWED=NO build
       - name: Start the app in a simulator
+        timeout-minutes: 12
         run: |
-          device=$(xcrun simctl list devices available --json | python3 tools/first-iphone.py)
-          xcrun simctl bootstatus "$device" -b
+          set -x
+          xcrun simctl list devices available
+          device=$(xcrun simctl list devices available --json |
+            python3 tools/first-iphone.py "$(xcrun --sdk iphonesimulator --show-sdk-version)")
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
           xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p screenshots
           xcrun simctl launch "$device" app.hudsonhavoc.game

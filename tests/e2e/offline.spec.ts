@@ -49,6 +49,12 @@ class Host {
       readFile(join('dist', path)).then(
         (file) => {
           response.setHeader('Content-Type', TYPES[extname(path)] ?? 'application/octet-stream');
+          // As in public/_headers.
+          const isHashed = path.startsWith('/assets/');
+          response.setHeader(
+            'Cache-Control',
+            isHashed ? 'public, max-age=31536000, immutable' : 'no-cache',
+          );
           response.end(this.#inVersion(path, file));
         },
         () => {
@@ -186,9 +192,13 @@ test('moves on to a new version, and forgets the old one', async ({ page, contex
   await expect(uiOf(later)).toHaveAttribute('data-state', 'playing');
 });
 
-test('downloads saved files only once', async ({ page }) => {
+test('downloads saved files only once', async ({ page, browserName }) => {
   test.slow();
   await saveGame(page);
+  // Not even for saving them after the first visit.
+  const engine = host.asked.filter((path) => path.endsWith('.wasm') || path.includes('/index-'));
+  // WebKit has a cache of its own for service workers and downloads them twice.
+  expect(engine).toHaveLength(new Set(engine).size * (browserName === 'webkit' ? 2 : 1));
   host.asked = [];
   await page.reload();
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');

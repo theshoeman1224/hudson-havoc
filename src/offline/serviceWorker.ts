@@ -80,8 +80,10 @@ async function openManifest(event: FetchEvent): Promise<Response> {
 
 /** Hosts may redirect index.html to its folder, and browsers reject a redirect as a saved page. */
 async function saveAppFile(cache: Cache, path: string): Promise<void> {
-  // Past the browser's own cache, which may still hold files of the version before.
-  const response = await fetchFresh(new Request(path, { cache: 'reload' }));
+  // The browser's own cache may still hold files of the version before, except for those with a
+  // hash in their name. The page has just loaded most of these, so they need no second download.
+  const freshness = path.startsWith('assets/') ? 'default' : 'reload';
+  const response = await fetchFresh(new Request(path, { cache: freshness }));
   const { headers } = response;
   await cache.put(path, response.redirected ? new Response(response.body, { headers }) : response);
 }

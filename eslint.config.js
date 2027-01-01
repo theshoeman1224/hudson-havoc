@@ -29,7 +29,15 @@ export default defineConfig(
   {
     files: ['tools/**/*.mjs'],
     languageOptions: {
-      globals: { console: 'readonly', document: 'readonly', performance: 'readonly' },
+      globals: {
+        URL: 'readonly',
+        console: 'readonly',
+        document: 'readonly',
+        fetch: 'readonly',
+        navigator: 'readonly',
+        performance: 'readonly',
+        process: 'readonly',
+      },
     },
   },
   {

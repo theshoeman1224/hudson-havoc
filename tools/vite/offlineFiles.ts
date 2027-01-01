@@ -9,6 +9,19 @@ const PUBLIC_FOLDERS = ['', 'icons/'];
 /** For the host, not for the game. */
 const NOT_SERVED = new Set(['_headers', '404.html']);
 
+type Content = string | Uint8Array;
+
+function readPublicFiles(publicDir: string): [string, Content][] {
+  return PUBLIC_FOLDERS.flatMap((folder) =>
+    readdirSync(join(publicDir, folder), { withFileTypes: true })
+      .filter((entry) => entry.isFile() && !NOT_SERVED.has(entry.name))
+      .map((entry): [string, Content] => [
+        `${folder}${entry.name}`,
+        readFileSync(join(publicDir, folder, entry.name)),
+      ]),
+  );
+}
+
 /**
  * Writes the list of the game's own files and a version into the service worker. Map files are
  * not among them: the service worker saves those as they are used.
@@ -23,24 +36,20 @@ export function offlineFiles(): Plugin {
       ({ publicDir } = config);
     },
     generateBundle(_, bundle) {
-      const files = new Map<string, string | Uint8Array>();
-      for (const [name, output] of Object.entries(bundle)) {
-        if (name !== WORKER) files.set(name, output.type === 'chunk' ? output.code : output.source);
-      }
-      for (const folder of PUBLIC_FOLDERS) {
-        for (const entry of readdirSync(join(publicDir, folder), { withFileTypes: true })) {
-          if (entry.isFile() && !NOT_SERVED.has(entry.name)) {
-            files.set(`${folder}${entry.name}`, readFileSync(join(publicDir, folder, entry.name)));
-          }
-        }
-      }
-      const names = [...files.keys()].sort();
-      if (!names.includes('index.html')) this.error('index.html is missing from the offline files');
-      const hash = createHash('sha256');
-      for (const name of names) hash.update(name).update(files.get(name) ?? '');
-      const worker = bundle[WORKER];
+      const { [WORKER]: worker, ...game } = bundle;
       if (worker?.type !== 'chunk') this.error(`${WORKER} was not built`);
       if (worker.imports.length > 0) this.error(`${WORKER} must not import other files`);
+      const files = [
+        ...Object.entries(game).map(([name, output]): [string, Content] => [
+          name,
+          output.type === 'chunk' ? output.code : output.source,
+        ]),
+        ...readPublicFiles(publicDir),
+      ].sort(([a], [b]) => (a < b ? -1 : 1));
+      const names = files.map(([name]) => name);
+      if (!names.includes('index.html')) this.error('index.html is missing from the offline files');
+      const hash = createHash('sha256');
+      for (const [name, content] of files) hash.update(name).update(content);
       worker.code = worker.code
         .replaceAll('__APP_FILES__', JSON.stringify(names))
         .replaceAll('__APP_VERSION__', JSON.stringify(hash.digest('hex').slice(0, 12)));

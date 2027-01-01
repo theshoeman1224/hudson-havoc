@@ -17,6 +17,18 @@ buildscript {
 
 apply from: "variables.gradle"
 
+// Exact versions of everything, also of indirect dependencies, are in the lock files. After an update:
+// ./gradlew :app:dependencies --write-locks && ./gradlew buildEnvironment --write-locks
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 allprojects {
     repositories {
         google()
