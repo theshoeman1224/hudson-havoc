@@ -153,6 +153,9 @@ Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town
 - Traffic follows simplified rules: no overtaking, parking or traffic lights, and one lane per direction everywhere.
 - The game is not playable with a screen reader or without seeing the ride. Menus work with the keyboard alone.
 - WebGL 2 is required. Unsupported browsers get an explanatory message.
+- The Firefox browser test "continues the same session after graphics are lost and restored" occasionally fails in CI, because the restored
+  graphics never arrive (twice on 2027-01-01, on different versions). It passed 15 of 15 times on the development computer. The cause is not
+  known; a player in that situation sees a message that offers a restart.
 
 ## Documentation
 
