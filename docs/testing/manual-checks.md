@@ -41,3 +41,14 @@ Phone steps are in [mobile-verification.md](mobile-verification.md).
 14. Install the Android app on a phone. Steps 12 and 13 of [mobile-verification.md](mobile-verification.md) say what to look for.
 15. Read the **Privacy & licenses** page linked in the pause menu. Is everything there true for you, and do you want to add a contact?
 16. If you can borrow a Mac, run the iOS app on an iPhone as described in [releasing](../release.md).
+
+## Questions to decide
+
+The choice made so far is in brackets; nothing waits for an answer.
+
+1. Should the game open in town (yes), and which traffic level should be the default (Normal)?
+2. The map ends at the river in the west and Benson Park in the east. Extend it, or add more to do within it?
+3. Should the public website keep starting at the real house (yes)? Anyone with the link can see where that is.
+4. Should search engines stay away from the website (yes), and should it get its own address (no)?
+5. Should the apps go to Google Play or the App Store (no)? That needs paid developer accounts, a signing key and a privacy contact.
+6. Are the name "Hudson Scooter" and the id `app.hudsonhavoc.game` right? The id can never change after a first store release.
