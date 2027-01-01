@@ -155,8 +155,33 @@ test('shows what the lady on the lawn says, and clears it again', async ({ page 
   });
   await openGame(page, '?map=hudson&traffic=0');
   const speech = page.locator('.speech');
-  await expect(speech).toContainText('Mildred:');
-  await expect(speech).toContainText('Biscuit:');
+  // Looks at everything in one go, because there is a pause between two remarks.
+  const readBubbles = () =>
+    speech.locator('.speech-bubble').evaluateAll((elements) => {
+      const boxes = elements.map((element) => element.getBoundingClientRect());
+      const [first, second] = boxes;
+      return {
+        speakers: elements.map((element) => element.textContent.split(':')[0]),
+        areShown: elements.every((element) => getComputedStyle(element).visibility === 'visible'),
+        areOnScreen: boxes.every(
+          ({ left, top, right, bottom }) =>
+            left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight,
+        ),
+        areApart:
+          first !== undefined &&
+          second !== undefined &&
+          (first.right <= second.left ||
+            second.right <= first.left ||
+            first.bottom <= second.top ||
+            second.bottom <= first.top),
+      };
+    });
+  await expect.poll(readBubbles).toEqual({
+    speakers: ['Auntie Mai', 'Biscuit'],
+    areShown: true,
+    areOnScreen: true,
+    areApart: true,
+  });
   await pauseGame(page);
   await expect(speech).toBeHidden();
   await page.getByRole('button', { name: 'Test block' }).click();

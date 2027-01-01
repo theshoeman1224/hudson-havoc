@@ -34,7 +34,7 @@ import { TrafficView } from '../rendering/trafficView';
 import { TrafficSimulation } from '../traffic/trafficSimulation';
 import { PlaygroundView } from '../rendering/playgroundView';
 import { RiderView } from '../rendering/riderView';
-import { WorldView } from '../rendering/worldView';
+import { WorldView, type ViewPoint } from '../rendering/worldView';
 import type { ActiveTrick } from '../scooter/tricks';
 import type { Award } from '../scoring/sessionScore';
 import { createMapPlace, createTestBlock, type Place } from '../world/place';
@@ -86,6 +86,9 @@ export interface RideGame {
   dispose(): void;
 }
 
+/** Finds the spot above the head of a character, if they are there. */
+export type Locate = (speakerId: string) => ViewPoint | undefined;
+
 export interface RideGameOptions {
   /** A generated map, or the test block. */
   readonly mapId: string | undefined;
@@ -99,6 +102,8 @@ export interface RideGameOptions {
   readonly cameraDrag: CameraDrag;
   readonly sounds: RideSounds;
   readonly onEvent: (event: GameEvent) => void;
+  /** A frame was drawn while riding. `locate` is about this frame. */
+  readonly onDrawn: (locate: Locate) => void;
   /** Points were added; `summary` includes them. */
   readonly onAward: (award: Award, summary: SessionSummary) => void;
   /** The browser took the graphics device away; the game has paused itself. */
@@ -390,6 +395,11 @@ export async function startRideGame(
       worldView.lookFrom(camera.position, camera.target, camera.fov);
     };
 
+    const locate: Locate = (speakerId) => {
+      const head = playground.headOf(speakerId);
+      return head && worldView.toView(head);
+    };
+
     const renderFrame = (): void => {
       const now = performance.now();
       const elapsed = lastFrameAt === undefined ? 0 : now - lastFrameAt;
@@ -410,6 +420,7 @@ export async function startRideGame(
       });
       draw(elapsed / 1000);
       scene.render();
+      options.onDrawn(locate);
       recorder.recordWork(performance.now() - now);
       if (measurement && sandbox.steps >= measurement.seconds / clock.stepSeconds) {
         pause();
