@@ -478,7 +478,9 @@ def _trace(part: np.ndarray) -> list[tuple[int, int]]:
     while True:
         choices = ways[at]
         # Where two cells only touch at a corner, turn left to stay on the same cell.
-        choices.sort(key=lambda end: heading[1] * (end[0] - at[0]) - heading[0] * (end[1] - at[1]))
+        choices.sort(
+            key=lambda end, heading=heading, at=at: heading[1] * (end[0] - at[0]) - heading[0] * (end[1] - at[1])
+        )
         following = choices.pop()
         heading = following[0] - at[0], following[1] - at[1]
         at = following
