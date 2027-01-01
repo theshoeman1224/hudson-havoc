@@ -71,8 +71,11 @@ export async function numberFrom(page: Page, attribute: string): Promise<number>
   return Number(await uiOf(page).getAttribute(`data-${attribute}`));
 }
 
+/** Opens the test block, which needs no download, unless the query names a map. */
 export async function openGame(page: Page, query = ''): Promise<void> {
-  await page.goto(`./${query}`);
+  const params = new URLSearchParams(query);
+  if (!params.has('map')) params.set('map', 'test-block');
+  await page.goto(`./?${params.toString()}`);
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
 }
 

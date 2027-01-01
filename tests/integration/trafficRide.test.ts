@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MAP_STREAMING, PILOT_MAP } from '../../src/config/gameConfig';
+import { MAP_STREAMING, TOWN_MAP } from '../../src/config/gameConfig';
 import type { GameEvent } from '../../src/core/gameEvent';
 import { createPose, type Vec3 } from '../../src/core/pose';
 import { createRandom } from '../../src/core/random';
@@ -10,6 +10,7 @@ import { StreamedGround } from '../../src/geography/streamedGround';
 import { NEUTRAL_INPUT, type InputSnapshot } from '../../src/input/inputSnapshot';
 import { parseLaneGraph } from '../../src/traffic/laneGraph';
 import { createMapPlace, type Place } from '../../src/world/place';
+import { box } from '../../src/world/solids';
 import { createPhysicsHarness, type PhysicsHarness } from './physicsHarness';
 import { createTraffic, readLanes } from './trafficRun';
 
@@ -33,20 +34,16 @@ const ONE_LANE = parseLaneGraph(
 const FLAT: Place = {
   spawn: { foot: { x: 0, y: 0, z: 0 }, heading: 0 },
   fallLimitY: -10,
-  statics: [
+  areas: [
     {
-      color: [1, 1, 1],
-      body: {
-        shape: { kind: 'box', size: { x: 400, y: 1, z: 400 } },
-        mass: null,
-        position: { x: 0, y: -0.5, z: 0 },
-      },
+      id: 'flat',
+      statics: [box({ x: 400, y: 1, z: 400 }, { x: 0, y: -0.5, z: 0 }, [1, 1, 1])],
+      props: [],
+      landmarks: [],
+      gadgets: [],
+      eggs: [],
     },
   ],
-  props: [],
-  landmarks: [],
-  gadgets: [],
-  eggs: [],
 };
 
 let harness: PhysicsHarness;
@@ -188,12 +185,12 @@ describe('the rider in traffic', () => {
   });
 
   it(
-    'survives long wild rides through the pilot town without getting stuck or leaking',
+    'survives long wild rides through the town without getting stuck or leaking',
     { timeout: 60_000 },
     async () => {
       const read = (path: string): unknown =>
         JSON.parse(readFileSync(new URL(`../../public/${path}`, import.meta.url), 'utf8'));
-      const map = parseManifest(read(`world/${PILOT_MAP}/manifest.json`));
+      const map = parseManifest(read(`world/${TOWN_MAP}/manifest.json`));
       const world = harness.replaceWorld();
       const ground = new StreamedGround({
         physics: world,
@@ -201,30 +198,31 @@ describe('the rider in traffic', () => {
         config: MAP_STREAMING,
         view: { addChunk: () => () => undefined, addBarrier: () => () => undefined },
         load: (entry) =>
-          Promise.resolve(parseChunk(read(`assets/world/${PILOT_MAP}/${entry.file}`), entry, map)),
+          Promise.resolve(parseChunk(read(`assets/world/${TOWN_MAP}/${entry.file}`), entry, map)),
       });
       await ground.fill(map.spawn.x, map.spawn.z, 5000);
       const before = world.nativeObjectCounts();
       const { heading, ...foot } = map.spawn;
       const random = createRandom(11);
-      const traffic = createTraffic(readLanes('public', PILOT_MAP), { seed: 2, limit: 28 });
+      const traffic = createTraffic(readLanes('public', TOWN_MAP), { seed: 2, limit: 28 });
       const place = createMapPlace({
-        mapId: PILOT_MAP,
+        mapId: TOWN_MAP,
         spawn: { foot, heading },
         lowestGround: map.lowest,
-        heightAt: (x, z) => ground.heightAt(x, z),
       });
-      const sandbox = new Sandbox(world, place, { traffic });
+      const sandbox = new Sandbox(world, place, { ground, traffic });
       const counts = new Map<string, number>();
       let input = NEUTRAL_INPUT;
       let lost = 0;
       let longest = 0;
       for (let step = 0; step < 60 * 240; step += 1) {
         if (step % 45 === 0) {
-          // Follow the street of a vehicle nearby more or less, to stay in traffic.
+          // Head for a vehicle more or less, to stay in traffic. One that is right here has stopped
+          // for the rider and would do so forever, so take the next.
           const at = footOf(sandbox);
           const [nearest] = [...sandbox.vehicles]
             .map(({ track }) => track.current.position)
+            .filter(({ x, z }) => Math.hypot(x - at.x, z - at.z) > 6)
             .sort(
               (a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z),
             );
@@ -255,7 +253,11 @@ describe('the rider in traffic', () => {
       expect(counts.get('recovered')).toBeGreaterThanOrEqual((counts.get('crashed') ?? 0) - 1);
       expect(longest).toBeLessThan(3);
       const after = world.nativeObjectCounts();
-      const own = place.landmarks.filter(({ collider }) => collider).length + 2;
+      const own = sandbox.areas
+        .map(({ statics, props, landmarks, gadgets }) =>
+          [statics, props, landmarks, gadgets].reduce((sum, items) => sum + items.length, 0),
+        )
+        .reduce((sum, count) => sum + count, 2);
       expect(after.bodies - before.bodies).toBeLessThanOrEqual(own + sandbox.vehicles.length);
       ground.dispose();
     },

@@ -512,7 +512,7 @@ dd {
 
   .menu p,
   .menu form {
-    margin-bottom: 0.375rem;
+    margin-bottom: 0.25rem;
   }
 
   .menu input[type='range'] {

@@ -5,14 +5,14 @@ test('explains when WebGL 2 is unavailable', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.goto('./');
+  await page.goto('./?map=test-block');
   await expect(uiOf(page)).toHaveAttribute('data-state', 'error');
   await expect(page.getByRole('dialog')).toContainText('WebGL 2');
 });
 
 test('recovers from a failed physics download', async ({ page }) => {
   await page.route('**/*.wasm', (route) => route.abort());
-  await page.goto('./?props=5');
+  await page.goto('./?map=test-block&props=5');
   await expect(uiOf(page)).toHaveAttribute('data-state', 'error');
   await expect(page.getByRole('dialog')).toContainText('Could not start');
 

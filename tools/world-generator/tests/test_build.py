@@ -231,9 +231,9 @@ class BuildTest(unittest.TestCase):
             self.assertFalse(extra.exists())
 
     def test_only_takes_the_names_of_known_maps(self) -> None:
-        self.assertIn("hudson-pilot", map_names())
-        self.assertTrue(map_config("hudson-pilot").is_file())
-        for name in ("nowhere", "../maps/hudson-pilot", "/etc", ""):
+        self.assertIn("hudson", map_names())
+        self.assertTrue(map_config("hudson").is_file())
+        for name in ("nowhere", "../maps/hudson", "/etc", ""):
             with self.assertRaises(ValueError):
                 map_config(name)
 

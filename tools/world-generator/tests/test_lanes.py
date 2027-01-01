@@ -156,15 +156,23 @@ class LanesTest(unittest.TestCase):
             self.assertLessEqual(max(abs(x) for x, _ in ends(lane)), 86)
             self.assertEqual(len(lane["turns"]), 1)
 
+    def test_drives_on_slip_roads(self) -> None:
+        (lane,) = [
+            lane
+            for lane in lanes([road(1, [(0, 0), (0, 100)]), road(2, [(0, 100), (100, 200)], "primary_link", 6, 1), road(3, [(100, 200), (200, 200)])])["lanes"]
+            if 40 < ends(lane)[1][0] < 100
+        ]
+        self.assertEqual(lane["speed"], 1200)
+
     def test_ignores_driveways(self) -> None:
         driveway = Road(9, "road", [(0, 0), (30, 0)], 4.5, False, "service")
         self.assertEqual(lanes([driveway])["lanes"], [])
 
 
-class PilotLanesTest(unittest.TestCase):
+class TownLanesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        files, _ = build_map(map_config("hudson-pilot"))
+        files, _ = build_map(map_config("hudson"))
         cls.data = next(json.loads(data) for name, data in files.items() if "/lanes-" in name)
         cls.chunks = {
             chunk["id"]: chunk

@@ -43,7 +43,7 @@ const CHROME: Rgb = [0.78, 0.81, 0.85];
 const TOAST: Rgb = [0.85, 0.6, 0.3];
 const CRUST: Rgb = [0.6, 0.36, 0.16];
 
-interface Spot {
+export interface Spot {
   readonly x: number;
   readonly z: number;
 }
@@ -96,15 +96,8 @@ const PIN_PARTS: readonly ModelPart[] = [
 ];
 const PIN_ROWS = 4;
 const PIN_SPACING = 0.8;
-/** The front pin; the rows widen towards +Z, away from the lane. */
+/** The front pin; the rows widen away from the lane. */
 const FIRST_PIN: Spot = { x: 42, z: -26 };
-const PIN_SPOTS: readonly Spot[] = Array.from({ length: PIN_ROWS }, (_, row) =>
-  Array.from({ length: row + 1 }, (_, index) => ({
-    x: FIRST_PIN.x + (index - row / 2) * PIN_SPACING,
-    z: FIRST_PIN.z + row * PIN_SPACING,
-  })),
-).flat();
-
 const BEACH_BALL_RADIUS = 0.45;
 const BEACH_BALL_PARTS: readonly ModelPart[] = [
   part('sphere', WHITE, [0, 0.45, 0], [0.9, 0.9, 0.9]),
@@ -117,18 +110,37 @@ const BEACH_BALL_SPOTS: readonly Spot[] = [
 
 const numbered = (name: string, index: number): string => `${name}-${index + 1}`;
 
-export const PROPS: readonly Prop[] = [
-  ...CONE_SPOTS.map((spot, index) =>
-    standing(numbered('cone', index), spot, { x: 0.46, y: 0.76, z: 0.46 }, 2, CONE_PARTS),
-  ),
-  ...BIN_SPOTS.map((spot, index) =>
-    standing(numbered('bin', index), spot, { x: 0.62, y: 1, z: 0.62 }, 6, BIN_PARTS),
-  ),
-  ...PIN_SPOTS.map((spot, index) =>
-    standing(numbered('pin', index), spot, { x: 0.28, y: 0.95, z: 0.28 }, 1.5, PIN_PARTS),
-  ),
-  ...BEACH_BALL_SPOTS.map(({ x, z }, index): Prop => ({
-    id: numbered('beach-ball', index),
+/** Ids are the name and a number, so give every group in a place its own name. */
+export function cones(name: string, spots: readonly Spot[]): Prop[] {
+  return spots.map((spot, index) =>
+    standing(numbered(name, index), spot, { x: 0.46, y: 0.76, z: 0.46 }, 2, CONE_PARTS),
+  );
+}
+
+export function bins(name: string, spots: readonly Spot[]): Prop[] {
+  return spots.map((spot, index) =>
+    standing(numbered(name, index), spot, { x: 0.62, y: 1, z: 0.62 }, 6, BIN_PARTS),
+  );
+}
+
+/** Ten pins; the rows widen away from the front one, in the direction of `heading`. */
+export function pins(name: string, front: Spot, heading = 0): Prop[] {
+  const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+  return Array.from({ length: PIN_ROWS }, (_, row) =>
+    Array.from({ length: row + 1 }, (_unused, index) => {
+      const [side, ahead] = [(index - row / 2) * PIN_SPACING, row * PIN_SPACING];
+      return { x: front.x + side * cos + ahead * sin, z: front.z - side * sin + ahead * cos };
+    }),
+  )
+    .flat()
+    .map((spot, index) =>
+      standing(numbered(name, index), spot, { x: 0.28, y: 0.95, z: 0.28 }, 1.5, PIN_PARTS),
+    );
+}
+
+export function beachBalls(name: string, spots: readonly Spot[]): Prop[] {
+  return spots.map(({ x, z }, index) => ({
+    id: numbered(name, index),
     parts: BEACH_BALL_PARTS,
     body: {
       shape: { kind: 'sphere', radius: BEACH_BALL_RADIUS },
@@ -136,7 +148,16 @@ export const PROPS: readonly Prop[] = [
       position: { x, y: BEACH_BALL_RADIUS, z },
       restitution: 0.7,
     },
-  })),
+  }));
+}
+
+const BOWLING = pins('pin', FIRST_PIN);
+
+export const PROPS: readonly Prop[] = [
+  ...cones('cone', CONE_SPOTS),
+  ...bins('bin', BIN_SPOTS),
+  ...BOWLING,
+  ...beachBalls('beach-ball', BEACH_BALL_SPOTS),
 ];
 
 const HILL_TOP_Y = 20 * Math.sin((11 * Math.PI) / 180);
@@ -202,7 +223,7 @@ export const LANDMARKS: readonly Landmark[] = [
 ];
 
 /** The top of a giant toaster, set flush into the ground. */
-function toaster(id: string, { x, z }: Spot): Gadget {
+export function toaster(id: string, { x, z }: Spot): Gadget {
   const base = { x, y: 0, z };
   const slice = (offset: number): ModelPart[] => [
     part('box', CRUST, [offset, -0.1, 0], [0.26, 0.5, 1.5]),
@@ -254,7 +275,7 @@ export const EASTER_EGGS: readonly EasterEgg[] = [
     name: 'Human bowling ball',
     hint: 'Ten pins, no ball. Improvise.',
     points: 250,
-    trigger: { kind: 'topple-all', objectIds: PIN_SPOTS.map((_, index) => numbered('pin', index)) },
+    trigger: { kind: 'topple-all', objectIds: BOWLING.map(({ id }) => id) },
   },
   {
     id: 'over-the-moon',

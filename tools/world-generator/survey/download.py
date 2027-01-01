@@ -12,7 +12,7 @@ import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from math import log, pi, radians, tan
+from math import ceil, log, pi, radians, tan
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
@@ -26,7 +26,8 @@ PHOTOS = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/Imag
 MARGIN = 10.0
 # Points lie about half a meter apart at this depth.
 DEPTH = 11
-PHOTO_TILES = 4
+# Photos are asked for in squares of about this many meters, 800 x 800 pixels each.
+PHOTO_METERS = 300.0
 Bounds = tuple[float, float, float, float]
 
 
@@ -92,9 +93,12 @@ def main(name: str) -> None:
             raise ValueError(f"not the name of a scan: {scan}")
         root = f"{SCANS}/{scan}"
         jobs += [(f"{root}/ept-data/{n}.laz", folder / "scans" / scan / f"{n}.laz") for n in scan_nodes(root, bounds)]
-    width, height = (east - west) / PHOTO_TILES, (north - south) / PHOTO_TILES
-    for column in range(PHOTO_TILES):
-        for row in range(PHOTO_TILES):
+    area = MapArea(config["chunkSize"], **config["area"])
+    columns = ceil(area.columns * area.chunk_size / PHOTO_METERS)
+    rows = ceil(area.rows * area.chunk_size / PHOTO_METERS)
+    width, height = (east - west) / columns, (north - south) / rows
+    for column in range(columns):
+        for row in range(rows):
             box = west + column * width, south + row * height, west + (column + 1) * width, south + (row + 1) * height
             query = urllib.parse.urlencode(
                 {

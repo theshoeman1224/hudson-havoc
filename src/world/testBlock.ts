@@ -1,12 +1,7 @@
-import { yawPitchRotation, type Quat, type Vec3 } from '../core/pose';
+import type { Vec3 } from '../core/pose';
 import type { RidePose } from '../player/safePoseHistory';
-import type { BodyDescriptor } from '../physics/physicsWorld';
-import { part, type Prop, type Rgb, type SolidShape } from './model';
-
-export interface WorldObject {
-  readonly body: BodyDescriptor & { readonly shape: SolidShape };
-  readonly color: Rgb;
-}
+import { part, type Prop, type Rgb } from './model';
+import { block, box, ramp, type WorldObject } from './solids';
 
 /** Fictional M1 riding area, in meters. The ground surface is at y = 0. */
 export const BLOCK_SIZE = 120;
@@ -16,7 +11,6 @@ export const SPAWN: RidePose = { foot: { x: 0, y: 0, z: -45 }, heading: 0 };
 const GRASS: Rgb = [0.45, 0.68, 0.38];
 const ROAD: Rgb = [0.36, 0.38, 0.42];
 const FENCE: Rgb = [0.86, 0.83, 0.75];
-const RAMP: Rgb = [0.95, 0.62, 0.25];
 const LANE: Rgb = [0.83, 0.64, 0.42];
 const HILL: Rgb = [0.6, 0.62, 0.66];
 const BARRIER: Rgb = [0.88, 0.35, 0.3];
@@ -31,43 +25,6 @@ const PROP_COLORS: readonly Rgb[] = [
   [0.35, 0.62, 0.85],
   [0.85, 0.35, 0.42],
 ];
-
-function box(size: Vec3, position: Vec3, color: Rgb, rotation?: Quat): WorldObject {
-  return {
-    color,
-    body: { shape: { kind: 'box', size }, mass: null, position, ...(rotation && { rotation }) },
-  };
-}
-
-/** A box standing on the ground. */
-function block(x: number, z: number, size: Vec3, color: Rgb): WorldObject {
-  return box(size, { x, y: size.y / 2, z }, color);
-}
-
-interface RampOptions {
-  /** Center of the low edge, which meets the ground exactly. */
-  readonly x: number;
-  readonly z: number;
-  readonly heading: number;
-  readonly degrees: number;
-  readonly length: number;
-  readonly width: number;
-  readonly color?: Rgb;
-}
-
-/** Solid ramp. The box is thick enough that nothing can ride or wedge underneath. */
-function ramp({ x, z, heading, degrees, length, width, color = RAMP }: RampOptions): WorldObject {
-  const pitch = (degrees * Math.PI) / 180;
-  const thickness = length * Math.tan(pitch);
-  const along = (length / 2) * Math.cos(pitch) + (thickness / 2) * Math.sin(pitch);
-  const y = (length / 2) * Math.sin(pitch) - (thickness / 2) * Math.cos(pitch);
-  return box(
-    { x: width, y: thickness, z: length },
-    { x: x + Math.sin(heading) * along, y, z: z + Math.cos(heading) * along },
-    color,
-    yawPitchRotation(heading, pitch),
-  );
-}
 
 /** Up-slope, flat top and down-slope along +Z. */
 function hill(x: number, z: number, degrees: number, slope: number, top: number): WorldObject[] {

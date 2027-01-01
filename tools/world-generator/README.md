@@ -6,8 +6,8 @@ commands in this folder.
 
 ```sh
 python3 -m unittest                                              # tests, without network
-python3 -m worldgen.build hudson-pilot             # writes public/world and public/assets/world
-python3 -m worldgen.build hudson-pilot --check     # only checks that they are up to date
+python3 -m worldgen.build hudson             # writes public/world and public/assets/world
+python3 -m worldgen.build hudson --check     # only checks that they are up to date
 python3 -m tests.fixture                                         # rebuilds the invented map in tests/fixtures/world
 ```
 
@@ -29,19 +29,19 @@ To leave out something wrong or unwanted, add its id to `corrections.exclude.ids
 ## New data
 
 ```sh
-python3 -m worldgen.fetch hudson-pilot          # asks both services
-python3 -m worldgen.fetch hudson-pilot --saved  # with a saved Overpass answer, .downloads/hudson-pilot/overpass.json
+python3 -m worldgen.fetch hudson          # asks both services
+python3 -m worldgen.fetch hudson --saved  # with a saved Overpass answer, .downloads/hudson/overpass.json
 ```
 
 Run this rarely: the public Overpass server is meant for occasional manual queries. Afterwards update the dates in
-`map.json`, look for sensitive places in the area, build, and run `npm test`: it rides along every public road of the pilot.
+`map.json`, look for sensitive places in the area, build, and run `npm test`: it rides along every public road of the map.
 
-To measure roofs, trees, pavement and street widths again (about 160 MB of downloads, kept in `.downloads`, which git ignores):
+To measure roofs, trees, pavement and street widths again (about 640 MB of downloads, kept in `.downloads`, which git ignores):
 
 ```sh
 python3 -m venv /tmp/survey-env && /tmp/survey-env/bin/pip install numpy scipy laspy lazrs pillow
-python3 survey/download.py hudson-pilot
-/tmp/survey-env/bin/python survey/measure.py hudson-pilot
+python3 survey/download.py hudson
+/tmp/survey-env/bin/python survey/measure.py hudson
 ```
 
 ## Modules

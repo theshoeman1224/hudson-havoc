@@ -176,7 +176,7 @@ test('stops riding when the browser cancels the pointer', async ({ page }) => {
 
 for (const { place, query, parts } of [
   { place: 'the test block', query: '?props=5&dpr=1', parts: 4 },
-  { place: 'a map with credits', query: '?map=hudson-pilot&dpr=1', parts: 5 },
+  { place: 'a map with credits', query: '?map=hudson&dpr=1', parts: 5 },
 ])
   test(`keeps every control on screen and separate in both orientations on ${place}`, async ({
     page,

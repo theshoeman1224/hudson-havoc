@@ -20,13 +20,13 @@ const SCENARIOS = [
   { props: 500, cpuSlowdown: 1 },
   { props: 60, cpuSlowdown: 6 },
   { props: 200, cpuSlowdown: 6 },
-  // The generated map has no props yet. Its vehicles are the same in every run.
-  { map: 'hudson-pilot', props: 0, traffic: 0, cpuSlowdown: 1 },
-  { map: 'hudson-pilot', props: 0, traffic: 16, cpuSlowdown: 1 },
-  { map: 'hudson-pilot', props: 0, traffic: 28, cpuSlowdown: 1 },
-  { map: 'hudson-pilot', props: 0, traffic: 0, cpuSlowdown: 6 },
-  { map: 'hudson-pilot', props: 0, traffic: 16, cpuSlowdown: 6 },
-  { map: 'hudson-pilot', props: 0, traffic: 28, cpuSlowdown: 6 },
+  // The town has its own objects. Its vehicles are the same in every run.
+  { map: 'hudson', props: 0, traffic: 0, cpuSlowdown: 1 },
+  { map: 'hudson', props: 0, traffic: 16, cpuSlowdown: 1 },
+  { map: 'hudson', props: 0, traffic: 28, cpuSlowdown: 1 },
+  { map: 'hudson', props: 0, traffic: 0, cpuSlowdown: 6 },
+  { map: 'hudson', props: 0, traffic: 16, cpuSlowdown: 6 },
+  { map: 'hudson', props: 0, traffic: 28, cpuSlowdown: 6 },
 ];
 
 await build({ logLevel: 'warn' });
@@ -48,7 +48,9 @@ try {
       const session = await page.context().newCDPSession(page);
       await session.send('Emulation.setCPUThrottlingRate', { rate: scenario.cpuSlowdown });
     }
-    const map = scenario.map ? `&map=${scenario.map}&traffic=${scenario.traffic}` : '';
+    const map = scenario.map
+      ? `&map=${scenario.map}&traffic=${scenario.traffic}`
+      : '&map=test-block';
     await page.goto(`${URL_ROOT}?props=${scenario.props}&test=${TEST_SECONDS}${map}`);
     await page.waitForSelector('[data-state=results]', { state: 'attached', timeout: 45_000 });
     const { json, readyMs } = await page.evaluate(() => ({

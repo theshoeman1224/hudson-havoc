@@ -63,13 +63,23 @@ test('explains when a map cannot be loaded, and offers the test block', async ({
   await expect(uiOf(page)).toHaveAttribute('data-map', '');
 });
 
-test('switches between the test block and the pilot map in the menu', async ({ page }) => {
+test('opens in town, in the lot by the start house', async ({ page }) => {
+  test.slow();
+  await page.goto('./');
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expect(uiOf(page)).toHaveAttribute('data-map', 'hudson');
+  await expectSceneVisible(page);
+  await pauseGame(page);
+  await expect(page.getByRole('dialog')).toContainText('discoveries');
+});
+
+test('switches between the test block and the town in the menu', async ({ page }) => {
   await openGame(page);
   await expect(page.locator('.credits')).toHaveText('');
   const before = await numberFrom(page, 'native-bodies');
   await pauseGame(page);
   await page.getByRole('button', { name: 'Hudson', exact: true }).click();
-  await expect(uiOf(page)).toHaveAttribute('data-map', 'hudson-pilot');
+  await expect(uiOf(page)).toHaveAttribute('data-map', 'hudson');
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
   await expect(page.locator('.credits')).toContainText('© OpenStreetMap contributors');
   await expectSceneVisible(page);

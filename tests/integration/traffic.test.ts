@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PILOT_MAP, TRAFFIC } from '../../src/config/gameConfig';
+import { TOWN_MAP, TRAFFIC } from '../../src/config/gameConfig';
 import type { Vec3 } from '../../src/core/pose';
 import type { Obstacle, Vehicle } from '../../src/traffic/trafficSimulation';
 import { createTraffic, overlap, readLanes } from './trafficRun';
 
-const LANES = readLanes('public', PILOT_MAP);
+const LANES = readLanes('public', TOWN_MAP);
 const STILL: Vec3 = { x: 0, y: 0, z: 0 };
 /** Up in the air, where drivers do not see anyone. */
 const watching = (x: number, z: number): Obstacle => ({
@@ -14,7 +14,7 @@ const watching = (x: number, z: number): Obstacle => ({
 const between = (vehicle: Vehicle, { x, z }: { x: number; z: number }): number =>
   Math.hypot(vehicle.track.current.position.x - x, vehicle.track.current.position.z - z);
 
-describe('traffic on the pilot map', () => {
+describe('traffic on the town map', () => {
   it.each([1, 2, 3])('flows for ten minutes without collisions or jams (seed %i)', (seed) => {
     const limit = 28;
     const traffic = createTraffic(LANES, { seed, limit });

@@ -3,7 +3,7 @@ import { SoundPlayer } from '../audio/soundPlayer';
 import {
   CAMERA_RADIANS_PER_PIXEL,
   PERFORMANCE_TEST,
-  PILOT_MAP,
+  TOWN_MAP,
   QUALITY_PIXEL_RATIO,
   RIDE_SOUNDS,
   TRAFFIC_LIMITS,
@@ -80,7 +80,7 @@ export class GameApp {
       },
       runTest: () => void this.start(PERFORMANCE_TEST.seconds),
       changePlace: () => {
-        this.#mapId = this.#mapId === undefined ? PILOT_MAP : undefined;
+        this.#mapId = this.#mapId === undefined ? TOWN_MAP : undefined;
         void this.start();
       },
       changeSettings: (settings) => {

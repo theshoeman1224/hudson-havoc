@@ -160,7 +160,7 @@ test('applies and remembers graphics settings', async ({ page }) => {
 });
 
 test('runs a hands-free performance test and shows the results', async ({ page }) => {
-  await page.goto('./?test=2&props=5');
+  await page.goto('./?map=test-block&test=2&props=5');
   await expect(uiOf(page)).toHaveAttribute('data-state', 'testing');
   await expect(uiOf(page)).toHaveAttribute('data-state', 'results');
   expect(await numberFrom(page, 'steps')).toBeGreaterThanOrEqual(120);

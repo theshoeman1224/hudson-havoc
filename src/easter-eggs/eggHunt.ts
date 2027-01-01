@@ -12,19 +12,25 @@ export interface HunterState {
 
 /** Watches one session for discoveries. A new session starts with a new instance. */
 export class EggHunt {
-  readonly #hidden: Set<EasterEgg>;
   readonly #found: string[] = [];
   readonly #toppled = new Set<string>();
-  /** Eggs whose region the current flight has passed through. */
-  readonly #flownOver = new Set<EasterEgg>();
+  /** Ids of eggs whose region the current flight has passed through. */
+  readonly #flownOver = new Set<string>();
 
-  constructor(eggs: readonly EasterEgg[]) {
-    this.#hidden = new Set(eggs);
+  #eggs: readonly EasterEgg[];
+
+  constructor(eggs: readonly EasterEgg[] = []) {
+    this.#eggs = eggs;
   }
 
   /** Ids in the order of discovery. */
   get found(): readonly string[] {
     return this.#found;
+  }
+
+  /** Replaces the eggs that are there, after a part of the world came or went. */
+  setEggs(eggs: readonly EasterEgg[]): void {
+    this.#eggs = eggs;
   }
 
   /** Call once per step with the events of that step. Returns new discoveries. */
@@ -40,8 +46,8 @@ export class EggHunt {
         flight.hasEnded = true;
       }
     }
-    const discoveries = [...this.#hidden].filter((egg) => {
-      const { trigger } = egg;
+    const hidden = this.#eggs.filter(({ id }) => !this.#found.includes(id));
+    const discoveries = hidden.filter(({ id: eggId, trigger }) => {
       switch (trigger.kind) {
         case 'reach':
           return rider.riding && isInside(trigger.region, rider.foot);
@@ -49,16 +55,15 @@ export class EggHunt {
           return trigger.objectIds.every((id) => this.#toppled.has(id));
         case 'trick-over':
           if (rider.riding && !rider.grounded && isInside(trigger.region, rider.foot)) {
-            this.#flownOver.add(egg);
+            this.#flownOver.add(eggId);
           }
-          return flight.hasTricks && this.#flownOver.has(egg);
+          return flight.hasTricks && this.#flownOver.has(eggId);
       }
     });
     if (flight.hasEnded) {
       this.#flownOver.clear();
     }
     for (const egg of discoveries) {
-      this.#hidden.delete(egg);
       this.#found.push(egg.id);
     }
     return discoveries;
