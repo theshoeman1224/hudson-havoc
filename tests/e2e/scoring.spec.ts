@@ -1,14 +1,30 @@
 import { expect, type Page } from '@playwright/test';
 import { numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
 
-/** Jumps and presses jump again in the air. Slow machines may miss the moment, so it retries. */
+/** Runs in the page: presses jump again as soon as the rider is in the air. */
+function pressJumpInTheAir(): void {
+  const ui = document.querySelector('#ui-root');
+  if (!ui) return;
+  const observer = new MutationObserver(() => {
+    if (ui.getAttribute('data-grounded') !== 'false') return;
+    observer.disconnect();
+    for (const type of ['keydown', 'keyup']) {
+      document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Space', bubbles: true }));
+    }
+  });
+  observer.observe(ui, { attributeFilter: ['data-grounded'] });
+}
+
+/**
+ * Jumps and does a trick. The second press comes from the page itself, because one from the test
+ * can arrive after the jump, which lasts only a second, when the machine is busy.
+ */
 async function landTrick(page: Page): Promise<void> {
   await expect(async () => {
     await expect(uiOf(page)).toHaveAttribute('data-mode', 'riding');
     await expect(uiOf(page)).toHaveAttribute('data-grounded', 'true');
     const score = await numberFrom(page, 'score');
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(150);
+    await page.evaluate(pressJumpInTheAir);
     await page.keyboard.press('Space');
     // Only a landed trick can earn this here.
     await expect
