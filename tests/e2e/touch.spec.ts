@@ -175,12 +175,16 @@ test('stops riding when the browser cancels the pointer', async ({ page }) => {
 });
 
 for (const { place, query, parts } of [
-  { place: 'the test block', query: '?props=5&dpr=1', parts: 4 },
-  { place: 'a map with credits', query: '?map=hudson&dpr=1', parts: 5 },
+  { place: 'the test block', query: '?props=5&dpr=1', parts: 5 },
+  { place: 'a map with credits', query: '?map=hudson&dpr=1', parts: 6 },
 ])
   test(`keeps every control on screen and separate in both orientations on ${place}`, async ({
     page,
   }) => {
+    // Keeps the sound button on screen, like a browser that goes on blocking sound.
+    await page.addInitScript(() => {
+      Object.defineProperty(BaseAudioContext.prototype, 'state', { get: () => 'suspended' });
+    });
     await openGame(page, query);
     // The system font differs between devices. This is a wide one that CI and most Linux systems have.
     await page.addStyleTag({ content: ':root { font-family: "DejaVu Sans", sans-serif; }' });
@@ -196,7 +200,9 @@ for (const { place, query, parts } of [
       await expect(page.locator('#game-canvas')).toHaveJSProperty('width', size.width);
       await expect(page.locator('#game-canvas')).toHaveJSProperty('height', size.height);
       const boxes = await page
-        .locator('.hud, .pause-button, .touch-stick, .touch-jump-button, .credits:not(:empty)')
+        .locator(
+          '.hud, .pause-button, .sound-button, .touch-stick, .touch-jump-button, .credits:not(:empty)',
+        )
         .evaluateAll((elements) =>
           elements.map((element) => {
             const { left, top, right, bottom } = element.getBoundingClientRect();

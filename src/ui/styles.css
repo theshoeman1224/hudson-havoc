@@ -235,6 +235,18 @@ dd {
   color: #fff;
 }
 
+/* Below the pause button, away from both thumbs */
+.sound-button {
+  position: fixed;
+  top: calc(var(--edge-top) + 3.25rem);
+  right: var(--edge-right);
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  background: var(--accent);
+  font-size: 1.375rem;
+}
+
 /* Touch controls */
 
 .touch-controls {

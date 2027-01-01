@@ -195,6 +195,8 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
 - [x] **Speed checked, and made visible.** The number was right: on the published game, 55.9 m of Central Street passed in 4.00 s at a
   shown 50 km/h, which is 50.3 km/h. It looked slow, so the view now widens with speed and the ground has a faint grain.
   See [the check](docs/testing/speed-check.md).
+- [x] **Sound on iPhones.** Three causes of silence found and fixed: the silent switch, sliding thumbs that do not unlock sound, and audio
+  that stays dead after a call or in the background. Acted out in browser tests; a real iPhone still has to confirm it.
 
 ## Cross-milestone quality gates
 

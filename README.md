@@ -135,7 +135,9 @@ Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town
 - The new wardrobe still needs a physical phone check. An earlier build was checked on one physical phone, a Samsung S24 Ultra in Firefox (66 FPS). Long sessions and iPhones are untested. See [the mobile checklist](docs/testing/mobile-verification.md).
 - Handling values are proposals. The user found scooter movement smooth on desktop; jumps, crashes and camera have had no specific feedback.
 - Trick timing, points and combo rules are proposals; the user has asked for one change so far (no points for plain jumps).
-- Browsers allow sound only after an input, and a touch counts when the finger lifts. On a phone the first ride is silent until then.
+- Browsers allow sound only after an input, and a touch counts when the finger lifts. On a phone the first ride is silent until then, and a
+  yellow sound button shows that. On iPhones the game is also heard with the silent switch on; this was built from Safari's documented
+  behavior and never checked on a real iPhone. See [the steps](docs/testing/mobile-verification.md#sound-on-an-iphone).
 - The town map shows roofs, trees and pavement as measured in 2020; windows, doors, lane lines and most wall colors are invented. Water can be ridden on. The map has not been tried on a phone.
 - Traffic follows simplified rules: no overtaking, parking or traffic lights, and one lane per direction everywhere.
 - The game is not playable with a screen reader or without seeing the ride. Menus work with the keyboard alone.

@@ -30,7 +30,16 @@ Status: accepted for M3 | 2026-12-31
 ## Consequences
 
 - Browsers allow sound only after an input, and a touch counts when the finger lifts. On a phone, the first ride is
-  silent until a thumb lifts for the first time. A "tap to start" screen would avoid that, but delays every start.
+  silent until then. A "tap to start" screen would avoid that, but delays every start.
+- **On iPhones** (added 2027-01-01, after a player reported trouble):
+  - Safari treats web games as "ambient" sound, which the silent switch mutes without a word. The game now asks for "playback" through
+    Safari's [Audio Session API](https://developer.mozilla.org/en-US/docs/Web/API/Audio_Session_API), so it is heard with the switch on.
+    The price is that music from other apps stops. Muting the game gives it back.
+  - Sliding a thumb does not unlock sound in Safari ([bug 248265](https://bugs.webkit.org/show_bug.cgi?id=248265)), and the stick is all
+    sliding. Phones therefore show a yellow sound button until sound runs. It replaces a "tap to start" screen.
+  - After a call, or in the background, Safari's audio can stay interrupted or claim to run in silence
+    ([276016](https://bugs.webkit.org/show_bug.cgi?id=276016), [243727](https://bugs.webkit.org/show_bug.cgi?id=243727)). The next input
+    then starts over with new audio.
 - The motor is 10% quieter than on the listening page, and 25% quieter still at top speed. The user found the hum
   annoying over time (changed in M4).
 - There is no background ambience such as birds or traffic. It was not part of the styles the user compared.

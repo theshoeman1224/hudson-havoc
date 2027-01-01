@@ -54,3 +54,16 @@ pixel fill rate; little change points to CPU or physics cost.
 | 2026-12-31 | Samsung S24 Ultra / Android / Firefox | 30 s, 100 props, upright | Medium | 66 | 18.0 ms | 0.0% | 2.9 / 4.0 ms | Physics 0.9 / 2.0 ms, 567 x 1012. User: stick and jumps feel good |
 | | Same phone | 10-minute run | | | | | | **Not run**; assumed to pass by the user |
 | 2026-12-31 | User's phone (M3 costumes) | Look and feel | | | | | | User: everything looks good. No measurements taken |
+
+## Sound on an iPhone
+
+Fixed on 2027-01-01 without an iPhone at hand, so please check, in Safari at https://hudson-havoc.pages.dev. Turn the volume up first.
+
+1. Close old tabs of the game and open it again, twice, so that the new version is there.
+2. Put the silent switch **on** (or choose Silent Mode). Ride with the left thumb only. A yellow sound button shows at the top right.
+3. Tap it. It disappears, a sound plays, and the motor hums, although the phone is silent.
+4. Go to the home screen, return, and tap **Resume**. Sound is back.
+5. Let somebody call, decline, and return to the game. Sound is back after the next tap.
+6. Play music in another app, then open the game and tap. The music stops. Mute the game in the pause menu; the music may go on.
+
+If a step fails, write down the iPhone model, the iOS version, and whether the yellow button was visible.

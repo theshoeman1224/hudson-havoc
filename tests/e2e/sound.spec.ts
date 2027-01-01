@@ -1,5 +1,7 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { activeSounds, numberFrom, openGame, pauseGame, soundLevel, test, uiOf } from './helpers';
+
+type CountingWindow = Window & { contexts?: AudioContext[] };
 
 const AUDIBLE = 0.005;
 const SILENT = 0.0001;
@@ -84,4 +86,140 @@ test('plays on without sound when the browser has none', async ({ page }) => {
   await openGame(page, '?props=0');
   await page.keyboard.down('KeyW');
   await expect.poll(() => numberFrom(page, 'speed')).toBeGreaterThan(5);
+});
+
+/** What an iPhone does differently, acted out in the browsers that tests can use. */
+test.describe('like on an iPhone', () => {
+  const kindOfSound = (page: Page): Promise<string | undefined> =>
+    page.evaluate(() => (navigator as { audioSession?: { type: string } }).audioSession?.type);
+
+  test('keeps playing with the silent switch on, and gives music back when muted', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } });
+    });
+    await openGame(page, '?props=0');
+    // Music from another app goes on until the game makes a sound.
+    expect(await kindOfSound(page)).toBe('auto');
+    await page.keyboard.press('KeyW');
+    expect(await kindOfSound(page)).toBe('playback');
+    await pauseGame(page);
+    await page.getByRole('checkbox', { name: 'Mute' }).check();
+    expect(await kindOfSound(page)).toBe('auto');
+    await page.getByRole('checkbox', { name: 'Mute' }).uncheck();
+    expect(await kindOfSound(page)).toBe('playback');
+  });
+
+  test('offers a button until a tap has turned the sound on', async ({ page }) => {
+    // Sliding over the stick does not count as a tap there, so only the button helps.
+    await page.addInitScript(() => {
+      const RealContext = AudioContext;
+      let hasTapped = false;
+      window.addEventListener('click', () => (hasTapped = true), { capture: true });
+      window.AudioContext = class extends RealContext {
+        readonly #isAllowed = hasTapped;
+        constructor(options?: AudioContextOptions) {
+          super(options);
+          if (!this.#isAllowed) void super.suspend();
+        }
+        override resume(): Promise<void> {
+          return this.#isAllowed ? super.resume() : new Promise(() => undefined);
+        }
+      };
+    });
+    await openGame(page, '?props=0');
+    const button = page.getByRole('button', { name: 'Turn on sound' });
+    const touch = (type: string): Promise<void> =>
+      page.evaluate((name) => {
+        window.dispatchEvent(new PointerEvent(name, { pointerType: 'touch' }));
+      }, type);
+    await touch('pointerdown');
+    await expect(button).toBeVisible();
+    await touch('pointerup');
+    await expect(uiOf(page)).toHaveAttribute('data-audible', 'false');
+    await expect(button).toBeVisible();
+    // The blocked attempt is given up after a second.
+    await page.waitForTimeout(1100);
+    await button.evaluate((element: HTMLButtonElement) => {
+      element.click();
+    });
+    await expect(uiOf(page)).toHaveAttribute('data-audible', 'true');
+    await expect(button).toBeHidden();
+  });
+
+  test('never shows the button to somebody who muted the game', async ({ page }) => {
+    await openGame(page, '?props=0');
+    await pauseGame(page);
+    await page.getByRole('checkbox', { name: 'Mute' }).check();
+    await page.reload();
+    await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+    await page.evaluate(() => {
+      window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }));
+    });
+    await expect(page.locator('[data-control=stick]')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Turn on sound' })).toBeHidden();
+  });
+
+  for (const { trouble, breakAudio } of [
+    {
+      trouble: 'audio that stays interrupted after a call',
+      breakAudio: () => {
+        const [first] = (window as CountingWindow).contexts ?? [];
+        if (!first) throw new Error('No audio yet');
+        Object.defineProperty(first, 'state', { get: () => 'interrupted' });
+        first.resume = () => new Promise(() => undefined);
+        first.dispatchEvent(new Event('statechange'));
+      },
+    },
+    {
+      trouble: 'audio that claims to run but stands still',
+      breakAudio: () => {
+        const [first] = (window as CountingWindow).contexts ?? [];
+        if (!first) throw new Error('No audio yet');
+        Object.defineProperty(first, 'currentTime', { get: () => 1 });
+      },
+    },
+    {
+      trouble: 'audio that was in the background',
+      breakAudio: () => {
+        for (const value of ['hidden', 'visible']) {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, value });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }
+      },
+    },
+  ]) {
+    test(`starts over with ${trouble}`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const RealContext = AudioContext;
+        const contexts: AudioContext[] = [];
+        (window as CountingWindow).contexts = contexts;
+        window.AudioContext = class extends RealContext {
+          constructor(options?: AudioContextOptions) {
+            super(options);
+            contexts.push(this);
+          }
+        };
+      });
+      const count = (): Promise<number | undefined> =>
+        page.evaluate(() => (window as CountingWindow).contexts?.length);
+      await openGame(page, '?props=0');
+      await page.keyboard.press('KeyW');
+      await expect(uiOf(page)).toHaveAttribute('data-audible', 'true');
+      await page.keyboard.press('KeyW');
+      expect(await count()).toBe(1);
+      await page.evaluate(breakAudio);
+      await page.keyboard.press('KeyW');
+      await page.waitForTimeout(1100);
+      await page.keyboard.press('KeyW');
+      expect(await count()).toBe(2);
+      // The page paused itself in the background.
+      const resume = page.getByRole('button', { name: 'Resume' });
+      if (await resume.isVisible()) await resume.click();
+      await page.keyboard.press('Space');
+      await expect.poll(() => soundLevel(page), OFTEN).toBeGreaterThan(AUDIBLE);
+      expect(await count()).toBe(2);
+    });
+  }
 });

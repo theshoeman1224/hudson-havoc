@@ -58,12 +58,13 @@ export class Hud {
   readonly #event = document.createElement('p');
   readonly #stats = document.createElement('dl');
   readonly #pause = createElement('button', 'pause-button', 'II');
+  readonly #sound = createElement('button', 'sound-button', '🔇');
   readonly #award = createElement('div', 'award');
   readonly #credits = createElement('p', 'credits');
   #eggs: readonly EasterEgg[] = [];
   #toppled = { points: 0, at: -Infinity };
 
-  constructor(root: HTMLElement, onPause: () => void) {
+  constructor(root: HTMLElement, onPause: () => void, onSound: () => void) {
     this.#score.setAttribute('aria-label', 'Score');
     this.#speed.setAttribute('aria-label', 'Speed');
     // Outputs announce every change by default, which would never stop here.
@@ -81,7 +82,14 @@ export class Hud {
       this.#pause.blur();
       onPause();
     });
-    root.append(this.#info, this.#award, this.#credits, this.#pause);
+    this.#sound.type = 'button';
+    this.#sound.setAttribute('aria-label', 'Turn on sound');
+    this.#sound.hidden = true;
+    this.#sound.addEventListener('click', () => {
+      this.#sound.blur();
+      onSound();
+    });
+    root.append(this.#info, this.#award, this.#credits, this.#pause, this.#sound);
   }
 
   /** Clears what the last session left on screen. */
@@ -101,6 +109,11 @@ export class Hud {
     this.#info.hidden = !visible;
     this.#award.hidden = !visible;
     this.#pause.hidden = !visible;
+  }
+
+  /** Offers to turn on the sound while the browser still blocks it. */
+  setSoundBlocked(blocked: boolean): void {
+    this.#sound.hidden = !blocked;
   }
 
   setStatsVisible(visible: boolean): void {
