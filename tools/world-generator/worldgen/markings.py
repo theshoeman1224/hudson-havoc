@@ -23,13 +23,7 @@ def markings_of(roads: list[Road]) -> list[tuple[str, list[Point], float]]:
     """Layer, line and width of each stretch."""
     marked = [road for road in roads if _is_marked(road)]
     others = [road for road in roads if road.kind == "road" and road not in marked]
-    # Lines stop where three or more ends meet.
-    ends: dict[tuple[int, int], int] = {}
-    for road in marked:
-        for index, (x, z) in enumerate(road.line):
-            key = round(x / 3), round(z / 3)
-            ends[key] = ends.get(key, 0) + (1 if index in (0, len(road.line) - 1) else 2)
-    junctions = [(x * 3.0, z * 3.0) for (x, z), count in ends.items() if count >= 3]
+    junctions = _junctions(marked)
     mouths = [(road.line[end], road.width / 2 + 1.5) for road in others for end in (0, -1)]
     result = []
     for road in marked:
@@ -44,6 +38,16 @@ def markings_of(roads: list[Road]) -> list[tuple[str, list[Point], float]]:
             for stretch in _stretches(shifted(road.line, offset), gaps):
                 result.append((layer, stretch, width))
     return result
+
+
+def _junctions(marked: list[Road]) -> list[Point]:
+    # Lines stop where three or more ends meet.
+    ends: dict[tuple[int, int], int] = {}
+    for road in marked:
+        for index, (x, z) in enumerate(road.line):
+            key = round(x / 3), round(z / 3)
+            ends[key] = ends.get(key, 0) + (1 if index in (0, len(road.line) - 1) else 2)
+    return [(x * 3.0, z * 3.0) for (x, z), count in ends.items() if count >= 3]
 
 
 def _is_marked(road: Road) -> bool:
