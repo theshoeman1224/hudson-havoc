@@ -502,7 +502,7 @@ export function buildStreetwear(
 ): RiderParts {
   const s = new Sculptor(scene);
   const rock = costume === 'rocker';
-  const { hips, upperArm, forearm, thigh, shin } = SKELETON;
+  const { hips } = SKELETON;
   const origin: Point = [hips.x, hips.y, hips.z];
   torso(s, woman, rock);
   const body = s.finish('costume-' + costume, material, origin);
@@ -524,6 +524,15 @@ export function buildStreetwear(
   const shock = s
     .ball(ink, [0, 1.565, 0.237], 0.091, [0.92, 1, 0.4], 6)
     .finish('shock', material, origin);
+  return { body, head: face, smile, shock, ...limbs(s, material, rock) };
+}
+
+function limbs(
+  s: Sculptor,
+  material: Material,
+  rock: boolean,
+): Pick<RiderParts, 'thigh' | 'shin' | 'shoe' | 'upperArm' | 'forearm'> {
+  const { upperArm, forearm, thigh, shin } = SKELETON;
   const denim = rock ? '#375281' : '#252539';
   const accent = rock ? red : violet;
   const limb = (c: string, length: number, radius: number) =>
@@ -579,10 +588,6 @@ export function buildStreetwear(
   }
   const hand = s.ball(skin, [0, -forearm, 0], 0.159, [1, 0.94, 1], 6).finish('forearm', material);
   return {
-    body,
-    head: face,
-    smile,
-    shock,
     thigh: pants,
     shin: leg,
     shoe,
