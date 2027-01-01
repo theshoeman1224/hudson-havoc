@@ -42,7 +42,9 @@ describe('Path', () => {
     expect(() => new Path(new Float32Array([0, 0, 0]), 8)).toThrow('two complete points');
     expect(() => new Path(new Float32Array([0, 0, 0, 0, 0, 0]), 8)).toThrow('length');
     expect(() => new Path(new Float32Array([0, 0, 0, NaN, 0, 0]), 8)).toThrow('complete points');
-    expect(() => new Path(new Float32Array([0, 0, 0, 1, 0, 0]), 0)).toThrow('speed');
+    for (const speed of [0, -1, NaN, Infinity]) {
+      expect(() => new Path(new Float32Array([0, 0, 0, 1, 0, 0]), speed)).toThrow('speed');
+    }
   });
 });
 

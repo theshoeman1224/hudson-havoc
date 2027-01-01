@@ -14,7 +14,7 @@ export class Path {
     if (!Number.isInteger(count) || count < 2 || !points.every(Number.isFinite)) {
       throw new RangeError('A path needs at least two complete points');
     }
-    if (!(speed > 0)) {
+    if (!Number.isFinite(speed) || speed <= 0) {
       throw new RangeError('A path needs a speed');
     }
     this.#points = points;
