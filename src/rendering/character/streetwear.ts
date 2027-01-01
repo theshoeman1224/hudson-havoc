@@ -19,18 +19,8 @@ const ink = '#171825',
   blush = '#e98971';
 
 // Coordinates are in metres in the standing pose, then baked relative to the hips.
-function oval(
-  s: Sculptor,
-  c: string,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h = w,
-  d = w,
-  tilt = 0,
-): void {
-  s.ball(c, [x, y, z], 1, [w, h, d], w > 0.4 ? 10 : w > 0.09 ? 5 : 3, tilt);
+function oval(s: Sculptor, c: string, at: Point, w: number, h = w, d = w, tilt = 0): void {
+  s.ball(c, at, 1, [w, h, d], w > 0.4 ? 10 : w > 0.09 ? 5 : 3, tilt);
 }
 function taper(s: Sculptor, c: string, points: Point[], radii: number[], depth = 1): void {
   s.loaf(
@@ -114,8 +104,8 @@ function motif(s: Sculptor, kind: 'Rocker' | 'Emo', y: number, z: number, k: num
 
 function curls(s: Sculptor): void {
   const tones = ['#171720', '#101016', '#24232c', '#191821', '#1f1e27'];
-  oval(s, '#111118', 0, 1.755, -0.104, 0.635, 0.598, 0.514);
-  oval(s, '#17161e', 0, 1.92, -0.021, 0.619, 0.387, 0.466);
+  oval(s, '#111118', [0, 1.755, -0.104], 0.635, 0.598, 0.514);
+  oval(s, '#17161e', [0, 1.92, -0.021], 0.619, 0.387, 0.466);
   // Layers of loose ringlets with a little extra lift over the part.
   for (let i = 0; i < 11; i++) {
     const angle = (i - 5) * 0.39;
@@ -187,25 +177,23 @@ function curls(s: Sculptor): void {
 function head(s: Sculptor, woman: boolean, rock: boolean): void {
   const hair = rock && woman ? '#111118' : rock ? '#251e2a' : '#1d1930',
     light = rock ? '#483041' : '#392f55';
-  oval(s, skin, 0, 1.688, 0.035, woman ? 0.478 : 0.511, 0.512, 0.47);
+  oval(s, skin, [0, 1.688, 0.035], woman ? 0.478 : 0.511, 0.512, 0.47);
 
   for (const j of [-1, 1]) {
-    oval(s, skin, j * 0.23, 1.646, 0.021, 0.104, 0.135, 0.095);
-    oval(s, nose, j * 0.246, 1.647, 0.055, 0.061, 0.086, 0.05);
+    oval(s, skin, [j * 0.23, 1.646, 0.021], 0.104, 0.135, 0.095);
+    oval(s, nose, [j * 0.246, 1.647, 0.055], 0.061, 0.086, 0.05);
     oval(
       s,
       woman ? gold : silver,
-      j * 0.253,
-      1.595,
-      woman && rock ? 0.146 : 0.071,
+      [j * 0.253, 1.595, woman && rock ? 0.146 : 0.071],
       woman ? 0.049 : 0.03,
     );
-    if (woman) oval(s, gold, j * 0.253, 1.564, rock ? 0.146 : 0.071, 0.021, 0.054, 0.021);
-    oval(s, blush, j * 0.136, 1.629, woman ? 0.218 : 0.226, 0.071, 0.032, 0.021, 0);
-    oval(s, ink, j * 0.09, 1.719, 0.245, 0.126, 0.139, 0.043);
-    oval(s, '#fffdf7', j * 0.09, 1.712, 0.248, 0.118, 0.134, 0.052);
-    oval(s, ink, j * 0.084, 1.71, 0.272, 0.065, 0.084, 0.03);
-    oval(s, '#ffffff', j * 0.076, 1.729, 0.287, 0.018);
+    if (woman) oval(s, gold, [j * 0.253, 1.564, rock ? 0.146 : 0.071], 0.021, 0.054, 0.021);
+    oval(s, blush, [j * 0.136, 1.629, woman ? 0.218 : 0.226], 0.071, 0.032, 0.021, 0);
+    oval(s, ink, [j * 0.09, 1.719, 0.245], 0.126, 0.139, 0.043);
+    oval(s, '#fffdf7', [j * 0.09, 1.712, 0.248], 0.118, 0.134, 0.052);
+    oval(s, ink, [j * 0.084, 1.71, 0.272], 0.065, 0.084, 0.03);
+    oval(s, '#ffffff', [j * 0.076, 1.729, 0.287], 0.018);
     if (woman)
       s.cord(
         ink,
@@ -225,7 +213,7 @@ function head(s: Sculptor, woman: boolean, rock: boolean): void {
       woman ? 0.009 : 0.014,
     );
   }
-  oval(s, nose, 0, 1.65, 0.27, 0.061, 0.055, 0.055);
+  oval(s, nose, [0, 1.65, 0.27], 0.061, 0.055, 0.055);
   if (!woman) {
     taper(
       s,
@@ -250,9 +238,9 @@ function head(s: Sculptor, woman: boolean, rock: boolean): void {
           0.004,
         );
   }
-  oval(s, hair, 0, 1.794, -0.028, 0.552, 0.509, 0.486);
+  oval(s, hair, [0, 1.794, -0.028], 0.552, 0.509, 0.486);
   for (const j of [-1, 1]) {
-    oval(s, hair, j * 0.206, 1.796, 0.084, 0.106, 0.305, 0.16, -j * 0.22);
+    oval(s, hair, [j * 0.206, 1.796, 0.084], 0.106, 0.305, 0.16, -j * 0.22);
   }
   if (rock && woman) {
     curls(s);
@@ -272,7 +260,7 @@ function head(s: Sculptor, woman: boolean, rock: boolean): void {
       );
     }
   } else {
-    oval(s, hair, 0, 1.872, 0.007, 0.584, 0.428, 0.503);
+    oval(s, hair, [0, 1.872, 0.007], 0.584, 0.428, 0.503);
     for (const j of [-1, 1]) {
       for (let i = 0; i < 4; i++) {
         const u = 0.206 - 0.023 * i,
@@ -373,8 +361,8 @@ function torso(s: Sculptor, woman: boolean, rock: boolean): void {
   const jacket = rock ? coal : '#332c4d',
     denim = rock ? '#375281' : '#252539',
     w = woman ? 0.9 : 1;
-  oval(s, skin, 0, 1.431, 0.015, 0.211, 0.22, 0.207);
-  oval(s, denim, 0, 0.919, -0.03, 0.409, 0.23, 0.294);
+  oval(s, skin, [0, 1.431, 0.015], 0.211, 0.22, 0.207);
+  oval(s, denim, [0, 0.919, -0.03], 0.409, 0.23, 0.294);
   taper(
     s,
     jacket,
@@ -396,9 +384,7 @@ function torso(s: Sculptor, woman: boolean, rock: boolean): void {
       oval(
         s,
         rock ? silver : violet,
-        0.23 * Math.sin(i * 0.42),
-        0.942,
-        j * 0.172 * Math.cos(i * 0.42) - 0.02,
+        [0.23 * Math.sin(i * 0.42), 0.942, j * 0.172 * Math.cos(i * 0.42) - 0.02],
         0.024,
       );
   }
@@ -431,7 +417,7 @@ function torso(s: Sculptor, woman: boolean, rock: boolean): void {
         ],
         0.006,
       );
-      oval(s, silver, 0.138 * j, 1.35, 0.203, 0.028);
+      oval(s, silver, [0.138 * j, 1.35, 0.203], 0.028);
       s.cord(
         steel,
         [
@@ -458,8 +444,8 @@ function torso(s: Sculptor, woman: boolean, rock: boolean): void {
         0.013,
       );
   } else {
-    oval(s, violet, 0, 1.36, -0.094, 0.546, 0.242, 0.427);
-    oval(s, jacket, 0, 1.442, -0.083, 0.452, 0.143, 0.333);
+    oval(s, violet, [0, 1.36, -0.094], 0.546, 0.242, 0.427);
+    oval(s, jacket, [0, 1.442, -0.083], 0.452, 0.143, 0.333);
     for (const j of [-1, 1]) {
       s.cord(
         violet,
@@ -555,14 +541,15 @@ export function buildStreetwear(
   limb(rock ? coal : '#332c4d', upperArm, 0.091);
   if (rock) {
     s.band(red, -0.115, 0, 0.187, 0.032, 0.187);
-    for (let i = -1; i <= 1; i++) oval(s, silver, i * 0.048, 0.084 - Math.abs(i) * 0.014, 0, 0.04);
+    for (let i = -1; i <= 1; i++)
+      oval(s, silver, [i * 0.048, 0.084 - Math.abs(i) * 0.014, 0], 0.04);
   }
   const sleeve = s.finish('upper-arm', material);
   limb(rock ? ash : ink, forearm - 0.075, 0.078);
   if (rock) {
     s.band(ink, -0.206, 0, 0.177, 0.077, 0.177);
     for (let i = 0; i < 6; i++)
-      oval(s, silver, 0.087 * Math.cos(i), -0.206, 0.087 * Math.sin(i), 0.029);
+      oval(s, silver, [0.087 * Math.cos(i), -0.206, 0.087 * Math.sin(i)], 0.029);
   } else {
     for (const y of [-0.04, -0.115, -0.19]) s.band(ivory, y, 0, 0.16, 0.038, 0.16);
     s.band(violet, -0.244, 0, 0.168, 0.05, 0.168);
