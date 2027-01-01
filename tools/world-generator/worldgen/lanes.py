@@ -297,7 +297,10 @@ def _give_way(lanes: list[_Lane], turns: list[_Turn]) -> None:
     for turn in turns:
         is_side = lanes[turn.origin].rank < top or turn.origin not in goes_on
         # Angles grow to the left.
-        kind = 0 if abs(turn.angle) < _STRAIGHT else 1 if turn.angle < 0 else 2
+        if abs(turn.angle) < _STRAIGHT:
+            kind = 0
+        else:
+            kind = 1 if turn.angle < 0 else 2
         turn.priority = (3 if is_side else 0) + kind
 
 
