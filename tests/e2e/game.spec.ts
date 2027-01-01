@@ -6,6 +6,7 @@ import {
   openGame,
   pauseGame,
   uiOf,
+  waitForGameFrames,
   test,
 } from './helpers';
 
@@ -87,7 +88,7 @@ test('pauses and resumes the same session with Escape', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(ui).toHaveAttribute('data-state', 'paused');
   const paused = await numberFrom(page, 'steps');
-  await page.waitForTimeout(600);
+  await waitForGameFrames(page);
   expect(await numberFrom(page, 'steps')).toBe(paused);
 
   await page.keyboard.press('Escape');
