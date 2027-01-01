@@ -56,10 +56,28 @@ The one-stick mobile layout was chosen by the user on 2026-12-31 after trying th
 - Responsive, predictable acceleration and braking.
 - Stable stand-up movement and steering at speed; no physically exact two-wheel balance required.
 - Exaggerated jumps, air control and forgiving landing behavior.
-- Top speed is 50 km/h in real meters and seconds. The view widens with speed so that it also feels fast (proposed values).
+- Classic’s top speed is 50 km/h in real meters and seconds. The view widens with speed so that it also feels fast (proposed values).
 - Camera smoothing without excessive delay, clipping or disorienting movement.
 - Tunable handling parameters independent of frame rate.
 - Crash triggers use authored gameplay thresholds rather than real-world injury simulation.
+
+### Scooter selection
+
+**Pause → Scooters** offers every model from the start, independently of rider and outfit. Changing models
+keeps the session, current velocity and any trick in progress. The next jump uses the new scooter.
+Handling compares steering rates at the same share of top speed. Jump height is an estimate on level ground.
+
+[Proposed lineup for review](docs/testing/scooter-lineup.png)
+
+| Scooter | Design | Acceleration | Top speed | Handling | Jump height |
+|---|---|---:|---:|---:|---:|
+| Classic | Original teal deck | 9 m/s² | 50 km/h | 100% | 2.25 m |
+| Hornet | Yellow stripes and a rear stinger | 15 m/s² | 43 km/h | 140% | 1.96 m |
+| Redline | Red racing fairing and spoiler | 7 m/s² | 72 km/h | 80% | 1.69 m |
+| Moonshot | Purple frame and twin rocket pods | 8 m/s² | 47 km/h | 110% | 4.84 m |
+| Quackzilla | Crowned rubber duck in shades | 27 m/s² | 101 km/h | 180% | 9 m |
+
+Quackzilla deliberately leads every category. All five use the same scoring, collision and recovery rules.
 
 ### Recovery
 

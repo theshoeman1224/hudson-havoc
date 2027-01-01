@@ -1,10 +1,10 @@
 import { Scene } from '@babylonjs/core/scene';
 import { ChaseCamera, type SightCheck } from '../camera/chaseCamera';
 import type { RideSounds } from '../audio/rideSounds';
+import { SCOOTERS, type ScooterId } from '../config/scooters';
 import type { Appearance } from '../config/costumes';
 import {
   CHASE_CAMERA,
-  HANDLING,
   MAP_HAZE,
   MAP_STREAMING,
   RIDER,
@@ -83,6 +83,7 @@ export interface RideGame {
   setTraffic(limit: number): void;
   /** Changes looks only, at any time. */
   setAppearance(appearance: Appearance): void;
+  setScooter(id: ScooterId): void;
   dispose(): void;
 }
 
@@ -95,6 +96,7 @@ export interface RideGameOptions {
   /** Largest number of vehicles. Only generated maps have streets for them. */
   readonly traffic: number;
   readonly appearance: Appearance;
+  readonly scooter: ScooterId;
   readonly input: InputSource;
   readonly cameraDrag: CameraDrag;
   readonly sounds: RideSounds;
@@ -235,7 +237,9 @@ export async function startRideGame(
     const { rider } = sandbox;
     const eggs = place.areas.flatMap((area) => area.eggs);
     const playground = new PlaygroundView(worldView);
-    const riderView = new RiderView(scene, options.appearance, {
+    let scooter = options.scooter;
+    rider.setHandling(SCOOTERS[scooter].handling);
+    const riderView = new RiderView(scene, options.appearance, scooter, {
       rider: RIDER.riderWreck.centerY,
       scooter: RIDER.scooterWreck.centerY,
     });
@@ -385,7 +389,9 @@ export async function startRideGame(
       );
       worldView.setAspect(engine.getRenderWidth(), engine.getRenderHeight());
       camera.look(options.cameraDrag.consume(), seconds);
-      const pace = stillView.matches ? 0 : Math.abs(rider.speed) / HANDLING.maxSpeed;
+      const pace = stillView.matches
+        ? 0
+        : Math.abs(rider.speed) / SCOOTERS[scooter].handling.maxSpeed;
       camera.update(position, heading, seconds, sight, pace);
       worldView.lookFrom(camera.position, camera.target, camera.fov);
     };
@@ -406,6 +412,7 @@ export async function startRideGame(
         mode: rider.mode,
         grounded: rider.grounded,
         speed: rider.speed,
+        maxSpeed: SCOOTERS[scooter].handling.maxSpeed,
         surface: terrain.surfaceAt(foot.current.position),
       });
       draw(elapsed / 1000);
@@ -488,6 +495,13 @@ export async function startRideGame(
       },
       setTraffic: (limit) => {
         traffic?.setLimit(limit);
+      },
+      setScooter: (id) => {
+        if (scooter === id) return;
+        rider.setHandling(SCOOTERS[id].handling);
+        riderView.setScooter(id);
+        scooter = id;
+        redrawIfPaused();
       },
       setAppearance: (appearance) => {
         if (riderView.setAppearance(appearance)) redrawIfPaused();

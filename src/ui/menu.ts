@@ -1,3 +1,4 @@
+import { Garage } from './garage';
 import { TrickGuide } from './trickGuide';
 import { Wardrobe } from './wardrobe';
 import { ABOUT_PAGE } from '../config/gameConfig';
@@ -68,6 +69,7 @@ export class Menu {
   readonly #dialog = document.createElement('dialog');
   readonly #main = document.createElement('div');
   readonly #wardrobe: Wardrobe;
+  readonly #garage: Garage;
   readonly #tricks: TrickGuide;
   readonly #title = document.createElement('h1');
   readonly #text = document.createElement('p');
@@ -110,6 +112,19 @@ export class Menu {
       this.#dialog.setAttribute('aria-labelledby', 'wardrobe-title');
       this.#wardrobe.open();
     });
+    this.#garage = new Garage(
+      settings.scooter,
+      () => {
+        this.#changeSettings(settings);
+      },
+      () => this.goBack(),
+    );
+    this.#garage.button.addEventListener('click', () => {
+      this.#main.hidden = true;
+      this.#dialog.className = 'choosing garage-dialog';
+      this.#dialog.setAttribute('aria-labelledby', 'garage-title');
+      this.#garage.open();
+    });
     this.#tricks = new TrickGuide(() => this.goBack());
     this.#tricks.button.addEventListener('click', () => {
       this.#main.hidden = true;
@@ -140,7 +155,7 @@ export class Menu {
       this.#buttons,
       this.#credits,
     );
-    this.#dialog.append(this.#main, this.#wardrobe.panel, this.#tricks.panel);
+    this.#dialog.append(this.#main, this.#wardrobe.panel, this.#garage.panel, this.#tricks.panel);
     // Leave arrow keys to the radio buttons and slider while paused.
     this.#dialog.addEventListener('keydown', (event) => {
       event.stopPropagation();
@@ -169,6 +184,7 @@ export class Menu {
     const rows = 'rows' in view ? view.rows : [];
     renderRows(this.#results, rows);
     this.#results.hidden = rows.length === 0;
+    this.#garage.button.hidden = session === undefined;
     this.#swap.hidden = !this.#actions.usesTouch();
     this.#settings.hidden = view.kind !== 'paused';
     this.#resume.hidden = view.kind !== 'paused';
@@ -204,7 +220,7 @@ export class Menu {
 
   /** Leaves a page inside the menu. Returns false on the first page. */
   goBack(): boolean {
-    const page = [this.#wardrobe, this.#tricks].find(({ panel }) => !panel.hidden);
+    const page = [this.#wardrobe, this.#garage, this.#tricks].find(({ panel }) => !panel.hidden);
     if (!page) return false;
     page.panel.hidden = true;
     this.#main.hidden = false;
@@ -279,7 +295,7 @@ export class Menu {
     sound.addEventListener('change', this.#actions.previewSound);
     const pages = document.createElement('div');
     pages.className = 'menu-pages';
-    pages.append(this.#wardrobe.button, this.#tricks.button);
+    pages.append(this.#wardrobe.button, this.#garage.button, this.#tricks.button);
     this.#settings.append(
       pages,
       quality,
@@ -301,6 +317,7 @@ export class Menu {
       traffic: TRAFFIC_LEVELS.find((level) => level === data.get('traffic')) ?? settings.traffic,
       showStats: data.has('stats'),
       ...this.#wardrobe.appearance,
+      scooter: this.#garage.scooter,
       volume: Number(data.get('volume')),
       muted: data.has('muted'),
       swapSides: data.has('swap'),

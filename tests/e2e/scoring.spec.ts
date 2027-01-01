@@ -69,6 +69,7 @@ test('never stores or sends the score', async ({ page }) => {
     'costume',
     'muted',
     'quality',
+    'scooter',
     'showStats',
     'swapSides',
     'traffic',

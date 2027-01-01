@@ -1,3 +1,4 @@
+import { SCOOTER_IDS, type ScooterId } from '../config/scooters';
 import { CHARACTER_IDS, COSTUME_IDS, type Appearance } from '../config/costumes';
 
 export const QUALITY_LEVELS = ['low', 'medium', 'high'] as const;
@@ -7,6 +8,7 @@ export type TrafficLevel = (typeof TRAFFIC_LEVELS)[number];
 
 /** Preferences kept between visits. Never holds scores or progress. */
 export interface LocalSettings extends Appearance {
+  readonly scooter: ScooterId;
   readonly quality: Quality;
   readonly traffic: TrafficLevel;
   readonly showStats: boolean;
@@ -18,6 +20,7 @@ export interface LocalSettings extends Appearance {
 }
 
 export const DEFAULT_LOCAL_SETTINGS: LocalSettings = {
+  scooter: 'classic',
   quality: 'medium',
   traffic: 'normal',
   showStats: false,
@@ -51,6 +54,7 @@ export function parseLocalSettings(raw: string | null): LocalSettings {
     return DEFAULT_LOCAL_SETTINGS;
   }
   return {
+    scooter: SCOOTER_IDS.find((id) => id === data.scooter) ?? DEFAULT_LOCAL_SETTINGS.scooter,
     quality:
       QUALITY_LEVELS.find((level) => level === data.quality) ?? DEFAULT_LOCAL_SETTINGS.quality,
     traffic:

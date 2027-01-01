@@ -1,3 +1,4 @@
+import { SCOOTERS } from '../../src/config/scooters';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestBlock } from '../../src/world/place';
 import type { GameEvent, GameEventType } from '../../src/core/gameEvent';
@@ -69,6 +70,20 @@ const ofType = <T extends GameEventType>(type: T): Extract<GameEvent, { type: T 
   events.filter((event): event is Extract<GameEvent, { type: T }> => event.type === type);
 
 describe('Sandbox objects', () => {
+  it('keeps Quackzilla on the test block when jumping over the fence', () => {
+    const sandbox = startAt(14, 18);
+    sandbox.rider.setHandling(SCOOTERS.quackzilla.handling);
+    run(sandbox, 1, GO);
+    run(sandbox, 1 / 60, { ...GO, jumpPressed: true });
+    run(sandbox, 0.8, GO);
+    expect(footOf(sandbox).y).toBeGreaterThan(7);
+    run(sandbox, 3);
+    expect(ofType('crashed')).toMatchObject([{ cause: 'impact' }]);
+    expect(ofType('recovered')).toHaveLength(1);
+    expect(sandbox.rider.grounded).toBe(true);
+    expect(footOf(sandbox).z).toBeLessThan(60);
+  });
+
   it('has unique object ids', () => {
     const ids = [...propsOf(startAt(0, -45, 0, 200)), ...GADGETS].map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);

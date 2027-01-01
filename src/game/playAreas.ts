@@ -143,7 +143,15 @@ export class PlayAreas {
       return { ...prop, handle, track, watch: new ToppleWatch(track.current) };
     });
     const bodies = [
-      ...area.statics.map(({ body }) => physics.createBody(body)),
+      ...area.statics.map(({ body, barrierExtension }) => {
+        const { shape, position } = body;
+        if (!barrierExtension || shape.kind !== 'box') return physics.createBody(body);
+        return physics.createBody({
+          ...body,
+          position: { ...position, y: position.y + barrierExtension / 2 },
+          shape: { kind: 'box', size: { ...shape.size, y: shape.size.y + barrierExtension } },
+        });
+      }),
       ...[...area.landmarks, ...area.gadgets].flatMap((item) => this.#collider(item) ?? []),
     ];
     return { area: { ...area, props }, props, bodies };

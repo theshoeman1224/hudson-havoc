@@ -8,19 +8,20 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CHARACTER_IDS, COSTUME_IDS } from '../src/config/costumes';
 import { RiderAnimator, SKELETON } from '../src/player/riderAnimator';
-import { buildScooter } from '../src/rendering/character/riderParts';
+import { SCOOTER_IDS } from '../src/config/scooters';
+import { buildScooter } from '../src/rendering/scooterModels';
 import { RiderRig } from '../src/rendering/character/riderRig';
 
 /** Bake the real rig once for the menu. Rows are costumes, columns are front/back per character. */
-export async function render(): Promise<string> {
+export async function render(scooters = false): Promise<string> {
   const width = 400,
-    height = 560;
+    height = scooters ? 340 : 560;
   const canvas = document.createElement('canvas');
   canvas.width = width * 2;
   canvas.height = height * 2;
   const sheet = document.createElement('canvas');
-  sheet.width = width * CHARACTER_IDS.length * 2;
-  sheet.height = height * COSTUME_IDS.length;
+  sheet.width = width * (scooters ? SCOOTER_IDS.length : CHARACTER_IDS.length * 2);
+  sheet.height = height * (scooters ? 1 : COSTUME_IDS.length);
   const context = sheet.getContext('2d');
   if (!context) throw new Error('Canvas unavailable');
   context.imageSmoothingQuality = 'high';
@@ -39,7 +40,23 @@ export async function render(): Promise<string> {
   rim.diffuse = new Color3(0.78, 0.92, 1);
   const material = new StandardMaterial('paint', scene);
   material.specularColor = new Color3(0.063, 0.063, 0.063);
-  const { bars } = buildScooter(scene, material);
+  if (scooters) {
+    camera.position.set(3.18, 1.64, 2.54);
+    sun.direction.x = -0.52;
+    for (const [index, id] of SCOOTER_IDS.entries()) {
+      const { bars, deck } = buildScooter(scene, material, id);
+      camera.setTarget(new Vector3(0, 0.56, id === 'quackzilla' ? 0.18 : 0));
+      bars.position.z = SKELETON.columnZ;
+      await scene.whenReadyAsync();
+      scene.render();
+      context.drawImage(canvas, index * width, 0, width, height);
+      bars.dispose();
+      deck.dispose();
+    }
+    engine.dispose();
+    return sheet.toDataURL('image/webp', 0.94);
+  }
+  const { bars } = buildScooter(scene, material, 'classic');
   bars.position.z = SKELETON.columnZ;
   const rig = new RiderRig(scene, material, {
     character: CHARACTER_IDS[0],

@@ -8,7 +8,8 @@ import type { Appearance } from '../config/costumes';
 import type { Pose, Vec3 } from '../core/pose';
 import type { ActiveTrick } from '../scooter/tricks';
 import { RiderAnimator, SKELETON, type RidingMotion } from '../player/riderAnimator';
-import { buildScooter } from './character/riderParts';
+import type { ScooterId } from '../config/scooters';
+import { buildScooter } from './scooterModels';
 import { RiderRig } from './character/riderRig';
 import { applyPose } from './worldView';
 
@@ -46,7 +47,9 @@ export class RiderView {
   readonly #rider: TransformNode;
   readonly #scooter: TransformNode;
   readonly #rig: RiderRig;
-  readonly #bars: Mesh;
+  readonly #material: StandardMaterial;
+  #bars: Mesh;
+  #deck: Mesh;
   readonly #animator = new RiderAnimator();
   readonly #heights: WreckHeights;
   readonly #shadow: Mesh;
@@ -55,7 +58,7 @@ export class RiderView {
   #pitch = 0;
   #trick: ActiveTrick | undefined;
 
-  constructor(scene: Scene, appearance: Appearance, heights: WreckHeights) {
+  constructor(scene: Scene, appearance: Appearance, scooter: ScooterId, heights: WreckHeights) {
     this.#heights = heights;
     this.#root = new TransformNode('rider-root', scene);
     this.#stunt = new TransformNode('stunt', scene);
@@ -69,8 +72,10 @@ export class RiderView {
     this.#rig = new RiderRig(scene, material, appearance);
     this.#rig.root.parent = this.#rider;
     this.#rig.root.position.y = -heights.rider;
-    const { deck, bars } = buildScooter(scene, material);
+    this.#material = material;
+    const { deck, bars } = buildScooter(scene, material, scooter);
     this.#bars = bars;
+    this.#deck = deck;
     this.#whip = new TransformNode('deck-pivot', scene);
     for (const node of [this.#whip, bars]) {
       node.parent = this.#scooter;
@@ -86,6 +91,18 @@ export class RiderView {
     this.#shadow.material = this.#shadowMaterial;
     this.#shadow.rotation.x = Math.PI / 2;
     this.#shadow.isPickable = false;
+  }
+
+  setScooter(id: ScooterId): void {
+    const { deck, bars } = buildScooter(this.#root.getScene(), this.#material, id);
+    deck.parent = this.#whip;
+    deck.position.copyFrom(this.#deck.position);
+    bars.parent = this.#scooter;
+    bars.position.copyFrom(this.#bars.position);
+    this.#bars.dispose();
+    this.#deck.dispose();
+    this.#bars = bars;
+    this.#deck = deck;
   }
 
   setAppearance(appearance: Appearance): boolean {

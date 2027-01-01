@@ -95,7 +95,7 @@ const SPAWN_RING_POINTS = 8;
  */
 export class RiderSimulation {
   readonly #physics: PhysicsWorld;
-  readonly #handling: HandlingConfig;
+  #handling: HandlingConfig;
   readonly #config: RiderConfig;
   readonly #spawn: RidePose;
   readonly #stepSeconds: number;
@@ -146,6 +146,12 @@ export class RiderSimulation {
     this.#halfHeight = options.config.capsule.height / 2;
     this.#motion = { heading: options.spawn.heading, velocity: { x: 0, y: 0, z: 0 } };
     this.#standAt(options.spawn);
+  }
+
+  /** A swap keeps the current momentum, trick, collision body and recovery state. */
+  setHandling(handling: HandlingConfig): void {
+    assertValidHandling(handling);
+    this.#handling = handling;
   }
 
   get mode(): RiderMode {

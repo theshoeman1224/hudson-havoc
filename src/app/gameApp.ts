@@ -153,6 +153,7 @@ export class GameApp {
         maxPixelRatio: this.#pixelRatio(),
         traffic: this.#trafficLimit(),
         appearance: this.#settings,
+        scooter: isTest ? 'classic' : this.#settings.scooter,
         input: isTest ? new ScriptedInput() : this.#playerInput,
         cameraDrag: this.#cameraDrag,
         sounds: this.#sounds,
@@ -273,6 +274,7 @@ export class GameApp {
     if (qualityChanged) this.#game?.setMaxPixelRatio(this.#pixelRatio());
     this.#game?.setTraffic(this.#trafficLimit());
     this.#game?.setAppearance(settings);
+    if (!this.#isTest) this.#game?.setScooter(settings.scooter);
     if (this.#game) {
       this.#publish(this.#game.report());
     }

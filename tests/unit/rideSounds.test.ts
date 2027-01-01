@@ -4,7 +4,13 @@ import { HANDLING, RIDE_SOUNDS } from '../../src/config/gameConfig';
 import type { GameEvent, TrickId } from '../../src/core/gameEvent';
 import { surfaceAt } from '../../src/world/testBlock';
 
-const RIDING: RideSoundState = { mode: 'riding', grounded: true, speed: 7, surface: 'road' };
+const RIDING: RideSoundState = {
+  mode: 'riding',
+  grounded: true,
+  speed: 7,
+  maxSpeed: HANDLING.maxSpeed,
+  surface: 'road',
+};
 
 let played: { name: string; strength: number }[];
 let ride: { motor: number; rolling: number; surface: string; motorVolume: number } | undefined;
@@ -67,6 +73,13 @@ describe('RideSounds', () => {
     expect(volumeAt(1)).toBe(cruiseVolume);
     sounds.end();
     expect(volumeAt(0.5)).toBe(1);
+  });
+
+  it('uses the chosen scooter’s top speed for motor and rolling sounds', () => {
+    sounds.update({ ...RIDING, speed: 14, maxSpeed: 28 });
+    expect(ride).toMatchObject({ motor: 0.5, rolling: 0.5, motorVolume: 1 });
+    sounds.update({ ...RIDING, speed: 28, maxSpeed: 28 });
+    expect(ride).toMatchObject({ motor: 1, rolling: 1, motorVolume: RIDE_SOUNDS.cruiseVolume });
   });
 
   it('revs up without road noise in the air', () => {

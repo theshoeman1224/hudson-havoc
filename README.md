@@ -23,6 +23,11 @@ but keeps the score. **Pause → Tricks** lists every trick and how to do it. **
 
 On a phone, **Pause → Swap stick and Jump** puts the stick on the right and **Jump** on the left.
 
+Open **Pause → Scooters** to [compare five rides](docs/testing/scooter-lineup.png). Classic keeps the original
+handling. Try Hornet for tight turns, Redline for straightaways, Moonshot for tricks or Quackzilla for all three.
+Selecting a scooter keeps your position, momentum and score. **Done** or Escape returns to Pause.
+Your browser remembers the scooter. The scripted performance test always uses Classic.
+
 Open **Pause → Rider & outfit** to choose **Man** or **Woman** and **Hot dog**, **Pickle**, **Rocker** or **Emo**.
 Use **Show back** to see the chase view. Changes apply immediately. **Done** or Escape returns to Pause.
 The game remembers both choices on this browser. All eight combinations ride the same.
@@ -129,7 +134,7 @@ E2E_WEBKIT=1 npm run test:e2e
 | `public/world/`, `public/assets/world/` | Generated files. Do not edit; run the generator |
 | `tests/` | `unit/`, `integration/` (real Havok), `e2e/` |
 
-To tune the ride, edit `HANDLING`, `RIDER` and `CHASE_CAMERA` in `src/config/gameConfig.ts`; for points and combos, `SCORE`.
+Tune individual rides in `src/config/scooters.ts`. For the base ride, edit `HANDLING`, `RIDER` and `CHASE_CAMERA` in `src/config/gameConfig.ts`; for points and combos, `SCORE`.
 The lady and the dog at the start are described in [docs/characters.md](docs/characters.md).
 Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town and `src/world/playground.ts` for the test block.
 

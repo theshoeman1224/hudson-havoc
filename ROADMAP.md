@@ -204,6 +204,13 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
 - [x] **Swapped touch controls.** **Pause → Swap stick and Jump** moves the stick to the right and Jump to the left, and is remembered.
   Tested with synthetic touches in browsers, not yet on a phone.
 
+### Scooter selection — preview for review
+
+- [x] Compare and switch between Classic, Hornet, Redline, Moonshot and Quackzilla in Pause.
+- [x] Verify acceleration, top speed, turning and jump height with Havok. Check switching, saved preferences and
+  the phone layouts in Playwright. See [the lineup and test notes](docs/testing/scooters.md).
+- [ ] Review the proposed designs and tuning with the user. Physical phone handling and performance remain open.
+
 ## Cross-milestone quality gates
 
 Every significant change should:
