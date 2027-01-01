@@ -355,11 +355,15 @@ def _measure_mapped(
             continue
         mask, rows, columns = window
         roof = measure_roof(survey, ring)
-        if roof is None and np.median(survey.green[rows, columns][mask]) > 0.12:
-            # Neither the scan nor the newer photo shows anything but plants.
-            if survey.solid[rows, columns][mask].mean() < 1 and survey.height[rows, columns][mask].mean() < 2:
-                result[str(building_id)] = {"gone": True}
-                continue
+        # Neither the scan nor the newer photo shows anything but plants.
+        if (
+            roof is None
+            and np.median(survey.green[rows, columns][mask]) > 0.12
+            and survey.solid[rows, columns][mask].mean() < 1
+            and survey.height[rows, columns][mask].mean() < 2
+        ):
+            result[str(building_id)] = {"gone": True}
+            continue
         moved.append(ring)
         result[str(building_id)] = {"move": list(move), **(roof or {})}
     return result, moved
