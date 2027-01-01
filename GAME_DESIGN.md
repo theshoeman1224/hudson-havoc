@@ -88,7 +88,11 @@ Both fictional riders share a skeleton, animation set and gameplay collider. Int
 - Avoid modeling private interiors, identifiable real residents or sensitive locations as gameplay targets.
 - Add original ramps and environmental props as fictional gameplay elements; separate from the geographic base layer.
 - Start with a compact fictional test block and then a limited representative map area.
-- M5 pilot (proposed): 1152 x 1024 m of real streets, hills, roofs and trees along Central Street in Hudson, from the middle school to the gas station by the cemetery, with simple windows and doors. No names, signs or logos of real places. The user chose the area and that a ride there starts in a driveway. The game still opens on the test block; the pause menu switches between the two.
+- As built in M7 (proposed): 3.3 x 1.4 km of real streets, hills, roofs and trees, from the old library in the west to Benson Park in
+  the east, with simple windows and doors. No names, signs or logos of real places. The user decided that every ride starts in the
+  same driveway. The game opens in town; the pause menu switches to the test block.
+- Play areas hold the fictional objects: a stunt field and a pond north of the start, a skate park, a library park, a sports field, and
+  three areas near the old animal farm. Homes, schools, churches, cemeteries and memorials have none.
 - Expand only after mobile performance and riding feel are verified.
 - Fixed daylight with static/baked lighting where appropriate. No weather or day/night system.
 - Buildings act as exterior scenery and colliders only.
@@ -116,6 +120,9 @@ Tuning implemented in M4 (proposed, except where noted):
 - Discovery of a hidden Easter egg: 250 points, once per session.
 - Combo: actions within 4 seconds of each other. Points are multiplied by the number of different kinds of actions, up to 5.
   A crash ends the combo; the score never goes down.
+
+Discoveries in town (proposed): a giant donut to clear with a trick, ten pins, a traveling gnome, a pond monster in sunglasses, a book that
+is long overdue, a house in a shoe, an elephant in a room, and ducks standing in for the swans.
 
 Discoveries on the test block: a gnome on the hill, a rubber duck behind the tallest building, ten bowling pins, and a trick
 over the moon.

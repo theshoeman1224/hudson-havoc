@@ -8,7 +8,10 @@
   "chunkSize": 128,
   "terrainStep": 4,
   "area": {
-    "west": -14, "south": -5, "columns": 26, "rows": 11
+    "west": -14,
+    "south": -5,
+    "columns": 26,
+    "rows": 11
   },
   "seed": 1,
   "spawn": {
@@ -34,7 +37,17 @@
         "id": -5,
         "reason": "The river's part of the map, after OpenStreetMap; its full outline has several pieces and is not supported",
         "tags": { "natural": "water" },
-        "line": [[-1800, -321], [-1765, -474], [-1754, -509], [-1739, -550], [-1689, -644], [-1700, -700], [-1850, -700], [-1850, -321], [-1800, -321]]
+        "line": [
+          [-1800, -321],
+          [-1765, -474],
+          [-1754, -509],
+          [-1739, -550],
+          [-1689, -644],
+          [-1700, -700],
+          [-1850, -700],
+          [-1850, -321],
+          [-1800, -321]
+        ]
       },
       {
         "id": -2,

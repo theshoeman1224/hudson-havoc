@@ -7,7 +7,7 @@ Runtime code shipped to players:
 | Babylon.js (`@babylonjs/core`) | 9.40.0 | Apache-2.0 | https://github.com/BabylonJS/Babylon.js |
 | Havok Physics for the web (`@babylonjs/havok`) | 1.3.14 | MIT (per package LICENSE) | https://www.npmjs.com/package/@babylonjs/havok |
 
-Map data shipped to players, for the area listed in `tools/world-generator/maps/hudson-pilot/map.json`:
+Map data shipped to players, for the area listed in `tools/world-generator/maps/hudson/map.json`:
 
 | Data | Date | License | Credit |
 |---|---|---|---|

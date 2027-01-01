@@ -150,14 +150,22 @@ Exit gate: traffic moves coherently through a pilot area; bounded entities and n
 
 ### M7 — Hudson map expansion and polish
 
-- [ ] Expand the procedurally generated town in stages.
-- [ ] Add selected benign recognizable exterior landmarks, scenery, ramps and local-inspired original jokes.
-- [ ] Increase prop variety and optional costume choices only if needed.
-- [ ] Optimize mesh/material/texture size, LOD, collider count, streaming, and fixed-day lighting.
-- [ ] Verify navigation, camera, controls, scores, traffic and discovery behavior across multiple chunks.
-- [ ] Review geographic fidelity vs. travel distance and simplify if it improves play.
+- [x] Expand the procedurally generated town in stages.
+- [x] Add selected benign recognizable exterior landmarks, scenery, ramps and local-inspired original jokes.
+- [x] Increase prop variety and optional costume choices only if needed. (Not needed: the town reuses the props of the test block.)
+- [x] Optimize mesh/material/texture size, LOD, collider count, streaming, and fixed-day lighting. (Measured: cost does not grow with the map, so no LOD.)
+- [x] Verify navigation, camera, controls, scores, traffic and discovery behavior across multiple chunks.
+- [ ] Review geographic fidelity vs. travel distance and simplify if it improves play. (Distances are real; whether rides feel too long is for the user.)
 
 Exit gate: sufficient recognizable playable area, reliable traversal and sustained target-device performance. No requirement to model every building or add interiors. Record any map compression or omissions.
+
+**Status (2026-12-31): implemented; phone performance, resemblance and jokes wait for the user.**
+- The town is 3.3 x 1.4 km in 286 chunks and replaces the pilot. The game opens there. Nine play areas hold eight discoveries.
+- Exit gate evidence: every public road can be ridden in both directions, every ramp and discovery works with real physics, and the
+  frame cost equals the pilot's, also with a 6x slowdown.
+- Omissions: no bridges over the river, tracks, signs or traffic lights. Nothing is compressed.
+- Decision: [docs/decisions/0011-town-map-and-play-areas.md](docs/decisions/0011-town-map-and-play-areas.md). Baseline:
+  [docs/testing/m7-baseline.md](docs/testing/m7-baseline.md).
 
 ### M8 — Web release and mobile packaging
 
