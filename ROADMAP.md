@@ -185,6 +185,14 @@ Exit gate: verified web release; Android/iOS builds only labeled available when 
 - Decision: [docs/decisions/0012-release-and-phone-apps.md](docs/decisions/0012-release-and-phone-apps.md). Baseline:
   [docs/testing/m8-baseline.md](docs/testing/m8-baseline.md). How to release, and what the stores require: [docs/release.md](docs/release.md).
 
+### After M8 — user-requested updates
+
+Requested by the user on 2027-01-01. Each is merged and published separately. Open questions are in
+[docs/follow-up-questions.md](docs/follow-up-questions.md).
+
+- [x] **Yellow lines closer together.** Every marked street has a double yellow line in the middle, 0.17 m apart, instead of two lines
+  3.4 m apart on wide streets and one thick line elsewhere.
+
 ## Cross-milestone quality gates
 
 Every significant change should:

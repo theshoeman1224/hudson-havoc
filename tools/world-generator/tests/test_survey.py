@@ -80,11 +80,16 @@ class MarkingTest(unittest.TestCase):
     def road(self, line, width, highway="primary", road_id=1) -> Road:
         return Road(road_id, "road", line, width, True, highway)
 
-    def test_wide_streets_have_a_turning_lane(self) -> None:
-        for width, yellow in ((10, 1), (15, 2)):
+    def test_every_marked_street_has_a_double_line_in_the_middle(self) -> None:
+        for width in (8, 10, 15):
             lines = markings_of([self.road([(0, 0), (100, 0)], width)])
-            self.assertEqual([layer for layer, _, _ in lines].count("yellow"), yellow)
             self.assertEqual([layer for layer, _, _ in lines].count("white"), 2)
+            left, right = sorted(line[0][1] for layer, line, _ in lines if layer == "yellow")
+            painted = max(w for layer, _, w in lines if layer == "yellow")
+            self.assertAlmostEqual(left, -right)
+            # Two separate lines that read as one pair, as on a real street.
+            self.assertGreater(right - left - painted, 0.1)
+            self.assertLess(right - left + painted, 0.6)
             for _, line, _ in lines:
                 self.assertTrue(all(abs(z) < width / 2 for _, z in line))
 

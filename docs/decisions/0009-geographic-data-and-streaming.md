@@ -37,7 +37,8 @@ protected imagery, so nothing was taken from there. The public domain has better
   the tests and CI need only `survey.json`. The raw downloads (about 160 MB) are not kept in the project.
 - `measure.py` stops if the elevations do not fit the scan. That check exists because the elevation service had
   silently stretched the requested area, which misplaced hills by up to 13 m in height until it was noticed.
-- Tree density away from streets is reduced, to about one per 7 m. Lane lines are made up from the width of a street.
+- Tree density away from streets is reduced, to about one per 7 m. Lane lines are made up: a white line along each edge, and a
+  double yellow line in the middle since 2027-01-01, at the user's request. Before, wide streets had two yellow lines 3.4 m apart.
 
 ## Pilot area
 
