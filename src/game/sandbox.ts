@@ -2,6 +2,7 @@ import {
   CROWD,
   ENCOUNTERS,
   HANDLING,
+  HICCUPS,
   PICKUPS,
   RIDER,
   SCORE,
@@ -15,10 +16,13 @@ import type { InputSnapshot } from '../input/inputSnapshot';
 import { Crowd } from '../people/crowd';
 import type { Person } from '../people/person';
 import { FLYING_REMARKS, SPEAKER_NAMES } from '../people/remarks';
+import type { PickupKind } from '../pickups/pickup';
 import { Pickups, type LivePickup } from '../pickups/pickups';
 import type { PhysicsWorld } from '../physics/physicsWorld';
+import { PICKUP_REMARKS, RIDER_ID, RIDER_NAME } from '../player/riderRemarks';
 import { RiderSimulation } from '../player/riderSimulation';
 import type { RidePose } from '../player/safePoseHistory';
+import { Hiccups } from '../scooter/hiccups';
 import { SessionScore, type Award } from '../scoring/sessionScore';
 import type { Place } from '../world/place';
 import type { TrafficSimulation, Vehicle } from '../traffic/trafficSimulation';
@@ -44,6 +48,7 @@ export interface SessionSummary {
 }
 
 const CROWD_SEED = 1;
+const HICCUP_SEED = 2;
 /** Shortest time between two remarks from people in the air. */
 const REMARK_STEPS = Math.round(1.5 / SIMULATION.stepSeconds);
 
@@ -61,6 +66,9 @@ export class Sandbox {
   readonly #encounters = new Encounters(ENCOUNTERS);
   readonly #crowd: Crowd;
   readonly #pickups: Pickups;
+  readonly #hiccups = new Hiccups(HICCUPS, createRandom(HICCUP_SEED));
+  /** How many of each kind were taken, so that the rider says something else each time. */
+  readonly #taken = new Map<PickupKind, number>();
   readonly #score = new SessionScore(SCORE);
   readonly #foot = { x: 0, y: 0, z: 0 };
   readonly #lastFoot = { x: 0, y: 0, z: 0 };
@@ -152,11 +160,12 @@ export class Sandbox {
   /** Advances the rules and the physics world by one step. */
   step(input: InputSnapshot): SandboxStep {
     this.#step += 1;
-    const events = [...this.rider.step(input)];
+    const events = [...this.rider.step(this.#hiccups.drive(input, this.rider.speed))];
     if (this.#areas.update()) {
       this.#hunt.setEggs(this.areas.flatMap(({ eggs }) => eggs));
     }
     this.#useGadgets();
+    this.#hiccup();
     this.#moveTraffic();
     this.#physics.step(SIMULATION.stepSeconds);
     for (const objectId of this.#areas.readProps()) {
@@ -194,7 +203,39 @@ export class Sandbox {
     const canTake = this.rider.mode === 'riding';
     for (const { id, kind } of this.#pickups.step({ foot: this.#foot, canTake })) {
       this.#events.add(this.#step, { type: 'collected', pickupId: id, pickup: kind });
-      this.rider.boost();
+      this.#enjoy(kind);
+    }
+  }
+
+  #enjoy(kind: PickupKind): void {
+    const count = this.#taken.get(kind) ?? 0;
+    this.#taken.set(kind, count + 1);
+    switch (kind) {
+      case 'gas':
+        this.rider.boost();
+        break;
+      case 'beer':
+        this.#hiccups.start();
+        break;
+    }
+    const texts = PICKUP_REMARKS[kind] ?? [];
+    this.#say(texts[count % Math.max(texts.length, 1)]);
+  }
+
+  #say(text: string | undefined): void {
+    if (text !== undefined) {
+      const [speakerId, name] = [RIDER_ID, RIDER_NAME];
+      this.#events.add(this.#step, { type: 'spoke', speakerId, name, text, wasHit: false });
+    }
+  }
+
+  #hiccup(): void {
+    if (this.rider.mode !== 'riding') {
+      // Nothing sobers up like a crash.
+      this.#hiccups.stop();
+    } else if (this.#hiccups.step(SIMULATION.stepSeconds)) {
+      this.rider.launch(HICCUPS.upSpeed);
+      this.#events.add(this.#step, { type: 'hiccuped' });
     }
   }
 

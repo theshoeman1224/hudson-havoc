@@ -8,6 +8,9 @@ const RED = '#e03a2f';
 const DARK_RED = '#a82420';
 const YELLOW = '#ffd23f';
 const INK = '#22222a';
+const GLASS = '#dff1f5';
+const AMBER = '#f0a21c';
+const FOAM = '#fffdf2';
 
 /** A red canister with a cross on both sides, a handle and a yellow spout. */
 function gasCan(sculptor: Sculptor): void {
@@ -56,7 +59,33 @@ function gasCan(sculptor: Sculptor): void {
   }
 }
 
-const BUILDERS: Readonly<Record<PickupKind, (sculptor: Sculptor) => void>> = { gas: gasCan };
+/** A full mug with too much foam. */
+function beerMug(sculptor: Sculptor): void {
+  sculptor
+    .band(GLASS, -0.34, 0, 0.62, 0.1, 0.62)
+    .band(AMBER, -0.02, 0, 0.54, 0.56, 0.54)
+    .band(GLASS, 0.24, 0, 0.6, 0.06, 0.6)
+    .cord(
+      GLASS,
+      [
+        [0.26, 0.16, 0],
+        [0.46, 0.12, 0],
+        [0.48, -0.14, 0],
+        [0.26, -0.2, 0],
+      ],
+      0.045,
+    )
+    .ball(FOAM, [0, 0.31, 0], 0.56, [1, 0.55, 1])
+    .ball(FOAM, [0.15, 0.4, 0.06], 0.28)
+    .ball(FOAM, [-0.14, 0.42, -0.04], 0.32)
+    .ball(FOAM, [0, 0.4, -0.17], 0.26)
+    .ball(FOAM, [-0.27, 0.16, 0.06], 0.14, [0.8, 1.9, 1]);
+}
+
+const BUILDERS: Readonly<Record<PickupKind, (sculptor: Sculptor) => void>> = {
+  gas: gasCan,
+  beer: beerMug,
+};
 
 /** Around the origin, roughly 1 m tall. */
 export function buildPickup(scene: Scene, material: Material, kind: PickupKind): Mesh {

@@ -28,6 +28,8 @@ type GameEventData =
   | { readonly type: 'bonked'; readonly personId: string; readonly person: PersonKind }
   /** The rider took an object. */
   | { readonly type: 'collected'; readonly pickupId: string; readonly pickup: PickupKind }
+  /** The scooter hopped by itself, after a beer. */
+  | { readonly type: 'hiccuped' }
   /** A driver complained about the rider, this many meters away. */
   | {
       readonly type: 'honked';

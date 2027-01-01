@@ -49,3 +49,4 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
 16. Drivers now honk every 3 seconds while you are in their way. Is that funny or annoying after a long ride (funny)?
 17. Should objects to pick up also pay points (no)?
 18. A gas can opens the throttle by itself for its 5 seconds; only the brake stops it. Should it wait for the throttle instead (no)?
+19. Beer suits adults. If children play, should it become root beer, or go away with a setting (no: beer, as you asked)?

@@ -23,7 +23,10 @@ interface SharedAward {
 const NOTHING_SHARED: SharedAward = { kind: undefined, points: 0, count: 0, at: -Infinity };
 
 /** Points have their own message; bumps are heard, not announced. */
-const PICKUP_MESSAGES: Readonly<Record<PickupKind, string>> = { gas: 'Full throttle!' };
+const PICKUP_MESSAGES: Readonly<Record<PickupKind, string>> = {
+  gas: 'Full throttle!',
+  beer: 'Cheers!',
+};
 
 function describe(event: GameEvent): string | undefined {
   switch (event.type) {
@@ -42,6 +45,8 @@ function describe(event: GameEvent): string | undefined {
       return 'Pop! Up you go';
     case 'collected':
       return PICKUP_MESSAGES[event.pickup];
+    case 'hiccuped':
+      return '*Hic!*';
     case 'honked':
       return 'Beep beep!';
     case 'discovered':

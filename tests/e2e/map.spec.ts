@@ -227,3 +227,20 @@ test('takes off with a gas can', async ({ page }) => {
   await page.keyboard.up('KeyW');
   await expect.poll(() => numberFrom(page, 'speed'), { intervals: [100] }).toBeGreaterThan(15);
 });
+
+test('hiccups after a beer, and says something about it', async ({ page }) => {
+  test.slow();
+  await page.route('**/world/hudson/manifest.json', async (route) => {
+    const response = await route.fetch();
+    const manifest = (await response.json()) as { spawn: object };
+    Object.assign(manifest.spawn, { x: 80, z: 48.6, heading: 1.53 });
+    await route.fulfill({ response, json: manifest });
+  });
+  await openGame(page, '?map=hudson&traffic=0');
+  await page.keyboard.down('KeyW');
+  await expect(page.locator('.speech-bubble')).toContainText('drink and drive', {
+    timeout: 40_000,
+  });
+  await page.keyboard.up('KeyW');
+  await expect.poll(() => numberFrom(page, 'hiccuped'), { timeout: 30_000 }).toBeGreaterThan(0);
+});
