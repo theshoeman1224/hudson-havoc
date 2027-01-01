@@ -7,7 +7,8 @@ import { chromium } from '@playwright/test';
 const root = new URL(process.argv[2] ?? 'https://hudson-havoc.pages.dev/');
 const problems = [];
 const check = (name, isFine, detail = '') => {
-  console.log(`${isFine ? 'ok  ' : 'FAIL'} ${name}${detail === '' ? '' : `: ${detail}`}`);
+  const suffix = detail === '' ? '' : `: ${detail}`;
+  console.log(`${isFine ? 'ok  ' : 'FAIL'} ${name}${suffix}`);
   if (!isFine) problems.push(name);
 };
 
