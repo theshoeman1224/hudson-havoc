@@ -71,6 +71,15 @@ export async function numberFrom(page: Page, attribute: string): Promise<number>
   return Number(await uiOf(page).getAttribute(`data-${attribute}`));
 }
 
+// Give the game multiple chances to advance even on a slow renderer.
+export async function waitForGameFrames(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 5; frame++) {
+      await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+    }
+  });
+}
+
 /** Opens the test block, which needs no download, unless the query names a map. */
 export async function openGame(page: Page, query = ''): Promise<void> {
   const params = new URLSearchParams(query);
