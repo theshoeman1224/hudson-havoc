@@ -253,35 +253,40 @@ describe('things to pick up in town', () => {
     }),
   );
 
-  it('lie on streets or fields, clear of everything solid, and apart from each other', async () => {
-    const problems: string[] = [];
-    const hit = createRayHit();
-    let streets = 0;
-    for (const { id, x, z } of HUDSON_PICKUPS) {
-      const others = HUDSON_PICKUPS.filter((other) => other.id !== id);
-      const nearest = Math.min(...others.map((other) => Math.hypot(other.x - x, other.z - z)));
-      if (nearest < 30) problems.push(`${id}: ${nearest.toFixed(0)} m from the next`);
-      const lane = Math.min(...lanePoints.map((at) => Math.hypot(at.x - x, at.z - z)));
-      if (lane < 1.5) streets += 1;
-      else if (lane < 15) problems.push(`${id}: ${lane.toFixed(1)} m beside a lane`);
-      const ground = await groundAround(x, z);
-      const y = ground.heightAt(x, z);
-      for (const [dx, dz] of [
-        [0, 0],
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
-        const at = { x: x + dx, z: z + dz };
-        const isHit = harness.world.castRay({ ...at, y: y + 30 }, { ...at, y: y - 5 }, hit);
-        if (!isHit || Math.abs(hit.point.y - y) > 0.5) problems.push(`${id}: blocked`);
+  it.each(PICKUP_KINDS)(
+    'lie on streets or fields, clear of everything solid, and apart from each other: %s',
+    async (kind) => {
+      const spots = HUDSON_PICKUPS.filter((spot) => spot.kind === kind);
+      const problems: string[] = [];
+      const hit = createRayHit();
+      let streets = 0;
+      for (const { id, x, z } of spots) {
+        const others = HUDSON_PICKUPS.filter((other) => other.id !== id);
+        const nearest = Math.min(...others.map((other) => Math.hypot(other.x - x, other.z - z)));
+        if (nearest < 30) problems.push(`${id}: ${nearest.toFixed(0)} m from the next`);
+        const lane = Math.min(...lanePoints.map((at) => Math.hypot(at.x - x, at.z - z)));
+        if (lane < 1.5) streets += 1;
+        else if (lane < 15) problems.push(`${id}: ${lane.toFixed(1)} m beside a lane`);
+        const ground = await groundAround(x, z);
+        const y = ground.heightAt(x, z);
+        for (const [dx, dz] of [
+          [0, 0],
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          const at = { x: x + dx, z: z + dz };
+          const isHit = harness.world.castRay({ ...at, y: y + 30 }, { ...at, y: y - 5 }, hit);
+          if (!isHit || Math.abs(hit.point.y - y) > 0.5) problems.push(`${id}: blocked`);
+        }
+        ground.dispose();
       }
-      ground.dispose();
-    }
-    expect(problems).toEqual([]);
-    expect(streets / HUDSON_PICKUPS.length).toBeGreaterThan(0.9);
-  });
+      expect(problems).toEqual([]);
+      expect(streets / spots.length).toBeGreaterThan(0.9);
+    },
+    30_000,
+  );
 
   it('include one of each kind close to the start', () => {
     const { x, z } = MAP.spawn;
