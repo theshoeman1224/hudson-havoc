@@ -10,8 +10,11 @@ export interface SoundSettings {
 
 /** Browsers only allow sound after one of these. A finger counts when it lifts, not before. */
 const UNLOCKING_EVENTS = ['pointerup', 'touchend', 'click', 'keydown'] as const;
-/** Audio that does not get going within this time after an input is given up and replaced. */
-const PATIENCE_MS = 1000;
+/**
+ * Audio that does not get going within this time after an input is given up and replaced. Slow
+ * devices need more than a second to start, and starting over too early would never end.
+ */
+const PATIENCE_MS = 3000;
 const LOUDEST_GAIN = 1.2;
 /** Makes the slider feel even; hearing is not linear. */
 const VOLUME_CURVE = 1.6;

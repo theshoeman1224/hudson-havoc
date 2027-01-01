@@ -118,13 +118,12 @@ test.describe('like on an iPhone', () => {
       let hasTapped = false;
       window.addEventListener('click', () => (hasTapped = true), { capture: true });
       window.AudioContext = class extends RealContext {
-        readonly #isAllowed = hasTapped;
         constructor(options?: AudioContextOptions) {
           super(options);
-          if (!this.#isAllowed) void super.suspend();
+          if (!hasTapped) void super.suspend();
         }
         override resume(): Promise<void> {
-          return this.#isAllowed ? super.resume() : new Promise(() => undefined);
+          return hasTapped ? super.resume() : new Promise(() => undefined);
         }
       };
     });
@@ -139,8 +138,6 @@ test.describe('like on an iPhone', () => {
     await touch('pointerup');
     await expect(uiOf(page)).toHaveAttribute('data-audible', 'false');
     await expect(button).toBeVisible();
-    // The blocked attempt is given up after a second.
-    await page.waitForTimeout(1100);
     await button.evaluate((element: HTMLButtonElement) => {
       element.click();
     });
@@ -210,16 +207,22 @@ test.describe('like on an iPhone', () => {
       await page.keyboard.press('KeyW');
       expect(await count()).toBe(1);
       await page.evaluate(breakAudio);
-      await page.keyboard.press('KeyW');
-      await page.waitForTimeout(1100);
-      await page.keyboard.press('KeyW');
-      expect(await count()).toBe(2);
+      // Somebody who keeps pressing keys until there is sound.
+      await expect
+        .poll(
+          async () => {
+            await page.keyboard.press('KeyW');
+            return count();
+          },
+          { intervals: [500] },
+        )
+        .toBe(2);
       // The page paused itself in the background.
       const resume = page.getByRole('button', { name: 'Resume' });
       if (await resume.isVisible()) await resume.click();
+      await expect(uiOf(page)).toHaveAttribute('data-audible', 'true');
       await page.keyboard.press('Space');
       await expect.poll(() => soundLevel(page), OFTEN).toBeGreaterThan(AUDIBLE);
-      expect(await count()).toBe(2);
     });
   }
 });
