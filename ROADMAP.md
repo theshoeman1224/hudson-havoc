@@ -178,7 +178,9 @@ Exit gate: sufficient recognizable playable area, reliable traversal and sustain
 
 Exit gate: verified web release; Android/iOS builds only labeled available when actually built/tested. Store approval, accounts, signing credentials and distribution can be separate decisions.
 
-**Status (2026-12-31): implemented; both apps build; publishing the website is next; real phones, signing and stores wait for the user.**
+**Status (2026-12-31): website published and checked; both apps build; real phones, signing and stores wait for the user.**
+- Exit gate evidence: commit `63db2dc` is live at https://hudson-havoc.pages.dev. All 16 checks of `npm run smoke` passed on it: headers, pages, real
+  404s, riding in town, credits and license link, and playing again without a connection.
 - The Android app was built and ridden in an emulator. The iOS app was built on GitHub and started in a simulator, where it shows the town, but nobody rode it. Neither was tried on a phone.
 - Decision: [docs/decisions/0012-release-and-phone-apps.md](docs/decisions/0012-release-and-phone-apps.md). Baseline:
   [docs/testing/m8-baseline.md](docs/testing/m8-baseline.md). How to release, and what the stores require: [docs/release.md](docs/release.md).
