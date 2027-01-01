@@ -81,38 +81,8 @@ def lanes_of(
     """`source` has the streets as they were mapped, where junctions share points exactly; `roads`
     has the same ones where they are drawn."""
     pieces = _pieces(source, roads, contains)
-    arms: dict[Any, int] = defaultdict(int)
-    widths: dict[Any, float] = defaultdict(float)
-    for piece in pieces:
-        for end in piece.ends:
-            arms[end] += 1
-            widths[end] = max(widths[end], piece.width)
-
-    def setback(end: Any) -> float:
-        if arms[end] == 1:
-            return _DEAD_END
-        return 1.0 if arms[end] == 2 else widths[end] / 2 + 3
-
-    # Junctions close to each other become one.
-    leader: dict[Any, Any] = {}
-
-    def find(end: Any) -> Any:
-        while end in leader:
-            end = leader[end]
-        return end
-
+    kept, find = _merge_junctions(pieces)
     lanes: list[_Lane] = []
-    kept: list[_Piece] = []
-    for piece in pieces:
-        piece.trims = [setback(end) for end in piece.ends]
-        if _length(piece.line) - sum(piece.trims) >= _SHORTEST:
-            kept.append(piece)
-            continue
-        first, second = map(find, piece.ends)
-        # A short dead end is dropped.
-        if first != second and 1 not in (arms[piece.ends[0]], arms[piece.ends[1]]):
-            leader[first] = second
-    _divide(kept, find)
     for index, piece in enumerate(kept):
         line = _rounded(_trimmed(piece.line, *piece.trims))
         offset = _offset(piece)
@@ -153,36 +123,78 @@ def lanes_of(
     }
 
 
+def _merge_junctions(pieces: list[_Piece]) -> tuple[list[_Piece], Callable[[Any], Any]]:
+    arms: dict[Any, int] = defaultdict(int)
+    widths: dict[Any, float] = defaultdict(float)
+    for piece in pieces:
+        for end in piece.ends:
+            arms[end] += 1
+            widths[end] = max(widths[end], piece.width)
+
+    def setback(end: Any) -> float:
+        if arms[end] == 1:
+            return _DEAD_END
+        return 1.0 if arms[end] == 2 else widths[end] / 2 + 3
+
+    # Junctions close to each other become one.
+    leader: dict[Any, Any] = {}
+
+    def find(end: Any) -> Any:
+        while end in leader:
+            end = leader[end]
+        return end
+
+    kept: list[_Piece] = []
+    for piece in pieces:
+        piece.trims = [setback(end) for end in piece.ends]
+        if _length(piece.line) - sum(piece.trims) >= _SHORTEST:
+            kept.append(piece)
+            continue
+        first, second = map(find, piece.ends)
+        # A short dead end is dropped.
+        if first != second and 1 not in (arms[piece.ends[0]], arms[piece.ends[1]]):
+            leader[first] = second
+    _divide(kept, find)
+    return kept, find
+
+
 def _pieces(source: list[Road], roads: list[Road], contains: Any) -> list[_Piece]:
     drawn = {road.id: road for road in roads}
     streets = [road for road in source if road.is_street and road.id in drawn]
-
-    def key(point: Point) -> tuple[int, int]:
-        return round(point[0] * 100), round(point[1] * 100)
 
     uses: dict[tuple[int, int], int] = defaultdict(int)
     for road in streets:
         for index, point in enumerate(road.line):
             # An end always splits; a street that goes on under another id gets a joint there.
-            uses[key(point)] += 2 if index in (0, len(road.line) - 1) else 1
+            uses[_node_key(point)] += 2 if index in (0, len(road.line) - 1) else 1
     pieces = []
     for road in streets:
         there = drawn[road.id]
         if len(there.line) != len(road.line):
             raise ValueError(f"way {road.id}: the drawn street has other points than its source")
-        cuts = [index for index, point in enumerate(road.line) if uses[key(point)] >= 2]
-        for first, last in zip(cuts, cuts[1:]):
-            line = there.line[first : last + 1]
-            ends = [key(road.line[first]), key(road.line[last])]
-            if road.oneway < 0:
-                line, ends = line[::-1], ends[::-1]
-            for part, starts, stops in _inside(line, contains):
-                # Where the map ends there is no junction, so each such end gets a name of its own.
-                names = [
-                    ends[0] if starts else ("edge", road.id, first, key(part[0])),
-                    ends[1] if stops else ("edge", road.id, first, key(part[-1])),
-                ]
-                pieces.append(_Piece(part, names, there.width, road.highway, road.oneway != 0))
+        cuts = [index for index, point in enumerate(road.line) if uses[_node_key(point)] >= 2]
+        pieces.extend(_split_street(road, there, cuts, contains))
+    return pieces
+
+
+def _node_key(point: Point) -> tuple[int, int]:
+    return round(point[0] * 100), round(point[1] * 100)
+
+
+def _split_street(road: Road, drawn: Road, cuts: list[int], contains: Any) -> list[_Piece]:
+    pieces = []
+    for first, last in zip(cuts, cuts[1:]):
+        line = drawn.line[first : last + 1]
+        ends = [_node_key(road.line[first]), _node_key(road.line[last])]
+        if road.oneway < 0:
+            line, ends = line[::-1], ends[::-1]
+        for part, starts, stops in _inside(line, contains):
+            # Where the map ends there is no junction, so each such end gets a name of its own.
+            names = [
+                ends[0] if starts else ("edge", road.id, first, _node_key(part[0])),
+                ends[1] if stops else ("edge", road.id, first, _node_key(part[-1])),
+            ]
+            pieces.append(_Piece(part, names, drawn.width, road.highway, road.oneway != 0))
     return pieces
 
 
@@ -244,11 +256,15 @@ def _turns(lanes: list[_Lane]) -> list[_Turn]:
             result += onward or [t for t in options if lanes[t.to].piece == lanes[origin].piece]
         here = result[first:]
         _give_way(lanes, here)
-        for a, turn in enumerate(here):
-            for b, other in enumerate(here):
-                if a != b and (turn.origin == other.origin or _is_close(turn.line, other.line)):
-                    turn.conflicts.append(first + b)
+        _record_conflicts(here, first)
     return result
+
+
+def _record_conflicts(here: list[_Turn], first: int) -> None:
+    for a, turn in enumerate(here):
+        for b, other in enumerate(here):
+            if a != b and (turn.origin == other.origin or _is_close(turn.line, other.line)):
+                turn.conflicts.append(first + b)
 
 
 def _turn(lanes: list[_Lane], origin: int, to: int) -> _Turn:
@@ -281,7 +297,10 @@ def _give_way(lanes: list[_Lane], turns: list[_Turn]) -> None:
     for turn in turns:
         is_side = lanes[turn.origin].rank < top or turn.origin not in goes_on
         # Angles grow to the left.
-        kind = 0 if abs(turn.angle) < _STRAIGHT else 1 if turn.angle < 0 else 2
+        if abs(turn.angle) < _STRAIGHT:
+            kind = 0
+        else:
+            kind = 1 if turn.angle < 0 else 2
         turn.priority = (3 if is_side else 0) + kind
 
 

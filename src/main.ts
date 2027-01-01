@@ -6,7 +6,7 @@ import { enableOfflinePlay } from './platform/offlineSupport';
 function requireElement<T extends HTMLElement>(id: string, type: new () => T): T {
   const element = document.getElementById(id);
   if (!(element instanceof type)) {
-    throw new Error(`Missing #${id} in index.html`);
+    throw new TypeError(`Missing or invalid #${id} in index.html`);
   }
   return element;
 }

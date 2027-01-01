@@ -71,6 +71,15 @@ export async function numberFrom(page: Page, attribute: string): Promise<number>
   return Number(await uiOf(page).getAttribute(`data-${attribute}`));
 }
 
+// Give the game multiple chances to advance even on a slow renderer.
+export async function waitForGameFrames(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 5; frame++) {
+      await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+    }
+  });
+}
+
 /** Opens the test block, which needs no download, unless the query names a map. */
 export async function openGame(page: Page, query = ''): Promise<void> {
   const params = new URLSearchParams(query);
@@ -161,10 +170,10 @@ export async function chooseCostume(
 
 /** Runs in the page: presses jump again as soon as the rider is in the air. */
 function pressJumpInTheAir(): void {
-  const ui = document.querySelector('#ui-root');
+  const ui = document.querySelector<HTMLElement>('#ui-root');
   if (!ui) return;
   const observer = new MutationObserver(() => {
-    if (ui.getAttribute('data-grounded') !== 'false') return;
+    if (ui.dataset.grounded !== 'false') return;
     observer.disconnect();
     for (const type of ['keydown', 'keyup']) {
       document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Space', bubbles: true }));

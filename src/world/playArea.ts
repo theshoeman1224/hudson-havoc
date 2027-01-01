@@ -44,10 +44,9 @@ export function spotsOf({ statics, props, landmarks, gadgets, eggs }: PlayArea):
 
 /** The same area with heights in the world. */
 export function onGround(area: PlayArea, heightAt: (x: number, z: number) => number): PlayArea {
-  const lifted = ({ x, y, z }: Readonly<Vec3>, { x: atX, z: atZ }: Spot = { x, z }): Vec3 => ({
-    x,
-    y: y + heightAt(atX, atZ),
-    z,
+  const lifted = (position: Readonly<Vec3>, sample: Spot = position): Vec3 => ({
+    ...position,
+    y: position.y + heightAt(sample.x, sample.z),
   });
   const liftedRegion = (region: Region): Region => ({ ...region, base: lifted(region.base) });
   return {

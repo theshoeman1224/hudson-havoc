@@ -98,7 +98,8 @@ class Survey:
 
     def _read_photos(self, folder: Path) -> None:
         tiles = {tuple(map(int, path.stem.split("_"))): np.array(Image.open(path)) for path in folder.glob("*.tif")}
-        across, down = 1 + max(c for c, _ in tiles), 1 + max(r for _, r in tiles)
+        columns, rows = zip(*tiles)
+        across, down = 1 + max(columns), 1 + max(rows)
         photo = np.vstack([np.hstack([tiles[c, r] for c in range(across)]) for r in reversed(range(down))])
         west, south, east, north = self.bounds
 
@@ -194,21 +195,9 @@ def measure_streets(survey: Survey, roads: list[tuple[int, Polygon]]) -> dict[st
             for along in np.arange(2, length - 1, 4):
                 x = ax + (bx - ax) * along / length - (bz - az) / length * offsets
                 z = az + (bz - az) * along / length + (bx - ax) / length * offsets
-                column = ((x - survey.west) / CELL).astype(int)
-                row = ((z - survey.south) / CELL).astype(int)
-                if min(column.min(), row.min()) < 0 or column.max() >= survey.columns or row.max() >= survey.rows:
-                    continue
-                paved = dark[row, column]
-                middle = int(np.argmin(np.abs(offsets) + np.where(paved, 0, 99)))
-                if not paved[middle] or abs(offsets[middle]) > 2.5:
-                    continue
-                first = last = middle
-                while first > 0 and paved[first - 1]:
-                    first -= 1
-                while last < len(paved) - 1 and paved[last + 1]:
-                    last += 1
-                if first > 0 and last < len(paved) - 1:
-                    found.append((offsets[last] - offsets[first] + 0.25, (offsets[last] + offsets[first]) / 2))
+                sample = _paved_span(survey, dark, offsets, x, z)
+                if sample is not None:
+                    found.append(sample)
         if len(found) < 4:
             continue
         width, offset = (float(np.median(values)) for values in zip(*found))
@@ -217,6 +206,28 @@ def measure_streets(survey: Survey, roads: list[tuple[int, Polygon]]) -> dict[st
         if width >= 5 and abs(offset) <= 1.5:
             result[str(road_id)] = {"width": round(width, 1), "offset": round(offset, 1)}
     return result
+
+
+def _paved_span(
+    survey: Survey, dark: np.ndarray, offsets: np.ndarray, x: np.ndarray, z: np.ndarray
+) -> tuple[float, float] | None:
+    """Width and offset of the uninterrupted pavement nearest the centre of a cross section."""
+    column = ((x - survey.west) / CELL).astype(int)
+    row = ((z - survey.south) / CELL).astype(int)
+    if min(column.min(), row.min()) < 0 or column.max() >= survey.columns or row.max() >= survey.rows:
+        return None
+    paved = dark[row, column]
+    middle = int(np.argmin(np.abs(offsets) + np.where(paved, 0, 99)))
+    if not paved[middle] or abs(offsets[middle]) > 2.5:
+        return None
+    first = last = middle
+    while first > 0 and paved[first - 1]:
+        first -= 1
+    while last < len(paved) - 1 and paved[last + 1]:
+        last += 1
+    if first == 0 or last == len(paved) - 1:
+        return None
+    return offsets[last] - offsets[first] + 0.25, (offsets[last] + offsets[first]) / 2
 
 
 def _color(survey: Survey, rows: slice, columns: slice, inside: np.ndarray) -> str | None:
@@ -257,14 +268,8 @@ def measure_roof(survey: Survey, ring: Polygon) -> dict[str, Any] | None:
         for shift in np.arange(-1.5, 1.6, 0.5):
             middle = (max(edges) + min(edges)) / 2 + shift
             distance = np.abs(across - middle)
-            good = np.ones(len(height), bool)
-            for _ in range(4):
-                slope, ridge = np.polyfit(distance[good], height[good], 1)
-                error = np.abs(slope * distance + ridge - height)
-                good = error < max(0.35, 2 * np.median(error))
-                if good.sum() < 10:
-                    break
-            fits.append((float(np.median(error)), along % pi, float(middle), float(ridge), float(-slope), half))
+            error, ridge, slope = _fit_pitch(distance, height)
+            fits.append((error, along % pi, float(middle), ridge, slope, half))
     error, along, middle, ridge, slope, half = min(fits)
     result: dict[str, Any] = {"height": round(level, 1)}
     if 0.15 < slope < 1.6 and error < 0.6 * spread and slope * half > 0.7 and ridge - slope * half > 1.8:
@@ -276,6 +281,18 @@ def measure_roof(survey: Survey, ring: Polygon) -> dict[str, Any] | None:
         }
     color = _color(survey, rows, columns, inside)
     return {**result, "color": color} if color else result
+
+
+def _fit_pitch(distance: np.ndarray, height: np.ndarray) -> tuple[float, float, float]:
+    """Fit again after dropping outliers. Return median error, ridge height and pitch."""
+    good = np.ones(len(height), bool)
+    for _ in range(4):
+        slope, ridge = np.polyfit(distance[good], height[good], 1)
+        error = np.abs(slope * distance + ridge - height)
+        good = error < max(0.35, 2 * np.median(error))
+        if good.sum() < 10:
+            break
+    return float(np.median(error)), float(ridge), float(-slope)
 
 
 def roof_cells(survey: Survey) -> np.ndarray:
@@ -291,6 +308,17 @@ def measure_buildings(
 ) -> tuple[dict[str, Any], list[Any]]:
     roofs = roof_cells(survey).astype(np.float32)
     steps = [(dz, dx) for dz in range(-7, 8) for dx in range(-7, 8)]
+    scores = _alignment_scores(survey, buildings, roofs, steps)
+    # Outlines are traced from photos that lean the same way everywhere.
+    common = steps[int(sum(score for score in scores.values() if score.max() > 0.6).argmax())]
+    penalty = np.array([0.03 * hypot(dz - common[0], dx - common[1]) for dz, dx in steps])
+    result, moved = _measure_mapped(survey, buildings, streets, scores, steps, common, penalty)
+    return result, _extra_buildings(survey, roofs, moved)
+
+
+def _alignment_scores(
+    survey: Survey, buildings: list[tuple[int, Polygon]], roofs: np.ndarray, steps: list[tuple[int, int]]
+) -> dict[int, np.ndarray]:
     scores: dict[int, np.ndarray] = {}
     for building_id, ring in buildings:
         window = survey.window(ring, 14)
@@ -304,9 +332,13 @@ def measure_buildings(
         scores[building_id] = np.array(
             [(weight * view[7 + dz : 7 + dz + height, 7 + dx : 7 + dx + width]).sum() for dz, dx in steps]
         )
-    # Outlines are traced from photos that lean the same way everywhere.
-    common = steps[int(sum(score for score in scores.values() if score.max() > 0.6).argmax())]
-    penalty = np.array([0.03 * hypot(dz - common[0], dx - common[1]) for dz, dx in steps])
+    return scores
+
+
+def _measure_mapped(
+    survey: Survey, buildings: list[tuple[int, Polygon]], streets: np.ndarray,
+    scores: dict[int, np.ndarray], steps: list[tuple[int, int]], common: tuple[int, int], penalty: np.ndarray,
+) -> tuple[dict[str, Any], list[Polygon]]:
     result: dict[str, Any] = {}
     moved = []
     for building_id, ring in buildings:
@@ -323,14 +355,21 @@ def measure_buildings(
             continue
         mask, rows, columns = window
         roof = measure_roof(survey, ring)
-        if roof is None and np.median(survey.green[rows, columns][mask]) > 0.12:
-            # Neither the scan nor the newer photo shows anything but plants.
-            if survey.solid[rows, columns][mask].mean() < 1 and survey.height[rows, columns][mask].mean() < 2:
-                result[str(building_id)] = {"gone": True}
-                continue
+        # Neither the scan nor the newer photo shows anything but plants.
+        if (
+            roof is None
+            and np.median(survey.green[rows, columns][mask]) > 0.12
+            and survey.solid[rows, columns][mask].mean() < 1
+            and survey.height[rows, columns][mask].mean() < 2
+        ):
+            result[str(building_id)] = {"gone": True}
+            continue
         moved.append(ring)
         result[str(building_id)] = {"move": list(move), **(roof or {})}
+    return result, moved
 
+
+def _extra_buildings(survey: Survey, roofs: np.ndarray, moved: list[Polygon]) -> list[dict[str, Any]]:
     # Roofs that the map does not have, as rectangles.
     known = survey.mask(moved, 2)
     labels, _ = ndimage.label(ndimage.binary_opening((roofs > 0) & ~known, iterations=3))
@@ -351,7 +390,7 @@ def measure_buildings(
         leaves = (survey.top - survey.last)[rows, columns][mask]
         if np.mean(leaves > 1) < 0.2:
             extra.append({"ring": [[round(v, 1) for v in point] for point in rectangle], **roof})
-    return result, extra
+    return extra
 
 
 def _overlap(survey: Survey, ring: Polygon, streets: np.ndarray) -> int:
@@ -443,7 +482,9 @@ def _trace(part: np.ndarray) -> list[tuple[int, int]]:
     while True:
         choices = ways[at]
         # Where two cells only touch at a corner, turn left to stay on the same cell.
-        choices.sort(key=lambda end: heading[1] * (end[0] - at[0]) - heading[0] * (end[1] - at[1]))
+        choices.sort(
+            key=lambda end, heading=heading, at=at: heading[1] * (end[0] - at[0]) - heading[0] * (end[1] - at[1])
+        )
         following = choices.pop()
         heading = following[0] - at[0], following[1] - at[1]
         at = following

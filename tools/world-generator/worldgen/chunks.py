@@ -122,15 +122,7 @@ class ChunkBuilder:
         self._pieces: dict[str, dict[tuple[int, int], list[Polygon]]] = {
             layer: defaultdict(list) for layer in LAYERS
         }
-        for feature in features.areas:
-            for a, b, c in triangulate(feature.ring):
-                self._add_piece(feature.kind, [feature.ring[a], feature.ring[b], feature.ring[c]])
-        for road in features.roads:
-            for piece in road_pieces(road.line, road.width):
-                self._add_piece(road.kind, piece)
-        for layer, line, width in markings_of(features.roads):
-            for piece in road_pieces(line, width, 4):
-                self._add_piece(layer, piece)
+        self._index_layers(features)
         # A building belongs to the chunk of its first corner, whole, even if it reaches over.
         self._buildings: dict[tuple[int, int], list[Building]] = defaultdict(list)
         blocked = [area_.ring for area_ in features.areas]
@@ -138,13 +130,7 @@ class ChunkBuilder:
             if all(area.contains(x, z, 1) for x, z in building.ring):
                 self._buildings[self._chunk_of(*building.ring[0])].append(building)
                 blocked.append(building.ring)
-        # Filed by position, since a map has thousands of trees.
-        self._blocked: dict[tuple[int, int], list[Polygon]] = defaultdict(list)
-        for ring in blocked:
-            xs, zs = [x for x, _ in ring], [z for _, z in ring]
-            for c in range(*_cells(min(xs), max(xs))):
-                for r in range(*_cells(min(zs), max(zs))):
-                    self._blocked[c, r].append(ring)
+        self._index_blocked(blocked)
         self._real_trees: dict[tuple[int, int], list[list[float]]] | None = None
         if trees is not None:
             self._real_trees = defaultdict(list)
@@ -162,6 +148,26 @@ class ChunkBuilder:
                     inside[house_id], terrain.height_at, self._streets.distance_to_edge
                 )
             self._colors[house_id] = [_channels(options["wall"]), _channels(options["roof"])]
+
+    def _index_layers(self, features: Features) -> None:
+        for feature in features.areas:
+            for a, b, c in triangulate(feature.ring):
+                self._add_piece(feature.kind, [feature.ring[a], feature.ring[b], feature.ring[c]])
+        for road in features.roads:
+            for piece in road_pieces(road.line, road.width):
+                self._add_piece(road.kind, piece)
+        for layer, line, width in markings_of(features.roads):
+            for piece in road_pieces(line, width, 4):
+                self._add_piece(layer, piece)
+
+    def _index_blocked(self, blocked: list[Polygon]) -> None:
+        # Filed by position, since a map has thousands of trees.
+        self._blocked: dict[tuple[int, int], list[Polygon]] = defaultdict(list)
+        for ring in blocked:
+            xs, zs = [x for x, _ in ring], [z for _, z in ring]
+            for c in range(*_cells(min(xs), max(xs))):
+                for r in range(*_cells(min(zs), max(zs))):
+                    self._blocked[c, r].append(ring)
 
     def build(self, column: int, row: int) -> dict[str, Any]:
         size, step = self._area.chunk_size, self._terrain.step

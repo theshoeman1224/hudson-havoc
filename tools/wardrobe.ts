@@ -62,19 +62,21 @@ export async function render(scooters = false): Promise<string> {
     character: CHARACTER_IDS[0],
     costume: COSTUME_IDS[0],
   });
+  const drawRider = async (column: number, row: number, back: boolean): Promise<void> => {
+    camera.position.set(back ? -2.4 : 3.38, back ? 2.673 : 2.12, back ? -6.3 : 6.17);
+    camera.setTarget(new Vector3(0, 1.072, 0));
+    sun.direction.z = back ? 0.84 : -0.84;
+    rim.direction.z = back ? -0.9 : 0.9;
+    await scene.whenReadyAsync();
+    scene.render();
+    context.drawImage(canvas, column * width, row * height, width, height);
+  };
   for (const [row, costume] of COSTUME_IDS.entries()) {
     for (const [index, character] of CHARACTER_IDS.entries()) {
       rig.setAppearance({ character, costume });
       rig.apply(new RiderAnimator().pose, true);
-      for (const back of [false, true]) {
-        camera.position.set(back ? -2.4 : 3.38, back ? 2.673 : 2.12, back ? -6.3 : 6.17);
-        camera.setTarget(new Vector3(0, 1.072, 0));
-        sun.direction.z = back ? 0.84 : -0.84;
-        rim.direction.z = back ? -0.9 : 0.9;
-        await scene.whenReadyAsync();
-        scene.render();
-        context.drawImage(canvas, (index * 2 + Number(back)) * width, row * height, width, height);
-      }
+      await drawRider(index * 2, row, false);
+      await drawRider(index * 2 + 1, row, true);
     }
   }
   engine.dispose();

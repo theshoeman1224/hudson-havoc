@@ -57,7 +57,7 @@ performance numbers and a 30-second performance test. These choices are remember
 Requires Node.js 22.13 or newer (22 is used in CI) and npm. Developed on Linux.
 
 ```sh
-npm ci
+npm ci --ignore-scripts                   # same install as CI
 npx playwright install chromium firefox   # once, for browser tests
 npm run dev                               # http://localhost:5317
 ```

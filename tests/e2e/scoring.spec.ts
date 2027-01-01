@@ -1,5 +1,13 @@
 import { expect } from '@playwright/test';
-import { landTrick, numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
+import {
+  landTrick,
+  numberFrom,
+  openGame,
+  pauseGame,
+  test,
+  uiOf,
+  waitForGameFrames,
+} from './helpers';
 
 test('scores a landed trick, shows it, and starts the next session from zero', async ({ page }) => {
   await openGame(page, '?props=0');
@@ -38,7 +46,7 @@ test('ends a ride with a summary that cannot be resumed', async ({ page }) => {
 
   const steps = await numberFrom(page, 'steps');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  await waitForGameFrames(page);
   await expect(ui).toHaveAttribute('data-state', 'ended');
   expect(await numberFrom(page, 'steps')).toBe(steps);
 

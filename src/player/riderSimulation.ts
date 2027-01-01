@@ -79,6 +79,7 @@ interface Wreck {
   readonly scooter: PhysicsBodyHandle;
 }
 
+const NO_PUSH: Readonly<Vec3> = { x: 0, y: 0, z: 0 };
 const SAFE_POSE_INTERVAL_STEPS = 12;
 const SAFE_POSE_CAPACITY = 24;
 const SAFE_GROUND_NORMAL_Y = 0.96;
@@ -279,15 +280,7 @@ export class RiderSimulation {
       return;
     }
 
-    this.#bumpSeconds += dt;
-    if (this.#bump) {
-      if (this.#bumpSeconds >= this.#config.bumpGapSeconds) {
-        this.#events.add(this.#step, { type: 'bumped', ...this.#bump });
-        this.#bumpSeconds = 0;
-      }
-      this.#bump = undefined;
-    }
-
+    this.#reportBump(dt);
     this.#updateGround(input);
     if (this.#grounded && !this.#touchDown()) {
       this.#crash('bailed', 0);
@@ -335,6 +328,17 @@ export class RiderSimulation {
       this.#bump = { into: isStatic ? 'wall' : 'prop', impulse };
     }
   };
+
+  #reportBump(dt: number): void {
+    this.#bumpSeconds += dt;
+    if (this.#bump) {
+      if (this.#bumpSeconds >= this.#config.bumpGapSeconds) {
+        this.#events.add(this.#step, { type: 'bumped', ...this.#bump });
+        this.#bumpSeconds = 0;
+      }
+      this.#bump = undefined;
+    }
+  }
 
   #updateGround(input: InputSnapshot): void {
     const dt = this.#stepSeconds;
@@ -429,7 +433,7 @@ export class RiderSimulation {
     }
   }
 
-  #crash(cause: CrashCause, impactSpeed: number, push: Vec3 = { x: 0, y: 0, z: 0 }): void {
+  #crash(cause: CrashCause, impactSpeed: number, push: Readonly<Vec3> = NO_PUSH): void {
     const { heading, velocity } = this.#motion;
     const { riderWreck, scooterWreck } = this.#config;
     const { x, z } = this.#pose.position;

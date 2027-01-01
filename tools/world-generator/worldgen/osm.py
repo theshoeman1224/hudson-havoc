@@ -139,46 +139,10 @@ def read_features(data: dict[str, Any], projection: LocalProjection) -> Features
     for way in ways:
         way_id, tags = way["id"], way.get("tags", {})
         points = [projection.to_local(node["lat"], node["lon"]) for node in way.get("geometry", [])]
-        highway = tags.get("highway")
-        if highway:
-            width = ROAD_WIDTHS.get(highway) or PATH_WIDTHS.get(highway)
-            hidden = tags.get("tunnel", "no") != "no" or tags.get("covered", "no") != "no"
-            if width is None or hidden or len(points) < 2 or tags.get("area") == "yes":
-                result.skipped.append(f"way {way_id}: highway={highway} is not drawn")
-                continue
-            tagged = _number(tags.get("width"))
-            if tagged and 1.5 <= tagged <= 30:
-                width = tagged
-            kind = "road" if highway in ROAD_WIDTHS else "path"
-            is_street = kind == "road" and highway != "service"
-            result.roads.append(
-                Road(
-                    way_id,
-                    kind,
-                    points,
-                    width,
-                    is_street,
-                    highway,
-                    _oneway(tags),
-                    is_bridge=tags.get("bridge", "no") != "no",
-                )
-            )
-            continue
-        ring = clean_ring(points)
-        kind = _area_kind(tags)
-        is_building = tags.get("building", "no") != "no"
-        if (is_building or kind) and crosses_itself(ring):
-            result.skipped.append(f"way {way_id}: the outline crosses itself")
-            continue
-        if is_building:
-            if ring:
-                is_canopy = tags["building"] in ("roof", "carport")
-                height = _building_height(tags, way_id)
-                result.buildings.append(Building(way_id, ring, height, is_canopy=is_canopy))
-            else:
-                result.skipped.append(f"way {way_id}: building without an area")
-        elif kind and ring:
-            result.areas.append(Area(way_id, kind, ring))
+        if tags.get("highway"):
+            _read_highway(result, way_id, tags, points)
+        else:
+            _read_outline(result, way_id, tags, points)
     for element in data["elements"]:
         if element["type"] == "relation":
             ring = _joined_ring(element, projection)
@@ -190,3 +154,47 @@ def read_features(data: dict[str, Any], projection: LocalProjection) -> Features
                 result.skipped.append(f"relation {element['id']}: this multipolygon is not supported")
     result.skipped.sort()
     return result
+
+
+def _read_highway(result: Features, way_id: int, tags: dict[str, str], points: list[Point]) -> None:
+    highway = tags["highway"]
+    width = ROAD_WIDTHS.get(highway) or PATH_WIDTHS.get(highway)
+    hidden = tags.get("tunnel", "no") != "no" or tags.get("covered", "no") != "no"
+    if width is None or hidden or len(points) < 2 or tags.get("area") == "yes":
+        result.skipped.append(f"way {way_id}: highway={highway} is not drawn")
+        return
+    tagged = _number(tags.get("width"))
+    if tagged and 1.5 <= tagged <= 30:
+        width = tagged
+    kind = "road" if highway in ROAD_WIDTHS else "path"
+    is_street = kind == "road" and highway != "service"
+    result.roads.append(
+        Road(
+            way_id,
+            kind,
+            points,
+            width,
+            is_street,
+            highway,
+            _oneway(tags),
+            is_bridge=tags.get("bridge", "no") != "no",
+        )
+    )
+
+
+def _read_outline(result: Features, way_id: int, tags: dict[str, str], points: list[Point]) -> None:
+    ring = clean_ring(points)
+    kind = _area_kind(tags)
+    is_building = tags.get("building", "no") != "no"
+    if (is_building or kind) and crosses_itself(ring):
+        result.skipped.append(f"way {way_id}: the outline crosses itself")
+        return
+    if is_building:
+        if ring:
+            is_canopy = tags["building"] in ("roof", "carport")
+            height = _building_height(tags, way_id)
+            result.buildings.append(Building(way_id, ring, height, is_canopy=is_canopy))
+        else:
+            result.skipped.append(f"way {way_id}: building without an area")
+    elif kind and ring:
+        result.areas.append(Area(way_id, kind, ring))

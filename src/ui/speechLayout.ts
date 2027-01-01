@@ -110,8 +110,8 @@ export function layoutBubbles(
   const isStacked = bubbles.some(
     ({ left, width, tip }) => tip.x < left - TAIL_REACH || tip.x > left + width + TAIL_REACH,
   );
+  bubbles.sort((a, b) => a.index - b.index);
   if (isStacked) {
-    bubbles.sort((a, b) => a.index - b.index);
     stack(bubbles, screen.left, right);
   }
 
@@ -123,13 +123,11 @@ export function layoutBubbles(
     return Math.max(screen.top + TAIL, ...lowest) - top;
   };
   const shared = Math.max(0, ...bubbles.map(lackOfRoom));
-  return bubbles
-    .sort((a, b) => a.index - b.index)
-    .map((bubble, index) => {
-      const down = isStacked ? shared : Math.max(0, lackOfRoom(bubble));
-      // The tail of a bubble on top of another one moves along.
-      const { left, top, tip } = bubble;
-      const y = isStacked && index > 0 ? tip.y + down : tip.y;
-      return { left, top: top + down, tip: { x: tip.x, y } };
-    });
+  return bubbles.map((bubble, index) => {
+    const down = isStacked ? shared : Math.max(0, lackOfRoom(bubble));
+    // The tail of a bubble on top of another one moves along.
+    const { left, top, tip } = bubble;
+    const y = isStacked && index > 0 ? tip.y + down : tip.y;
+    return { left, top: top + down, tip: { x: tip.x, y } };
+  });
 }
