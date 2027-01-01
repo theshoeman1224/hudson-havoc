@@ -6,5 +6,5 @@ public struct CapacitorView: UIViewControllerRepresentable {
         CAPBridgeViewController()
     }
 
-    public func updateUIViewController(_ vc: CAPBridgeViewController, context: Context) {}
+    public func updateUIViewController(_: CAPBridgeViewController, context _: Context) {}
 }
