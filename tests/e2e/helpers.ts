@@ -161,10 +161,10 @@ export async function chooseCostume(
 
 /** Runs in the page: presses jump again as soon as the rider is in the air. */
 function pressJumpInTheAir(): void {
-  const ui = document.querySelector('#ui-root');
+  const ui = document.querySelector<HTMLElement>('#ui-root');
   if (!ui) return;
   const observer = new MutationObserver(() => {
-    if (ui.getAttribute('data-grounded') !== 'false') return;
+    if (ui.dataset.grounded !== 'false') return;
     observer.disconnect();
     for (const type of ['keydown', 'keyup']) {
       document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Space', bubbles: true }));
