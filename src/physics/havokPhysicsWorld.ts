@@ -290,7 +290,7 @@ export class HavokPhysicsWorld implements PhysicsWorld {
       return;
     }
     this.#disposed = true;
-    for (const body of [...this.#bodies]) {
+    for (const body of this.#bodies) {
       body.dispose();
     }
     this.#scene.disablePhysicsEngine();
