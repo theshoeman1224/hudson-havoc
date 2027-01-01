@@ -280,15 +280,7 @@ export class RiderSimulation {
       return;
     }
 
-    this.#bumpSeconds += dt;
-    if (this.#bump) {
-      if (this.#bumpSeconds >= this.#config.bumpGapSeconds) {
-        this.#events.add(this.#step, { type: 'bumped', ...this.#bump });
-        this.#bumpSeconds = 0;
-      }
-      this.#bump = undefined;
-    }
-
+    this.#reportBump(dt);
     this.#updateGround(input);
     if (this.#grounded && !this.#touchDown()) {
       this.#crash('bailed', 0);
@@ -336,6 +328,17 @@ export class RiderSimulation {
       this.#bump = { into: isStatic ? 'wall' : 'prop', impulse };
     }
   };
+
+  #reportBump(dt: number): void {
+    this.#bumpSeconds += dt;
+    if (this.#bump) {
+      if (this.#bumpSeconds >= this.#config.bumpGapSeconds) {
+        this.#events.add(this.#step, { type: 'bumped', ...this.#bump });
+        this.#bumpSeconds = 0;
+      }
+      this.#bump = undefined;
+    }
+  }
 
   #updateGround(input: InputSnapshot): void {
     const dt = this.#stepSeconds;
