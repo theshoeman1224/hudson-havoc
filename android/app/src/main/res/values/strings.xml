@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hudson Scooter</string>
+    <string name="title_activity_main">Hudson Scooter</string>
+    <string name="package_name">app.hudsonhavoc.game</string>
+    <string name="custom_url_scheme">app.hudsonhavoc.game</string>
+</resources>

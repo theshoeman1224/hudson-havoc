@@ -131,3 +131,16 @@ test('rides without traffic when its lanes do not load', async ({ page }) => {
   await pauseGame(page);
   await expect(page.getByRole('combobox', { name: 'Traffic' })).toBeHidden();
 });
+
+test('leads to privacy, credits and licenses from the menu', async ({ page }) => {
+  await openGame(page);
+  await pauseGame(page);
+  const link = page.getByRole('link', { name: 'Privacy & licenses' });
+  await expect(link).toHaveAttribute('target', '_blank');
+  await page.goto((await link.getAttribute('href')) ?? '');
+  await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible();
+  const licenses = await page.getByRole('link', { name: 'License texts' }).getAttribute('href');
+  const response = await page.request.get(new URL(licenses ?? '', page.url()).href);
+  expect(await response.text()).toContain('Babylon.js');
+});

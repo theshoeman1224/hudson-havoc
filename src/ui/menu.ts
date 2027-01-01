@@ -1,5 +1,7 @@
 import { Wardrobe } from './wardrobe';
+import { ABOUT_PAGE } from '../config/gameConfig';
 import type { Credit } from '../geography/mapData';
+import { isPhoneApp } from '../platform/phoneApp';
 import {
   QUALITY_LEVELS,
   TRAFFIC_LEVELS,
@@ -179,14 +181,24 @@ export class Menu {
     this.#place.textContent = isMap ? 'Test block' : 'Hudson';
     // The test block has no streets for it.
     this.#traffic.hidden = !isMap;
-    this.#credits.hidden = credits.length === 0;
+    const about = {
+      text: 'Privacy & licenses',
+      url: isPhoneApp() ? ABOUT_PAGE.app : ABOUT_PAGE.web,
+    };
     this.#credits.replaceChildren(
-      ...credits.flatMap(({ text, url }, index) => {
+      ...[...credits, about].flatMap(({ text, url }, index) => {
         const link = document.createElement('a');
         Object.assign(link, { href: url, target: '_blank', rel: 'noopener', textContent: text });
         return index === 0 ? [link] : [' · ', link];
       }),
     );
+  }
+
+  /** Leaves a page inside the menu. Returns false on the first page. */
+  goBack(): boolean {
+    if (this.#wardrobe.panel.hidden) return false;
+    this.#closeWardrobe();
+    return true;
   }
 
   hide(): void {

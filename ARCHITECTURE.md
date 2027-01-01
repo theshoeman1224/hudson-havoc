@@ -90,7 +90,7 @@ docs/
 .github/workflows/
 ```
 
-As of M7, `src/` contains `app` (session state), `audio`, `traffic`, `geography` (generated maps), `core`, `config`, `input`, `scooter`, `scoring`, `easter-eggs`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (session rules in `Sandbox`, composition and loop), `platform` and `ui`.
+As of M8, `src/` contains `app` (session state), `offline` (service worker), `audio`, `traffic`, `geography` (generated maps), `core`, `config`, `input`, `scooter`, `scoring`, `easter-eggs`, `player`, `physics`, `camera`, `world`, `rendering`, `game` (session rules in `Sandbox`, composition and loop), `platform` and `ui`.
 
 No folders should be created solely to match the layout before they have a purpose. Prefer straightforward modules over premature framework abstractions.
 
@@ -196,7 +196,7 @@ Implemented in M6 (details in [decision 0010](docs/decisions/0010-traffic.md)):
 - Use mesh instancing, texture compression supported by target devices, LOD and frustum culling after measuring.
 - Prefer low-poly generic assets and stylized featured landmarks.
 - Serve immutable versioned assets with cache headers; split assets by chunk. Check static host size limits before committing to large bundles.
-- PWA offline caching is optional/policy-driven; respect storage quotas and avoid caching the entire map by default.
+- Offline caching (M8): all files of the game and the 150 map pieces used last; never the entire map.
 - Benchmark on a real Android and iPhone, not just a desktop emulator. Track frame time distributions, memory, time-to-play, asset sizes, recovery behavior and thermal stability.
 
 Proposed provisional targets for the first playable map, subject to device testing:
@@ -235,5 +235,6 @@ Decided in M4: [tricks, event-based scoring and the sandbox](docs/decisions/0007
 Decided in M5: [geographic data, the generator and streaming](docs/decisions/0009-geographic-data-and-streaming.md).
 Decided in M6: [traffic](docs/decisions/0010-traffic.md).
 Decided in M7: [town map and play areas](docs/decisions/0011-town-map-and-play-areas.md).
+Decided in M8: [website, offline play and phone apps](docs/decisions/0012-release-and-phone-apps.md).
 
-Compressed asset formats, PWA caching, asset budgets and minimum device support remain engineering decisions to be confirmed during implementation. Record significant choices as short ADRs in docs/decisions/. See GAME_DESIGN.md and ROADMAP.md.
+Compressed asset formats, asset budgets and minimum device support remain engineering decisions to be confirmed during implementation. Record significant choices as short ADRs in docs/decisions/. See GAME_DESIGN.md and ROADMAP.md.

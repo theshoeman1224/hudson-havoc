@@ -1,0 +1,115 @@
+name: Phone apps
+
+# Unsigned builds for testing. Signing and stores are separate; see docs/release.md.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - android/**
+      - ios/**
+      - capacitor.config.json
+      - package-lock.json
+      - src/platform/**
+      - .github/workflows/apps.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # needed by the Capacitor CLI
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --ignore-scripts
+      - run: npm run app:android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hudson-scooter-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run app:sync
+      - name: Build for the simulator
+        run: >
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO build
+      # An artifact alone would lose the permission to run the app.
+      - run: tar -cf app.tar -C build/Build/Products/Debug-iphonesimulator App.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-simulator-app
+          path: app.tar
+          if-no-files-found: error
+          retention-days: 3
+
+  # Apart from the build, because these machines draw without a graphics chip and may freeze.
+  ios-start:
+    needs: ios
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-simulator-app
+      - name: Start the app in a simulator
+        timeout-minutes: 15
+        run: |
+          set -x
+          within() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
+          mkdir app
+          tar -xf app.tar -C app
+          # Half the resolution and no traffic, only in this copy.
+          python3 - app/App.app/public/index.html <<'PYTHON'
+          import sys
+          with open(sys.argv[1]) as file:
+              page = file.read()
+          assert page.count("<head>") == 1
+          lighter = "<script>history.replaceState(null, '', '?dpr=0.5&traffic=0')</script>"
+          with open(sys.argv[1], "w") as file:
+              file.write(page.replace("<head>", "<head>" + lighter))
+          PYTHON
+          device=$(xcrun simctl list devices available --json |
+            python3 tools/first-iphone.py "$(xcrun --sdk iphonesimulator --show-sdk-version)")
+          within 300 xcrun simctl bootstatus "$device" -b
+          within 240 xcrun simctl install "$device" app/App.app
+          mkdir -p screenshots
+          within 120 xcrun simctl launch "$device" app.hudsonhavoc.game
+          sleep 15
+          within 120 xcrun simctl io "$device" screenshot screenshots/1.png
+          sleep 10
+          within 120 xcrun simctl io "$device" screenshot screenshots/2.png
+          # Fails if the app is no longer running.
+          within 60 xcrun simctl spawn "$device" launchctl list | grep app.hudsonhavoc.game
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-simulator-screenshots
+          path: screenshots
+          if-no-files-found: warn
+          retention-days: 14

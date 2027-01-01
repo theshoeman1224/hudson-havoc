@@ -1,0 +1,13 @@
+{
+  "appId": "app.hudsonhavoc.game",
+  "appName": "Hudson Scooter",
+  "webDir": "dist",
+  "backgroundColor": "#8ec5e8",
+  "loggingBehavior": "debug",
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

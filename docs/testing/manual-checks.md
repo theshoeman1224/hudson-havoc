@@ -34,3 +34,10 @@ Phone steps are in [mobile-verification.md](mobile-verification.md).
     5. Benson Park: the elephant, and the ducks on the lake.
 11. Try the ramps in the skate park and on the fields. Too few, too many, too steep?
 12. Is it fine that water can be ridden on, or should it do something?
+
+## Installed game and apps (M8)
+
+13. Add the website to your phone's home screen and start it in airplane mode. Does it feel like an app? Is the icon right?
+14. Install the Android app on a phone. Steps 12 and 13 of [mobile-verification.md](mobile-verification.md) say what to look for.
+15. Read the **Privacy & licenses** page linked in the pause menu. Is everything there true for you, and do you want to add a contact?
+16. If you can borrow a Mac, run the iOS app on an iPhone as described in [releasing](../release.md).

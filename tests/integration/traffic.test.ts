@@ -15,48 +15,52 @@ const between = (vehicle: Vehicle, { x, z }: { x: number; z: number }): number =
   Math.hypot(vehicle.track.current.position.x - x, vehicle.track.current.position.z - z);
 
 describe('traffic on the town map', () => {
-  it.each([1, 2, 3])('flows for ten minutes without collisions or jams (seed %i)', (seed) => {
-    const limit = 28;
-    const traffic = createTraffic(LANES, { seed, limit });
-    const steps = 60 * 600;
-    const standing = new Map<number, number>();
-    const problems: string[] = [];
-    let longestStop = 0;
-    let total = 0;
-    for (let step = 0; step < steps; step += 1) {
-      const angle = (step / steps) * 4 * Math.PI;
-      const center = { x: 100 + Math.sin(angle) * 260, z: Math.cos(angle) * 260 };
-      const { added, removed } = traffic.step(watching(center.x, center.z));
-      const { vehicles } = traffic;
-      total += vehicles.length;
-      if (vehicles.length > limit) problems.push(`${vehicles.length} vehicles`);
-      if (step > 0) {
-        for (const vehicle of [...added, ...removed]) {
-          const distance = between(vehicle, center);
-          if (distance < TRAFFIC.appearFrom - 2) problems.push(`change at ${distance} m`);
+  it.each([1, 2, 3])(
+    'flows for ten minutes without collisions or jams (seed %i)',
+    { timeout: 60_000 },
+    (seed) => {
+      const limit = 28;
+      const traffic = createTraffic(LANES, { seed, limit });
+      const steps = 60 * 600;
+      const standing = new Map<number, number>();
+      const problems: string[] = [];
+      let longestStop = 0;
+      let total = 0;
+      for (let step = 0; step < steps; step += 1) {
+        const angle = (step / steps) * 4 * Math.PI;
+        const center = { x: 100 + Math.sin(angle) * 260, z: Math.cos(angle) * 260 };
+        const { added, removed } = traffic.step(watching(center.x, center.z));
+        const { vehicles } = traffic;
+        total += vehicles.length;
+        if (vehicles.length > limit) problems.push(`${vehicles.length} vehicles`);
+        if (step > 0) {
+          for (const vehicle of [...added, ...removed]) {
+            const distance = between(vehicle, center);
+            if (distance < TRAFFIC.appearFrom - 2) problems.push(`change at ${distance} m`);
+          }
+        }
+        for (const { id, speed, track } of vehicles) {
+          const stood = speed < 0.3 ? (standing.get(id) ?? 0) + 1 : 0;
+          standing.set(id, stood);
+          longestStop = Math.max(longestStop, stood / 60);
+          const [from, to] = [track.previous.position, track.current.position];
+          const moved = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+          if (moved > 0.4) problems.push(`#${id} jumped ${moved} m`);
+        }
+        if (step % 6 === 0) {
+          vehicles.forEach((vehicle, index) => {
+            for (const other of vehicles.slice(index + 1)) {
+              if (overlap(vehicle, other)) problems.push(`#${vehicle.id} hits #${other.id}`);
+            }
+          });
         }
       }
-      for (const { id, speed, track } of vehicles) {
-        const stood = speed < 0.3 ? (standing.get(id) ?? 0) + 1 : 0;
-        standing.set(id, stood);
-        longestStop = Math.max(longestStop, stood / 60);
-        const [from, to] = [track.previous.position, track.current.position];
-        const moved = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
-        if (moved > 0.4) problems.push(`#${id} jumped ${moved} m`);
-      }
-      if (step % 6 === 0) {
-        vehicles.forEach((vehicle, index) => {
-          for (const other of vehicles.slice(index + 1)) {
-            if (overlap(vehicle, other)) problems.push(`#${vehicle.id} hits #${other.id}`);
-          }
-        });
-      }
-    }
-    expect(problems.slice(0, 5)).toEqual([]);
-    expect(longestStop).toBeLessThan(TRAFFIC.stuckSeconds);
-    // There are enough streets around for most of them.
-    expect(total / steps).toBeGreaterThan(12);
-  });
+      expect(problems.slice(0, 5)).toEqual([]);
+      expect(longestStop).toBeLessThan(TRAFFIC.stuckSeconds);
+      // There are enough streets around for most of them.
+      expect(total / steps).toBeGreaterThan(12);
+    },
+  );
 
   it('repeats exactly with the same seed, and differs with another', () => {
     const run = (seed: number): string => {

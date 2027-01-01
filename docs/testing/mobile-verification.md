@@ -26,7 +26,7 @@ Repeat on one Android phone (Chrome) and one iPhone (Safari).
 4. Rotate the phone both ways while riding. Nothing stays stuck, and no control is hidden by the notch.
 5. Switch to another app for 30 seconds and return. The pause menu is open and Resume works.
 6. Pause, then run **Performance test** (30 s) at Medium quality. Record the results.
-   Then pause, press **Hudson**, and run it again on the town map.
+   Then pause, press **Test block**, and run it again there.
 7. Open `/?test=600&props=100` for the 10-minute run. Record the results, heat, and any reload or crash.
 8. Tricks (M4): tap Jump, then tap it again in the air. Repeat with the stick to the side and pulled down. Note whether the
    trick you wanted comes out, whether pulling down costs unwanted speed on landing, and any surprise wipeouts.
@@ -38,6 +38,10 @@ Repeat on one Android phone (Chrome) and one iPhone (Safari).
     Verify that the player keeps the same score when changing clothes and the same rider and outfit after reload.
 11. Traffic (M6): on the town map, stand beside Central Street, then ride along with the vehicles for a few minutes. Note any
     that appear or vanish in view, get stuck, or overlap. Run the performance test at Traffic **Off** and **Busy** and record both.
+12. Installed website (M8): open the address once, add it to the home screen, turn on airplane mode, and start it from the icon. The ride
+    starts in town. Ride out of the saved part: the game keeps you inside and says nothing wrong.
+13. Android app (M8): install the APK (see [releasing](../release.md)). Check the icon, the start, sound, Back, switching apps, and the
+    links at the bottom of the pause menu. Run the performance test and compare it with the browser.
 
 If more than a few percent of frames are below 30 FPS, repeat step 6 at Low quality. A large gain means the limit is
 pixel fill rate; little change points to CPU or physics cost.

@@ -169,14 +169,19 @@ Exit gate: sufficient recognizable playable area, reliable traversal and sustain
 
 ### M8 — Web release and mobile packaging
 
-- [ ] Prepare production static asset hosting; smoke test deployed build and attribution.
-- [ ] Add PWA manifest/icons and optional bounded offline caching if practical; install/update behavior tests.
-- [ ] Configure Capacitor Android wrapper after browser release quality is acceptable.
-- [ ] Configure iOS wrapper with macOS/Xcode access or appropriate build service; physical iOS verification and signing.
-- [ ] Review current store guidelines and platform requirements, accessibility, privacy and asset licenses.
-- [ ] Update user-facing README, support matrix, release instructions and known limitations.
+- [x] Prepare production static asset hosting; smoke test deployed build and attribution.
+- [x] Add PWA manifest/icons and optional bounded offline caching if practical; install/update behavior tests.
+- [x] Configure Capacitor Android wrapper after browser release quality is acceptable.
+- [ ] Configure iOS wrapper with macOS/Xcode access or appropriate build service; physical iOS verification and signing. (Builds and starts on GitHub; a real iPhone and signing wait for the user.)
+- [x] Review current store guidelines and platform requirements, accessibility, privacy and asset licenses.
+- [x] Update user-facing README, support matrix, release instructions and known limitations.
 
 Exit gate: verified web release; Android/iOS builds only labeled available when actually built/tested. Store approval, accounts, signing credentials and distribution can be separate decisions.
+
+**Status (2026-12-31): implemented; both apps build; publishing the website is next; real phones, signing and stores wait for the user.**
+- The Android app was built and ridden in an emulator. The iOS app was built on GitHub and started in a simulator, where it shows the town, but nobody rode it. Neither was tried on a phone.
+- Decision: [docs/decisions/0012-release-and-phone-apps.md](docs/decisions/0012-release-and-phone-apps.md). Baseline:
+  [docs/testing/m8-baseline.md](docs/testing/m8-baseline.md). How to release, and what the stores require: [docs/release.md](docs/release.md).
 
 ## Cross-milestone quality gates
 

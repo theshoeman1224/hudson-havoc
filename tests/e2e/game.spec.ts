@@ -169,3 +169,18 @@ test('runs a hands-free performance test and shows the results', async ({ page }
   await page.getByRole('button', { name: 'Back to the game' }).click();
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
 });
+
+test('goes back step by step with the Back button of the Android app', async ({ page }) => {
+  await openGame(page);
+  /** Sends what MainActivity.java sends. Returns whether the game stays in front. */
+  const goBack = (): Promise<boolean> =>
+    page.evaluate(() => !window.dispatchEvent(new Event('backbutton', { cancelable: true })));
+  expect(await goBack()).toBe(true);
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'paused');
+  await page.getByRole('button', { name: 'Rider & outfit' }).click();
+  await expect(page.getByRole('heading', { name: 'Rider & outfit' })).toBeVisible();
+  expect(await goBack()).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible();
+  expect(await goBack()).toBe(false);
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'paused');
+});

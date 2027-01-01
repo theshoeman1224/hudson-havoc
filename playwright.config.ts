@@ -19,6 +19,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // It would bypass the answers that tests fake. tests/e2e/offline.spec.ts allows it.
+    serviceWorkers: 'block',
   },
   // Always tests a fresh production build, never the dev server or a stale dist folder.
   webServer: {
