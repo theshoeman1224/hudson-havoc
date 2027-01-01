@@ -8,6 +8,10 @@ const RED = '#e03a2f';
 const DARK_RED = '#a82420';
 const YELLOW = '#ffd23f';
 const INK = '#22222a';
+const PEEL = '#8a6236';
+const FLESH = '#7ec52e';
+const LIGHT_FLESH = '#b7e25c';
+const CORE = '#f7f6d8';
 const GLASS = '#dff1f5';
 const AMBER = '#f0a21c';
 const FOAM = '#fffdf2';
@@ -82,9 +86,43 @@ function beerMug(sculptor: Sculptor): void {
     .ball(FOAM, [-0.27, 0.16, 0.06], 0.14, [0.8, 1.9, 1]);
 }
 
+/** Half a kiwi fruit, with its cut side to the right. */
+function kiwiHalf(sculptor: Sculptor): void {
+  const face = 0.14;
+  sculptor
+    .loaf(
+      PEEL,
+      [
+        [-0.34, 0, 0],
+        [-0.3, 0, 0],
+        [-0.19, 0, 0],
+        [-0.03, 0, 0],
+        [face - 0.01, 0, 0],
+        [face, 0, 0],
+      ],
+      [0.02, 0.16, 0.28, 0.36, 0.38, 0],
+      1,
+    )
+    .wheel(FLESH, [face, 0, 0], 0.68, 0.03)
+    .wheel(LIGHT_FLESH, [face, 0, 0], 0.36, 0.05)
+    .wheel(CORE, [face, 0, 0], 0.2, 0.07);
+  for (let index = 0; index < 12; index += 1) {
+    const angle = (index / 12) * 2 * Math.PI;
+    const reach = index % 2 === 0 ? 0.18 : 0.225;
+    sculptor.ball(
+      INK,
+      [face + 0.02, Math.sin(angle) * reach, Math.cos(angle) * reach],
+      0.055,
+      [0.7, 1, 1],
+      3,
+    );
+  }
+}
+
 const BUILDERS: Readonly<Record<PickupKind, (sculptor: Sculptor) => void>> = {
   gas: gasCan,
   beer: beerMug,
+  kiwi: kiwiHalf,
 };
 
 /** Around the origin, roughly 1 m tall. */

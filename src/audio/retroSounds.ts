@@ -20,6 +20,8 @@ export type SoundName =
   | 'turbo'
   | 'gulp'
   | 'hiccup'
+  | 'munch'
+  | 'plop'
   | 'recovery';
 
 /** Loudness per sound, balanced by measurement so that none of them sticks out. */
@@ -43,6 +45,8 @@ const LEVELS: Readonly<Record<SoundName | 'motor' | 'rolling', number>> = {
   turbo: 1,
   gulp: 1,
   hiccup: 1,
+  munch: 1,
+  plop: 1,
   recovery: 1.47,
   // 10% below the measured balance: a lasting hum tires the ear sooner than an effect.
   motor: 0.441,
@@ -254,6 +258,21 @@ const RECIPES: Readonly<Record<SoundName, (output: AudioNode, at: number) => voi
   hiccup: (output, at) => {
     beep(output, at, { from: 330, to: 880, seconds: 0.07, peak: 0.3, lowpass: 3500 });
     beep(output, at + 0.09, { from: 523, to: 294, seconds: 0.06, peak: 0.22, lowpass: 2500 });
+  },
+  // Crunch, crunch, crunch.
+  munch: (output, at) => {
+    for (const start of [at, at + 0.15, at + 0.3]) {
+      beep(output, start, { from: 294, to: 131, seconds: 0.05, peak: 0.3, lowpass: 2400 });
+      beep(output, start + 0.05, { from: 196, to: 98, seconds: 0.05, peak: 0.24, lowpass: 1600 });
+    }
+  },
+  // A short trombone with bad manners, and then the plop.
+  plop: (output, at) => {
+    for (let index = 0; index < 9; index += 1) {
+      const from = 130 - index * 6 + (index % 2) * 16;
+      beep(output, at + index * 0.045, { from, seconds: 0.055, peak: 0.34, lowpass: 900 });
+    }
+    beep(output, at + 0.5, { from: 523, to: 147, seconds: 0.11, peak: 0.34, lowpass: 2200 });
   },
   recovery: (output, at) => {
     melody(output, at, [262, 330, 392, 523, 659, 784], 0.07, 0.26);

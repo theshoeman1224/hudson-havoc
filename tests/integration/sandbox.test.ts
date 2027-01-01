@@ -1,5 +1,6 @@
 import type { PickupKind, PickupSpot } from '../../src/pickups/pickup';
-import { HANDLING, HICCUPS, PICKUPS } from '../../src/config/gameConfig';
+import { RIDER_REMARKS } from '../../src/player/riderRemarks';
+import { DIGESTION_SECONDS, HANDLING, HICCUPS, PICKUPS } from '../../src/config/gameConfig';
 import { TEST_BLOCK_PICKUPS } from '../../src/world/pickupSpots';
 import { SCOOTERS } from '../../src/config/scooters';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -78,6 +79,25 @@ describe('Things to pick up', () => {
     if (!spot) throw new Error(`No ${kind}`);
     return spot;
   };
+
+  it('make whoever eats a kiwi leave something behind after a few seconds', () => {
+    const { x, z } = spotOf('kiwi');
+    const sandbox = startAt(x, z - 5);
+    runUntil(sandbox, () => ofType('collected').length > 0);
+    expect(ofType('spoke')).toEqual([]);
+    run(sandbox, DIGESTION_SECONDS - 0.1, { ...NEUTRAL_INPUT, throttle: 0.3 });
+    expect(ofType('pooped')).toEqual([]);
+    run(sandbox, 0.2, { ...NEUTRAL_INPUT, throttle: 0.3 });
+    const [poop, ...more] = ofType('pooped');
+    expect(more).toEqual([]);
+    expect(poop?.groundY).toBeCloseTo(0, 2);
+    const foot = footOf(sandbox);
+    expect(poop?.from.z).toBeLessThan(foot.z - 0.5);
+    expect(poop?.from.z).toBeGreaterThan(foot.z - 3);
+    expect(ofType('spoke')).toMatchObject([{ speakerId: 'rider', wasHit: false }]);
+    expect(RIDER_REMARKS.poop).toContain(ofType('spoke')[0]?.text);
+    expect(sandbox.summary().points).toBe(0);
+  });
 
   it('give whoever drinks a beer the hiccups, and something to say', () => {
     const { x, z } = spotOf('beer');

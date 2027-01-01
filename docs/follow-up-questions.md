@@ -50,3 +50,5 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
 17. Should objects to pick up also pay points (no)?
 18. A gas can opens the throttle by itself for its 5 seconds; only the brake stops it. Should it wait for the throttle instead (no)?
 19. Beer suits adults. If children play, should it become root beer, or go away with a setting (no: beer, as you asked)?
+20. The kiwi is the fruit. Did you mean the bird (no)?
+21. Should people or vehicles react to what the rider leaves behind, for example by slipping (no)?

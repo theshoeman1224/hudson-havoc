@@ -30,6 +30,7 @@ import { createRayHit, type NativeObjectCounts } from '../physics/physicsWorld';
 import type { RiderMode } from '../player/riderSimulation';
 import { CanvasFitter, createEngine } from '../rendering/createEngine';
 import { MapView } from '../rendering/mapView';
+import { PoopView } from '../rendering/poopView';
 import { PickupView } from '../rendering/pickupView';
 import { PeopleView } from '../rendering/peopleView';
 import { TrafficView } from '../rendering/trafficView';
@@ -249,6 +250,7 @@ export async function startRideGame(
     const trafficView = new TrafficView(scene);
     const peopleView = new PeopleView(scene);
     const pickupView = new PickupView(scene);
+    const poopView = new PoopView(worldView);
     const { rider } = sandbox;
     const eggs = place.areas.flatMap((area) => area.eggs);
     const playground = new PlaygroundView(worldView);
@@ -289,6 +291,7 @@ export async function startRideGame(
       bonked: 0,
       collected: 0,
       hiccuped: 0,
+      pooped: 0,
       honked: 0,
       discovered: 0,
       spoke: 0,
@@ -309,6 +312,8 @@ export async function startRideGame(
     const showInWorld = (event: GameEvent): void => {
       if (event.type === 'launched') {
         playground.popUp(event.objectId);
+      } else if (event.type === 'pooped') {
+        poopView.drop(event.from, event.groundY);
       } else if (event.type === 'honked') {
         trafficView.honk(event.vehicleId);
       } else if (event.type === 'spoke' && event.wasHit) {
@@ -372,6 +377,7 @@ export async function startRideGame(
       trafficView.draw(sandbox.vehicles, alpha, seconds);
       peopleView.draw(sandbox.people, alpha, seconds);
       pickupView.draw(sandbox.pickups, seconds);
+      poopView.draw(seconds);
       const { position } = foot.interpolate(alpha);
       Object.assign(riderHead, position, { y: position.y + ABOVE_RIDER });
       const turn = rider.heading - previousHeading;

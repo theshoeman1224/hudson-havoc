@@ -5,7 +5,7 @@ An original, browser-first 3D scooter arcade sandbox set in a stylized Hudson, N
 **Status: M8 implemented: a playable web release, and phone apps to build yourself.** Play at https://hudson-havoc.pages.dev. Choose a rider and one of four outfits, then explore 3.3 x 1.4 km of the real town by keyboard or
 touch: streets, hills, trees, simple buildings, moving traffic, families on the sidewalks and kids on the school's lawn. Parks and fields hold ramps, things to knock over, giant toasters
 and eight hidden jokes for a session score. Ride into people and they fly off in ridiculous ways, unharmed: 1,000 points for kids, 250 for
-adults. Gas cans on the streets push any scooter beyond its top speed for a few seconds. The pause menu also opens a small fictional test block. See [ROADMAP.md](ROADMAP.md).
+adults. Gas cans on the streets push any scooter beyond its top speed for a few seconds. Beer gives it the hiccups, and a kiwi has consequences. The pause menu also opens a small fictional test block. See [ROADMAP.md](ROADMAP.md).
 
 ## Controls
 

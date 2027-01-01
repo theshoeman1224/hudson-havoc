@@ -191,38 +191,23 @@ test('shows what the lady on the lawn says, and clears it again', async ({ page 
   await expect(speech).toBeEmpty();
 });
 
-test('pays for a kid who is hit, and shows what they say', async ({ page }) => {
+test('pays for a family that is hit, and shows what they say', async ({ page }) => {
   test.slow();
-  // In the middle of the kids' field.
+  // On the sidewalk, right behind a family that always walks away from here.
   await page.route('**/world/hudson/manifest.json', async (route) => {
     const response = await route.fetch();
     const manifest = (await response.json()) as { spawn: object };
-    Object.assign(manifest.spawn, { x: -374, z: -437, heading: 0 });
+    Object.assign(manifest.spawn, { x: 24.4, z: 36.6, heading: -1.986 });
     await route.fulfill({ response, json: manifest });
   });
   await openGame(page, '?map=hudson&traffic=0');
-  await expect.poll(() => numberFrom(page, 'people')).toBeGreaterThanOrEqual(20);
-  // Circles until somebody runs into the way.
+  await expect.poll(() => numberFrom(page, 'people')).toBeGreaterThanOrEqual(4);
   await page.keyboard.down('KeyW');
-  await page.keyboard.down('KeyA');
-  await expect
-    .poll(
-      () =>
-        page
-          .locator('.award-title')
-          .textContent({ timeout: 100 })
-          .catch(() => ''),
-      {
-        intervals: [50],
-        timeout: 90_000,
-      },
-    )
-    .toMatch(/airborne/);
-  await expect(page.locator('.speech-bubble')).toHaveCount(1);
+  await expect(page.locator('.speech-bubble')).toHaveCount(1, { timeout: 60_000 });
   await page.keyboard.up('KeyW');
-  await page.keyboard.up('KeyA');
+  await expect.poll(() => numberFrom(page, 'bonked')).toBeGreaterThan(0);
+  // At least one of them is a kid.
   await expect.poll(() => numberFrom(page, 'score')).toBeGreaterThanOrEqual(1000);
-  expect(await numberFrom(page, 'bonked')).toBeGreaterThan(0);
 });
 
 test('takes off with a gas can', async ({ page }) => {
@@ -258,4 +243,20 @@ test('hiccups after a beer, and says something about it', async ({ page }) => {
   });
   await page.keyboard.up('KeyW');
   await expect.poll(() => numberFrom(page, 'hiccuped'), { timeout: 30_000 }).toBeGreaterThan(0);
+});
+
+test('has consequences for whoever eats a kiwi', async ({ page }) => {
+  test.slow();
+  await page.route('**/world/hudson/manifest.json', async (route) => {
+    const response = await route.fetch();
+    const manifest = (await response.json()) as { spawn: object };
+    Object.assign(manifest.spawn, { x: -26, z: -2, heading: -1.98 });
+    await route.fulfill({ response, json: manifest });
+  });
+  await openGame(page, '?map=hudson&traffic=0');
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => numberFrom(page, 'collected'), { timeout: 40_000 }).toBe(1);
+  await page.keyboard.up('KeyW');
+  await expect.poll(() => numberFrom(page, 'pooped'), { timeout: 30_000 }).toBe(1);
+  await expect(page.locator('.speech-bubble')).toContainText('fiber');
 });

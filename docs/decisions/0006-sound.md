@@ -26,7 +26,8 @@ Status: accepted for M3 | 2026-12-31
 | Foam squish | Bumping a wall without crashing, and landing after 1.15 s or more in the air |
 | Recovery tune | The rider gets back up |
 | Horn | A vehicle has to brake for the rider or is stuck behind them; quieter from afar. Since 2027-01-01 each kind has its own: meep, beep, a grumpy note, a rubber quack and an ice cream tune |
-| Turbo, gulp (added on 2027-01-01) | Taking a gas can, taking a beer |
+| Turbo, gulp, munch (added on 2027-01-01) | Taking a gas can, a beer, a kiwi |
+| Plop (added on 2027-01-01) | What happens 3 s after a kiwi |
 | Hiccup (added on 2027-01-01) | Every hop of the scooter after a beer |
 | Spring (added on 2027-01-01) | Sending people flying; several at once share one |
 | Trick, success, launch, discovery (added in M4) | Starting a trick, landing one, a toaster firing, finding a secret |

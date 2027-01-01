@@ -225,6 +225,7 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
 - [x] **Honks.** Drivers honk as soon as they brake for the rider and while stuck behind them, with five horns and a hop.
 - [x] **Gas cans.** Objects to pick up, and a 5 s boost beyond top speed that wears off slowly.
 - [x] **Beer.** Hiccups that make the scooter hop and sway, and eight comments by the rider.
+- [x] **Kiwis.** A pile on the street 3 s later, and eight more comments.
 
 ## Cross-milestone quality gates
 
