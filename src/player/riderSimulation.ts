@@ -79,6 +79,7 @@ interface Wreck {
   readonly scooter: PhysicsBodyHandle;
 }
 
+const NO_PUSH: Readonly<Vec3> = { x: 0, y: 0, z: 0 };
 const SAFE_POSE_INTERVAL_STEPS = 12;
 const SAFE_POSE_CAPACITY = 24;
 const SAFE_GROUND_NORMAL_Y = 0.96;
@@ -429,7 +430,7 @@ export class RiderSimulation {
     }
   }
 
-  #crash(cause: CrashCause, impactSpeed: number, push: Vec3 = { x: 0, y: 0, z: 0 }): void {
+  #crash(cause: CrashCause, impactSpeed: number, push: Readonly<Vec3> = NO_PUSH): void {
     const { heading, velocity } = this.#motion;
     const { riderWreck, scooterWreck } = this.#config;
     const { x, z } = this.#pose.position;
