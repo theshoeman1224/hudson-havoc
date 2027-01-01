@@ -2,7 +2,7 @@ import SwiftUI
 import Capacitor
 
 public struct CapacitorView: UIViewControllerRepresentable {
-    public func makeUIViewController(context: Context) -> CAPBridgeViewController {
+    public func makeUIViewController(context _: Context) -> CAPBridgeViewController {
         CAPBridgeViewController()
     }
 
