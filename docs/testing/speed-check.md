@@ -19,3 +19,19 @@ The view was narrow and never changed, and streets and grass were plain colors, 
 - The view widens from 46 to 62 degrees with speed and the camera moves 24% closer (`CHASE_CAMERA` in `src/config/gameConfig.ts`).
   Devices set to reduced motion keep the fixed view.
 - Streets, paths and grass of the town have faint spots (`src/rendering/groundGrain.ts`): one generated 256 x 256 texture, no download.
+
+## Cost of the updates of 2027-01-01
+
+Measured on the same desktop in full Chromium with the processor slowed down 6x: the town with Normal traffic for 5 s, three runs each,
+alternating between the version before the updates (`4510317`) and the one with all of them (lines, speed, sound, lawn, front flip, swapped
+controls).
+
+| | Before | After |
+|---|---|---|
+| Frame time, mean | 17.4 to 17.5 ms | 17.4 to 17.5 ms |
+| CPU per frame, mean | 3.4 to 3.6 ms | 3.8 to 3.9 ms |
+| CPU per frame, p95 | 5.7 to 6.0 ms | 6.7 to 7.3 ms |
+| Objects in view of the engine | 111 | 205 |
+
+The additional objects are mostly the parts of the lady and the dog. They are instances of the same four shapes, so they add no draw
+calls. What the ground texture costs the graphics chip of a phone is not measured.
