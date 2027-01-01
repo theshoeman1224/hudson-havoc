@@ -256,11 +256,15 @@ def _turns(lanes: list[_Lane]) -> list[_Turn]:
             result += onward or [t for t in options if lanes[t.to].piece == lanes[origin].piece]
         here = result[first:]
         _give_way(lanes, here)
-        for a, turn in enumerate(here):
-            for b, other in enumerate(here):
-                if a != b and (turn.origin == other.origin or _is_close(turn.line, other.line)):
-                    turn.conflicts.append(first + b)
+        _record_conflicts(here, first)
     return result
+
+
+def _record_conflicts(here: list[_Turn], first: int) -> None:
+    for a, turn in enumerate(here):
+        for b, other in enumerate(here):
+            if a != b and (turn.origin == other.origin or _is_close(turn.line, other.line)):
+                turn.conflicts.append(first + b)
 
 
 def _turn(lanes: list[_Lane], origin: int, to: int) -> _Turn:
