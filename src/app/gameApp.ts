@@ -74,6 +74,7 @@ export class GameApp {
       () => void this.#player.preview(),
     );
     this.#hud.setStatsVisible(this.#settings.showStats);
+    root.dataset.swapped = String(this.#settings.swapSides);
     this.#menu = new Menu(root, this.#settings, {
       resume: () => {
         this.#resume();
@@ -267,6 +268,7 @@ export class GameApp {
     this.#settings = settings;
     saveLocalSettings(settings);
     this.#hud.setStatsVisible(settings.showStats);
+    this.#root.dataset.swapped = String(settings.swapSides);
     this.#player.changeSettings(settings);
     if (qualityChanged) this.#game?.setMaxPixelRatio(this.#pixelRatio());
     this.#game?.setTraffic(this.#trafficLimit());

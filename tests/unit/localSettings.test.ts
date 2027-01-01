@@ -15,6 +15,7 @@ describe('local settings', () => {
       costume: 'emo',
       volume: 35,
       muted: true,
+      swapSides: true,
     } as const;
     expect(parseLocalSettings(serializeLocalSettings(settings))).toEqual(settings);
   });
@@ -37,7 +38,7 @@ describe('local settings', () => {
   it('replaces only the invalid fields', () => {
     expect(
       parseLocalSettings(
-        '{"version":1,"quality":"ultra","showStats":true,"costume":"tuxedo","volume":101,"muted":1}',
+        '{"version":1,"quality":"ultra","showStats":true,"costume":"tuxedo","volume":101,"muted":1,"swapSides":"yes"}',
       ),
     ).toEqual({ ...DEFAULT_LOCAL_SETTINGS, showStats: true });
   });

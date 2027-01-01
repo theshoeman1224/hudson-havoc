@@ -15,8 +15,8 @@ function limit(value: number, size: number): number {
 }
 
 /**
- * One stick under the left thumb steers, goes (up) and brakes (down). The right thumb taps anywhere
- * around the Jump button. Each finger is tracked by its own pointer id, so both work together.
+ * One stick under one thumb steers, goes (up) and brakes (down). The other thumb taps anywhere
+ * around the Jump button. The style sheet decides which side each is on. Each finger is tracked by its own pointer id, so both work together.
  */
 export class TouchControls implements InputSource {
   readonly #root: HTMLElement;

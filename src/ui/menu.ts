@@ -49,8 +49,10 @@ const TRAFFIC_LABELS: Readonly<Record<TrafficLevel, string>> = {
 
 const KEYBOARD_HELP =
   'WASD or arrows to ride, Space to jump, drag to look around. Press Space again in the air for a trick.';
-const TOUCH_HELP =
-  'Left thumb: push up to go, pull down to brake, lean to steer. Right thumb: tap to jump, and again in the air for a trick. Drag higher up to look around.';
+function describeTouch(swapSides: boolean): string {
+  const [stick, jump] = swapSides ? ['Right', 'left'] : ['Left', 'right'];
+  return `${stick} thumb: push up to go, pull down to brake, lean to steer. Tap with the ${jump} one to jump. Drag higher up to look around.`;
+}
 
 function createButton(label: string, onClick: () => void, className = ''): HTMLButtonElement {
   const button = document.createElement('button');
@@ -73,6 +75,7 @@ export class Menu {
   readonly #results = document.createElement('dl');
   readonly #settings = document.createElement('form');
   readonly #traffic = document.createElement('label');
+  readonly #swap: HTMLLabelElement;
   readonly #buttons = document.createElement('div');
   readonly #resume: HTMLButtonElement;
   readonly #restart: HTMLButtonElement;
@@ -113,6 +116,13 @@ export class Menu {
       this.#dialog.setAttribute('aria-labelledby', 'tricks-title');
       this.#tricks.open(actions.usesTouch());
     });
+    this.#swap = this.#createOption(
+      'checkbox',
+      'swap',
+      'on',
+      'Swap stick and Jump',
+      settings.swapSides,
+    );
     this.#buildSettings(settings);
     this.#dialog.className = 'menu';
     this.#dialog.setAttribute('aria-labelledby', 'menu-title');
@@ -159,6 +169,7 @@ export class Menu {
     const rows = 'rows' in view ? view.rows : [];
     renderRows(this.#results, rows);
     this.#results.hidden = rows.length === 0;
+    this.#swap.hidden = !this.#actions.usesTouch();
     this.#settings.hidden = view.kind !== 'paused';
     this.#resume.hidden = view.kind !== 'paused';
     this.#restart.hidden = view.kind === 'loading';
@@ -219,7 +230,9 @@ export class Menu {
       case 'paused':
         return {
           title: 'Paused',
-          text: this.#actions.usesTouch() ? TOUCH_HELP : KEYBOARD_HELP,
+          text: this.#actions.usesTouch()
+            ? describeTouch(new FormData(this.#settings).has('swap'))
+            : KEYBOARD_HELP,
         };
       case 'ended':
         return { title: 'Ride over', text: '' };
@@ -272,10 +285,12 @@ export class Menu {
       quality,
       this.#traffic,
       sound,
+      this.#swap,
       this.#createOption('checkbox', 'stats', 'on', 'Show performance numbers', settings.showStats),
     );
     this.#settings.addEventListener('input', () => {
       this.#changeSettings(settings);
+      this.#text.textContent = this.#describe(this.#view).text;
     });
   }
 
@@ -288,6 +303,7 @@ export class Menu {
       ...this.#wardrobe.appearance,
       volume: Number(data.get('volume')),
       muted: data.has('muted'),
+      swapSides: data.has('swap'),
     });
   }
 

@@ -201,6 +201,8 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
   `src/world/neighbors.ts`; see [how to change them](docs/characters.md).
 - [x] **Front flip and a page with all tricks.** Hold up (or push the stick up) for the front flip. **Pause → Tricks** explains each trick
   for the controls in use.
+- [x] **Swapped touch controls.** **Pause → Swap stick and Jump** moves the stick to the right and Jump to the left, and is remembered.
+  Tested with synthetic touches in browsers, not yet on a phone.
 
 ## Cross-milestone quality gates
 

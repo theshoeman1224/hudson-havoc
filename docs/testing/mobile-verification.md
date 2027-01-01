@@ -19,7 +19,7 @@ To test an unpublished build, run `npm run build`, then use one of these:
 
 Repeat on one Android phone (Chrome) and one iPhone (Safari).
 
-1. Push the left stick up to go, steer with the same thumb and tap Jump, all at once. Pull down to brake and reverse.
+1. Push the left stick up to go, steer with the same thumb and tap Jump, all at once. Repeat with **Swap stick and Jump** on. Pull down to brake and reverse.
    Note any accidental braking, lost speed in sharp turns, or accidental jumps while looking around.
 2. Swiping, pinching, double-tapping and long-pressing never scroll, zoom or select anything.
 3. Drag the upper part of the view to look around while riding.

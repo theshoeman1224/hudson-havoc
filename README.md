@@ -21,6 +21,8 @@ and eight hidden jokes for a session score. The pause menu also opens a small fi
 Finish a trick before landing, or you wipe out. Doing different things in a row builds a combo of up to ×5; a crash ends it
 but keeps the score. **Pause → Tricks** lists every trick and how to do it. **End ride** in the pause menu shows the result, with hints for the discoveries you missed.
 
+On a phone, **Pause → Swap stick and Jump** puts the stick on the right and **Jump** on the left.
+
 Open **Pause → Rider & outfit** to choose **Man** or **Woman** and **Hot dog**, **Pickle**, **Rocker** or **Emo**.
 Use **Show back** to see the chase view. Changes apply immediately. **Done** or Escape returns to Pause.
 The game remembers both choices on this browser. All eight combinations ride the same.

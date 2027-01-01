@@ -49,7 +49,7 @@ No time limit, missions required for progress, grind, currencies, levels or lock
 | Camera | Mouse/keyboard; chase follow default | Drag camera area |
 | Pause | Escape | Pause button |
 
-The one-stick mobile layout was chosen by the user on 2026-12-31 after trying the M2 buttons on a phone and comparing playable mock-ups. The other bindings are suggested initial defaults, not final requirements. Use a shared input action interface. Avoid accidental input when using menus; clear input on focus loss/touch cancellation. Test simultaneous steering, acceleration and jumping on actual phones. Controller support can be added later.
+The one-stick mobile layout was chosen by the user on 2026-12-31 after trying the M2 buttons on a phone and comparing playable mock-ups. A setting swaps the sides of the stick and the Jump button (requested by the user on 2027-01-01). The other bindings are suggested initial defaults, not final requirements. Use a shared input action interface. Avoid accidental input when using menus; clear input on focus loss/touch cancellation. Test simultaneous steering, acceleration and jumping on actual phones. Controller support can be added later.
 
 ### Scooter feel
 
