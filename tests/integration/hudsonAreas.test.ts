@@ -213,7 +213,7 @@ describe('play areas in town', () => {
     expect(ride.sandbox.summary().found).toEqual(['split-happens']);
   });
 
-  it('lets the rider meet and hit the lady and her dog, unharmed and without points', async () => {
+  it('lets the rider meet and hit the lady and her dog, unharmed and for the points of one adult', async () => {
     const home = HUDSON_AREAS.find(({ id }) => id === 'home');
     for (const id of [LADY_ID, DOG_ID]) {
       const at = home?.landmarks.find((landmark) => landmark.id === id)?.at;
@@ -228,7 +228,7 @@ describe('play areas in town', () => {
       expect(spoken().length, id).toBeGreaterThan(hits());
       expect(hits(), id).toBe(2);
       expect(ride.sandbox.rider.mode).toBe('riding');
-      expect(ride.sandbox.summary().points).toBe(0);
+      expect(ride.sandbox.summary().points).toBe(250);
     }
   });
 
@@ -271,7 +271,7 @@ describe('people in town', () => {
       const problems = new Set<string>();
       let looks = 0;
       for (let step = 0; step < 60 * 180; step += 1) {
-        crowd.step({ ...middle, y: 0 });
+        crowd.step({ foot: { ...middle, y: 0 }, speed: 0, heading: 0 });
         if (step % 30 > 0) continue;
         for (const { id, track } of crowd.people) {
           looks += 1;
@@ -290,4 +290,40 @@ describe('people in town', () => {
     },
     30_000,
   );
+
+  it.each([
+    ['school-kid', 1000],
+    ['family-school', 1250],
+  ])('pay when the rider hits %s', async (group, least) => {
+    const outing = HUDSON_OUTINGS.find(({ id }) => id === group);
+    if (!outing) throw new Error(`${group} is missing`);
+    const near = outing.kind === 'recess' ? outing.middle : (outing.way[2] ?? { x: 0, z: 0 });
+    const ride = await rideFrom(near.x + 2, near.z - 2, 0);
+    const bonks = (): { personId: string; person: string }[] =>
+      ride.events.flatMap((event) => (event.type === 'bonked' ? [event] : []));
+    for (let round = 0; round < 12 && ride.sandbox.summary().points < least; round += 1) {
+      let steps = 0;
+      const target = (): { x: number; z: number } =>
+        ride.sandbox.people.find(({ id, flight }) => id.startsWith(group) && !flight)?.track.current
+          .position ?? near;
+      for (let hop = 0; hop < 60; hop += 1) {
+        steps = 0;
+        ride.rideTo(
+          target(),
+          () => (steps += 1) > 10,
+          () => ({ throttle: 0.5 }),
+        );
+      }
+    }
+    const paid = bonks().reduce((sum, { person }) => sum + (person === 'kid' ? 1000 : 250), 0);
+    expect(paid).toBeGreaterThanOrEqual(least);
+    // Nothing else is there to score with, so there is no combo.
+    expect(ride.sandbox.summary().points).toBe(paid);
+    expect(count(ride.events, 'crashed')).toBe(0);
+    const first = bonks()[0];
+    expect(ride.events.find(({ type }) => type === 'spoke')).toMatchObject({
+      speakerId: first?.personId,
+      wasHit: true,
+    });
+  });
 });

@@ -1,3 +1,5 @@
+import type { PersonKind } from '../people/person';
+
 /** `bailed` means the wheels touched down in the middle of a trick. */
 export type CrashCause = 'impact' | 'fell' | 'stuck' | 'bailed';
 /** A loose object, or something that does not move. */
@@ -20,6 +22,8 @@ type GameEventData =
   | { readonly type: 'toppled'; readonly objectId: string }
   /** A gadget threw the rider into the air. */
   | { readonly type: 'launched'; readonly objectId: string }
+  /** Somebody on foot was hit, and is now in the air. */
+  | { readonly type: 'bonked'; readonly personId: string; readonly person: PersonKind }
   /** A driver complained about the rider, this many meters away. */
   | { readonly type: 'honked'; readonly distance: number }
   /** A character said something, because the rider came near or hit them. */

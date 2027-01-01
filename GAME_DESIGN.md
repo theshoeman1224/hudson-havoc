@@ -128,12 +128,12 @@ As built in M6, all values being proposals:
 - Vehicles give no points.
 - The pause menu offers Off, Light, Normal (default) and Busy. The test block has no streets and no traffic.
 
-Chaos is cartoon slapstick: knock over cones and bins, scatter light props, activate absurd gadgets, discover jokes and chain stunts. Friendly fictional NPC reactions may add atmosphere. As a design recommendation, do not score or simulate injury to children or identifiable real people, and do not associate harm-oriented content with real locations. If NPC interactions are introduced, use non-injurious, exaggerated reactions and fictional characters.
+Chaos is cartoon slapstick: knock over cones and bins, scatter light props, activate absurd gadgets, discover jokes and chain stunts. Friendly fictional NPC reactions may add atmosphere. NPC reactions are non-injurious and exaggerated, and the characters are fictional. Do not simulate injury, and do not use identifiable real people.
 
 Requested by the user on 2027-01-01: on the front lawn of the house at the start, a small lady stands with her Great Pyrenees, who is
 pooping. Both talk nonsense when the rider comes near, and other nonsense when hit. She is called Auntie Mai (named by the user). As built
 (proposed): the dog is called Biscuit, both are invented, and are made of rubber. A hit sends both into a somersault; they land on their feet and complain. The rider does
-not crash, and it gives no points. Also requested on 2027-01-01: the lady is a slightly smaller, hunched-over Asian woman of about 40. As built
+not crash. She counts as an adult and earns 250 points; the dog earns nothing. Also requested on 2027-01-01: the lady is a slightly smaller, hunched-over Asian woman of about 40. As built
 (proposed), she is 1.35 m tall, with a black bob, glasses, a pink cardigan and jeans.
 What they say appears in speech bubbles that come from them (also requested on 2027-01-01). As built (proposed), a bubble follows the head
 of its speaker, and waits at the edge of the screen while the speaker is out of view.
@@ -143,6 +143,11 @@ field. As built (proposed): six families with 23 people walk back and forth on m
 school, one downtown), and 20 kids run, stop and cheer on the big lawn southwest of the school. Everybody is invented, the school is not
 named, and nobody walks where vehicles drive.
 
+Also requested by the user on 2027-01-01: hitting a kid earns 1,000 points and an adult 250, both with ridiculous animations. This replaces an earlier
+recommendation not to score children. As built (proposed): nobody gets hurt, because everybody is made of rubber. Adults turn into a
+pancake, a helicopter or a windmill. Kids become a rocket, a balloon or a bouncing ball, and mostly want another go. Everybody says
+something silly, comes back to where they stood, lands on their feet and sees stars for a moment. The rider rides on.
+
 ## 8. Scoring and Easter eggs
 
 Use game events, not physics contacts directly, to award scores.
@@ -150,6 +155,8 @@ Tuning implemented in M4 (proposed, except where noted):
 - Jumps earn no points by themselves (decided by the user on 2026-12-31).
 - Each trick in a successful landing: 100 points. Landing in the middle of a trick is a crash.
 - Distinct prop or gadget interaction: 10 points, once per session.
+- Each hit that sends somebody flying: 1,000 points for a kid and 250 for an adult (set by the user). Everybody can be hit again
+  once they are back on their feet.
 - Discovery of a hidden Easter egg: 250 points, once per session.
 - Combo: actions within 4 seconds of each other. Points are multiplied by the number of different kinds of actions, up to 5.
   A crash ends the combo; the score never goes down.

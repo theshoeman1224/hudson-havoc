@@ -24,7 +24,7 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
 
 6. Is Biscuit the right name for the dog (invented; the lady is now Auntie Mai), and should the lady look or talk like somebody in particular? A public website
    should not make fun of a neighbor who could recognize themselves.
-7. Should hitting them cost or earn something (no: no points, because the game does not reward hitting people)?
+7. Auntie Mai now earns 250 points like every other adult, since you asked for points for adults. Should she (yes), and the dog (no)?
 8. Should they be solid, so that the rider crashes (no: the rider rides on while they fly)?
 
 ## Tricks
@@ -40,3 +40,9 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
 
 11. Are six families enough, and are they in the right places (four along the main street, one by the school, one downtown)?
 12. The kids play on the big lawn southwest of the school. Did you mean that one, or another field?
+13. Points are paid for every hit, also for the same person once they are back on their feet after about 4 seconds. Should everybody pay only
+    once per ride instead (no)?
+14. Combos multiply these points like all others: a kid within 4 seconds after a landed trick pays 2,000. Should people always pay exactly
+    1,000 and 250 (no)?
+15. The website is public, and the lawn belongs to a real school that people in town will recognize, although the game does not name it.
+    Should the kids play on an invented field instead (no: you asked for the school's field)?

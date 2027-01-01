@@ -1,4 +1,5 @@
 import type { GameEvent, TrickId } from '../core/gameEvent';
+import type { PersonKind } from '../people/person';
 
 export interface ScoreConfig {
   /** For each trick in a landing. A jump without tricks earns nothing. */
@@ -7,18 +8,22 @@ export interface ScoreConfig {
   readonly topplePoints: number;
   /** For each gadget, once per session. */
   readonly gadgetPoints: number;
+  /** For each hit that sends somebody flying. */
+  readonly personPoints: Readonly<Record<PersonKind, number>>;
   /** A combo ends this long after its latest action. */
   readonly comboSteps: number;
   readonly maxMultiplier: number;
 }
 
 /** Different kinds of actions; a combo grows with each new kind. */
-export type ActionKind = TrickId | 'topple' | 'gadget' | 'discovery';
+export type ActionKind = TrickId | 'topple' | 'gadget' | 'person' | 'discovery';
 
 export interface Award {
   readonly kinds: readonly ActionKind[];
   /** Set for discoveries. */
   readonly eggId?: string;
+  /** Set for somebody who was sent flying. */
+  readonly person?: PersonKind;
   readonly multiplier: number;
   /** Points actually added, with the multiplier applied. */
   readonly points: number;
@@ -35,6 +40,7 @@ interface Earning {
   readonly kinds: readonly ActionKind[];
   readonly basePoints: number;
   readonly eggId?: string;
+  readonly person?: PersonKind;
 }
 
 const NO_COMBO: Combo = { multiplier: 1, left: 0 };
@@ -104,7 +110,7 @@ export class SessionScore {
   }
 
   #earningFor(event: GameEvent): Earning | undefined {
-    const { trickPoints, topplePoints, gadgetPoints } = this.#config;
+    const { trickPoints, topplePoints, gadgetPoints, personPoints } = this.#config;
     switch (event.type) {
       case 'landed': {
         const { tricks } = event;
@@ -122,6 +128,13 @@ export class SessionScore {
         return this.#claim(`object:${event.objectId}`)
           ? { kinds: ['gadget'], basePoints: gadgetPoints }
           : undefined;
+      case 'bonked':
+        // Nobody can be hit again before they have landed, so every hit counts.
+        return {
+          kinds: ['person'],
+          basePoints: personPoints[event.person],
+          person: event.person,
+        };
       case 'discovered':
         return this.#claim(`egg:${event.eggId}`)
           ? { kinds: ['discovery'], basePoints: event.points, eggId: event.eggId }

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CROWD, SIMULATION } from '../../src/config/gameConfig';
 import { createRandom } from '../../src/core/random';
-import { Crowd, type CrowdGround } from '../../src/people/crowd';
+import { Crowd, type CrowdGround, type Passerby } from '../../src/people/crowd';
 import type { Outing } from '../../src/people/outing';
-import type { Person } from '../../src/people/person';
-import { postureOf } from '../../src/people/posture';
+import { FLIGHT_STYLES } from '../../src/people/flight';
+import { BUILDS, type Person } from '../../src/people/person';
+import { postureOf, type Posture } from '../../src/people/posture';
+import { FLYING_REMARKS } from '../../src/people/remarks';
 
 const FAMILY: Outing = {
   kind: 'stroll',
@@ -27,7 +29,14 @@ const RECESS: Outing = {
   radius: 12,
   looks: ['kid-cap', 'kid-curly', 'kid-stripes'],
 };
-const RIDER = { x: 0, y: 0, z: 0 };
+const riderAt = (x: number, z = 0, y = 0, speed = 0, heading = 0): Passerby => ({
+  foot: { x, y, z },
+  speed,
+  heading,
+});
+const RIDER = riderAt(0);
+const hold = (person: Person, seconds = 0): Posture =>
+  postureOf(person, { alpha: 1, stepSeconds: SIMULATION.stepSeconds, seconds });
 
 function createCrowd(outings: readonly Outing[], ground?: CrowdGround, seed = 1): Crowd {
   const { stepSeconds } = SIMULATION;
@@ -131,7 +140,7 @@ describe('who is there', () => {
     const before = crowd.people;
     crowd.step(RIDER);
     expect(crowd.people).toBe(before);
-    crowd.step({ x: 100 + CROWD.reach, y: 0, z: 0 });
+    crowd.step(riderAt(100 + CROWD.reach));
     expect(crowd.people.map(({ id }) => id)).toEqual(['kid-1', 'kid-2', 'kid-3']);
     isOpen = false;
     crowd.step(RIDER);
@@ -161,7 +170,7 @@ describe('posture', () => {
     watch(crowd, 60, (people) => {
       seconds += 1 / 60;
       for (const person of people) {
-        const posture = postureOf(person, 1, seconds);
+        const posture = hold(person, seconds);
         if (person.isCheering) {
           highest = Math.max(highest, posture.lift);
           expect(posture.leftArm).toBeGreaterThan(2);
@@ -177,5 +186,129 @@ describe('posture', () => {
     });
     expect(widest).toBeGreaterThan(0.6);
     expect(highest).toBeGreaterThan(0.25);
+  });
+});
+
+describe('a hit', () => {
+  /** A crowd, and a ride straight through one of its people. */
+  function meet(outing: Outing, seed = 1): { crowd: Crowd; person: Person; ride: Passerby } {
+    const crowd = createCrowd([outing], undefined, seed);
+    crowd.step(RIDER);
+    const [person] = crowd.people;
+    if (!person) throw new Error('Nobody is there');
+    const { x, z } = spotOf(person);
+    return { crowd, person, ride: riderAt(x, z, 0, 10, 0.5) };
+  }
+
+  it.each([FAMILY, RECESS])(
+    'sends $kind people flying once, and back to where they were',
+    (outing) => {
+      const { crowd, person, ride } = meet(outing);
+      expect(crowd.step(ride).map(({ id }) => id)).toContain(person.id);
+      const before = { ...spotOf(person) };
+      expect(FLIGHT_STYLES[person.kind]).toContain(person.flight?.style);
+      const total = CROWD.airSeconds + CROWD.dizzySeconds;
+      let highest = 0;
+      let farthest = 0;
+      for (let step = 0; step < Math.floor(total * 60) - 1; step += 1) {
+        // Whoever stays right there cannot hit them again and again.
+        expect(crowd.step(ride).map(({ id }) => id)).not.toContain(person.id);
+        const posture = hold(person);
+        highest = Math.max(highest, posture.lift);
+        farthest = Math.max(farthest, posture.ahead);
+      }
+      expect(highest).toBeGreaterThan(2);
+      expect(farthest).toBeCloseTo(10 * CROWD.pushPerSpeed, 1);
+      expect(hold(person).isDizzy).toBe(true);
+      expect(spotOf(person)).toEqual(before);
+      for (let step = 0; step < 4; step += 1) crowd.step(RIDER);
+      expect(person.flight).toBeUndefined();
+      const again = spotOf(person);
+      expect(crowd.step(riderAt(again.x, again.z, 0, 10)).map(({ id }) => id)).toContain(person.id);
+    },
+  );
+
+  it('needs somebody who rides, is close, and does not jump over them', () => {
+    const { crowd, person, ride } = meet(FAMILY);
+    const { x, z } = ride.foot;
+    for (const miss of [
+      riderAt(x, z, 0, CROWD.minHitSpeed - 0.1),
+      riderAt(x, z, BUILDS[person.kind].top + 0.1, 12),
+      riderAt(x - 4, z, 0, 12),
+    ]) {
+      expect(crowd.step(miss)).toEqual([]);
+    }
+    expect(crowd.step(riderAt(x, z, 0, -4)).length).toBeGreaterThan(0);
+  });
+
+  it('makes the rest of a family wait', () => {
+    const { crowd, person, ride } = meet(FAMILY);
+    crowd.step(ride);
+    const kid = crowd.people[1];
+    if (!kid) throw new Error('No kid');
+    const before = { ...spotOf(kid) };
+    for (let step = 0; step < 60; step += 1) crowd.step(RIDER);
+    expect(person.flight).toBeDefined();
+    expect(spotOf(kid)).toEqual(before);
+    for (let step = 0; step < 60 * 6; step += 1) crowd.step(RIDER);
+    expect(spotOf(kid)).not.toEqual(before);
+  });
+
+  it('shows another flight every time, and every one ends where it began', () => {
+    for (const [kind, styles] of Object.entries(FLIGHT_STYLES)) {
+      const { crowd, person } = meet({
+        ...RECESS,
+        looks: [kind === 'kid' ? 'kid-cap' : 'dad-cap'],
+      });
+      for (const style of styles) {
+        const { x, z } = spotOf(person);
+        crowd.step(riderAt(x, z, 0, 8));
+        const { flight } = person;
+        if (!flight) throw new Error('No flight');
+        expect(flight.style).toBe(style);
+        for (const moment of [0, 1]) {
+          const late = { ...flight, seconds: moment * flight.airSeconds * 0.99999 };
+          const posture = hold({ ...person, flight: late });
+          const name = `${flight.style} at ${moment}`;
+          expect(Math.abs(posture.lift), name).toBeLessThan(0.05);
+          expect(Math.abs(posture.ahead), name).toBeLessThan(0.05);
+          expect(posture.tall, name).toBeCloseTo(1, 1);
+          for (const angle of [posture.pitch, posture.yaw, posture.roll]) {
+            expect(Math.cos(angle), name).toBeCloseTo(1, 1);
+          }
+        }
+        for (let step = 0; step < 60 * 5; step += 1) crowd.step(RIDER);
+      }
+    }
+  });
+
+  it('never looks for ground that is not loaded, and follows a slope', () => {
+    const ground: CrowdGround = {
+      isLoaded: (_, z) => z < 30,
+      heightAt: (_, z) => {
+        if (z >= 30) throw new Error('Not loaded');
+        return z * 0.1;
+      },
+    };
+    const crowd = createCrowd([FAMILY], ground);
+    crowd.step(RIDER);
+    const [dad] = crowd.people;
+    if (!dad) throw new Error('No dad');
+    const { x, y, z } = dad.track.current.position;
+    crowd.step(riderAt(x, z, y, -5));
+    expect(dad.flight?.rise).toBeCloseTo(-5 * CROWD.pushPerSpeed * 0.1, 1);
+    expect(dad.flight?.rise).toBeLessThan(0);
+    for (let step = 0; step < 60 * 5; step += 1) crowd.step(RIDER);
+    const later = dad.track.current.position;
+    expect(() => crowd.step(riderAt(later.x, later.z, later.y, 50))).not.toThrow();
+    expect(dad.flight?.rise).toBe(0);
+  });
+
+  it('has plenty of remarks, short enough to read while riding', () => {
+    for (const texts of Object.values(FLYING_REMARKS)) {
+      expect(new Set(texts).size).toBe(texts.length);
+      expect(texts.length).toBeGreaterThanOrEqual(8);
+      for (const text of texts) expect(text.length, text).toBeLessThanOrEqual(70);
+    }
   });
 });

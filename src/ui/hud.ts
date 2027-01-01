@@ -9,8 +9,17 @@ import { SpeechBubbles } from './speechBubbles';
 import { renderRows, statRows } from './statsList';
 
 const KMH_PER_MPS = 3.6;
-/** Objects toppling within this time of each other share one message. */
+/** Objects that fall, or people who take off, within this time of each other share one message. */
 const SHARED_AWARD_MS = 900;
+const SHARED_KINDS = ['topple', 'person'] as const;
+
+interface SharedAward {
+  readonly kind: (typeof SHARED_KINDS)[number] | undefined;
+  readonly points: number;
+  readonly count: number;
+  readonly at: number;
+}
+const NOTHING_SHARED: SharedAward = { kind: undefined, points: 0, count: 0, at: -Infinity };
 
 /** Points have their own message; bumps are heard, not announced. */
 function describe(event: GameEvent): string | undefined {
@@ -64,7 +73,7 @@ export class Hud {
   readonly #speech = new SpeechBubbles([this.#info, this.#pause, this.#sound]);
   readonly #credits = createElement('p', 'credits');
   #eggs: readonly EasterEgg[] = [];
-  #toppled = { points: 0, at: -Infinity };
+  #shared = NOTHING_SHARED;
 
   constructor(root: HTMLElement, onPause: () => void, onSound: () => void) {
     this.#score.setAttribute('aria-label', 'Score');
@@ -106,7 +115,7 @@ export class Hud {
     this.setPlace([], []);
     this.#award.replaceChildren();
     this.#speech.clear();
-    this.#toppled = { points: 0, at: -Infinity };
+    this.#shared = NOTHING_SHARED;
   }
 
   setPlace(eggs: readonly EasterEgg[], credits: readonly Credit[]): void {
@@ -152,17 +161,20 @@ export class Hud {
 
   showAward(award: Award, summary: SessionSummary): void {
     let { points } = award;
-    if (award.kinds.includes('topple')) {
+    let count = 1;
+    const kind = SHARED_KINDS.find((shared) => award.kinds.includes(shared));
+    if (kind) {
       const now = performance.now();
-      if (now - this.#toppled.at < SHARED_AWARD_MS) {
-        points += this.#toppled.points;
+      if (kind === this.#shared.kind && now - this.#shared.at < SHARED_AWARD_MS) {
+        points += this.#shared.points;
+        count += this.#shared.count;
       }
-      this.#toppled = { points, at: now };
+      this.#shared = { kind, points, count, at: now };
     }
     // A new element starts the animation again.
     const popUp = createElement('div', 'award-text');
     popUp.append(
-      createElement('span', 'award-title', awardTitle(award, this.#eggs)),
+      createElement('span', 'award-title', awardTitle(award, this.#eggs, count)),
       createElement('span', 'award-points', `+${formatPoints(points)}`),
     );
     this.#award.replaceChildren(popUp);

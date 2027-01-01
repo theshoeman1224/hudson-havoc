@@ -12,6 +12,7 @@ export type SoundName =
   | 'squish'
   | 'horn'
   | 'chatter'
+  | 'boing'
   | 'recovery';
 
 /** Loudness per sound, balanced by measurement so that none of them sticks out. */
@@ -27,6 +28,7 @@ const LEVELS: Readonly<Record<SoundName | 'motor' | 'rolling', number>> = {
   squish: 1.62,
   horn: 1,
   chatter: 1.1,
+  boing: 1.1,
   recovery: 1.47,
   // 10% below the measured balance: a lasting hum tires the ear sooner than an effect.
   motor: 0.441,
@@ -189,6 +191,14 @@ const RECIPES: Readonly<Record<SoundName, (output: AudioNode, at: number) => voi
   // Somebody small with a lot to say.
   chatter: (output, at) => {
     melody(output, at, [587, 740, 659, 880, 622, 784, 523], 0.07, 0.2);
+  },
+  // A spring: down with the hit, and then up and up.
+  boing: (output, at) => {
+    beep(output, at, { from: 330, to: 98, seconds: 0.1, peak: 0.3, lowpass: 4000 });
+    [196, 294, 440].forEach((from, index) => {
+      const start = at + 0.09 + index * 0.1;
+      beep(output, start, { from, to: from * 2.4, seconds: 0.13, peak: 0.26, lowpass: 5000 });
+    });
   },
   recovery: (output, at) => {
     melody(output, at, [262, 330, 392, 523, 659, 784], 0.07, 0.26);

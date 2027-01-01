@@ -279,6 +279,7 @@ export async function startRideGame(
       recovered: 0,
       toppled: 0,
       launched: 0,
+      bonked: 0,
       honked: 0,
       discovered: 0,
       spoke: 0,
@@ -406,7 +407,7 @@ export async function startRideGame(
     };
 
     const locate: Locate = (speakerId) => {
-      const head = playground.headOf(speakerId);
+      const head = playground.headOf(speakerId) ?? peopleView.headOf(speakerId);
       return head && worldView.toView(head);
     };
 

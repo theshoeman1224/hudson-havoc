@@ -25,6 +25,7 @@ Status: accepted for M3 | 2026-12-31
 | Bump | Riding into a loose object; louder for harder hits |
 | Foam squish | Bumping a wall without crashing, and landing after 1.15 s or more in the air |
 | Recovery tune | The rider gets back up |
+| Spring (added on 2027-01-01) | Sending people flying; several at once share one |
 | Trick, success, launch, discovery (added in M4) | Starting a trick, landing one, a toaster firing, finding a secret |
 
 ## Consequences

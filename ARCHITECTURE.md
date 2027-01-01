@@ -94,7 +94,8 @@ As of M8, `src/` contains `app` (session state), `offline` (service worker), `au
 
 Since 2027-01-01, `src/people` holds the families and kids in town. `Crowd` moves them with the fixed step from a fixed seed, and is part of
 `Sandbox`. A group exists only near the rider and where the ground below all of it is loaded; its time stands still otherwise. People have
-no physics bodies. `postureOf` turns a person's state into the angles of a body, and `PeopleView` draws it: one mesh each for the body, arm
+no physics bodies: `Crowd` compares distances and reports hits, and `Sandbox` turns them into `bonked` events for score and sound. A flight is
+only drawn; its place in the simulation stays where the person stood. `postureOf` turns a person's state into the angles of a body, and `PeopleView` draws it: one mesh each for the body, arm
 and leg of a look, shared by everybody who has it. Ways and looks are data in `src/world/townsfolk.ts` and `src/people/looks.ts`.
 
 No folders should be created solely to match the layout before they have a purpose. Prefer straightforward modules over premature framework abstractions.
