@@ -580,7 +580,8 @@ function limbs(
   }
   const sleeve = s.finish('upper-arm', material);
   limb(rock ? ash : ink, forearm - 0.075, 0.078);
-  cuff(s, rock);
+  if (rock) studdedCuff(s);
+  else stripedCuff(s);
   const hand = s.ball(skin, [0, -forearm, 0], 0.159, [1, 0.94, 1], 6).finish('forearm', material);
   return {
     thigh: pants,
@@ -604,13 +605,13 @@ function belt(s: Sculptor, rock: boolean): void {
   }
 }
 
-function cuff(s: Sculptor, rock: boolean): void {
-  if (rock) {
-    s.band(ink, -0.206, 0, 0.177, 0.077, 0.177);
-    for (let i = 0; i < 6; i++)
-      oval(s, silver, [0.087 * Math.cos(i), -0.206, 0.087 * Math.sin(i)], 0.029);
-  } else {
-    for (const y of [-0.04, -0.115, -0.19]) s.band(ivory, y, 0, 0.16, 0.038, 0.16);
-    s.band(violet, -0.244, 0, 0.168, 0.05, 0.168);
-  }
+function studdedCuff(s: Sculptor): void {
+  s.band(ink, -0.206, 0, 0.177, 0.077, 0.177);
+  for (let i = 0; i < 6; i++)
+    oval(s, silver, [0.087 * Math.cos(i), -0.206, 0.087 * Math.sin(i)], 0.029);
+}
+
+function stripedCuff(s: Sculptor): void {
+  for (const y of [-0.04, -0.115, -0.19]) s.band(ivory, y, 0, 0.16, 0.038, 0.16);
+  s.band(violet, -0.244, 0, 0.168, 0.05, 0.168);
 }
