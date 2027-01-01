@@ -1,3 +1,49 @@
-#!/bin/sh
-# Runs the checks of CI on the pushed commit. `git push --no-verify` skips them.
-exec node "$(git rev-parse --show-toplevel)/tools/pre-push.mjs"
+#!/bin/bash
+# Runs the checks of CI on the commits that are about to be pushed. `git push --no-verify` skips them.
+#
+# It checks a clean copy of each commit, as CI does. So a file that was never committed is noticed, and
+# work can go on in the meantime.
+set -e
+top=$(git rev-parse --show-toplevel)
+# Git points these at this repository, which would mislead commands in the copy.
+# shellcheck disable=SC2046 -- a list of names
+unset $(git rev-parse --local-env-vars)
+cd "$top"
+
+# Changes to these cannot break a browser test.
+without_browsers='^$|\.md$|^(docs|android|ios|\.github|\.githooks|assets/licenses)/|^tests/(unit|integration)/|^tools/(world-generator/|[^/]+\.(mjs|py)$)'
+
+folder=
+clean_up() {
+  if [[ -n $folder ]]; then
+    git worktree remove --force "${folder:?}/copy" || true
+    rmdir "${folder:?}" || true
+    folder=
+  fi
+}
+trap clean_up EXIT
+trap 'exit 130' INT TERM
+
+while read -r _ sha remote_ref remote_sha; do
+  # Not for deleted branches, which have only zeros, and not for tags.
+  if [[ $sha =~ ^0+$ || $remote_ref != refs/heads/* ]]; then continue; fi
+  # A new branch has no remote commit yet. If nothing can be compared, everything is checked.
+  files=$(git diff --name-only "$remote_sha" "$sha" 2>/dev/null ||
+    git diff --name-only "origin/main...$sha" 2>/dev/null || echo unknown)
+  options=(--fast)
+  if grep -qvE "$without_browsers" <<<"$files"; then options=(); fi
+
+  echo "Checking ${sha:0:7} ${options[*]}"
+  folder=$(mktemp -d)
+  git worktree add --quiet --detach "$folder/copy" "$sha"
+  # Links to the packages one by one, because some tools write their caches next to them.
+  mkdir "$folder/copy/node_modules"
+  ln -s "$top"/node_modules/* "$top/node_modules/.bin" "$folder/copy/node_modules/"
+  # Not the usual port, so that other browser tests can run at the same time.
+  if ! (cd "$folder/copy" && E2E_PORT=4198 node "$top/tools/check.mjs" "${options[@]}" </dev/null); then
+    echo
+    echo 'Not pushed. Fix the problem above, or skip the checks with --no-verify.'
+    exit 1
+  fi
+  clean_up
+done

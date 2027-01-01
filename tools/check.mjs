@@ -28,22 +28,17 @@ function run(name, command, args) {
   });
 }
 
-/** Resolves to whether every browser starts, and explains what to install otherwise. */
-async function browsersStart() {
-  const results = await Promise.all(
-    [chromium, firefox, webkit].map(async (browser) => {
-      try {
-        await (await browser.launch()).close();
-        return true;
-      } catch (error) {
-        console.log(`FAILED ${browser.name()} does not start\n${error.message}`);
-        return false;
-      }
-    }),
-  );
-  const allStart = results.every(Boolean);
-  if (!allStart) console.log('\nInstall them with: npx playwright install --with-deps');
-  return allStart;
+/** Resolves to whether the browser starts, and explains what to install otherwise. */
+async function starts(browser) {
+  try {
+    const running = await browser.launch();
+    await running.close();
+    return true;
+  } catch (error) {
+    console.log(`FAILED ${browser.name()} does not start\n${error.message}`);
+    console.log('Install the browsers with: npx playwright install --with-deps');
+    return false;
+  }
 }
 
 // Keeps the computer usable meanwhile. The commands below inherit it.
@@ -55,7 +50,7 @@ const results = await Promise.all([
   run('typecheck', 'npm', ['run', 'typecheck']),
   run('unit and integration tests', 'npm', ['test']),
   run('map tests', 'npm', ['run', 'test:world']),
-  ...(isFast ? [] : [browsersStart()]),
+  ...(isFast ? [] : [chromium, firefox, webkit].map(starts)),
 ]);
 let passed = results.every(Boolean);
 if (passed && !isFast) {

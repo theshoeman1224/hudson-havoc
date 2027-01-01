@@ -15,8 +15,8 @@ Studied on 2027-01-01 with the results of every CI run since M0: 24 pull request
 | 1 | The menu did not fit with the wide fonts of CI | Fixed earlier |
 | 1 | Lint | Both hooks |
 
-Apart from these, downloading system packages took over 10 minutes twice (normally less than one), and 2 of 6 complete attempts to start the
-iOS app in a simulator ran out of time.
+Apart from these, downloading system packages took over 10 minutes twice (normally less than one), and iOS jobs were often cancelled; see
+below.
 
 ## Firefox sometimes refuses WebGL
 
@@ -27,16 +27,22 @@ session after graphics are lost and restored"; in the third the game could not s
 `expectPlaying` in `tests/e2e/helpers.ts` loads the page again, at most twice, and only after this exact message. Any other error fails at once, and so does a third refusal. Each
 case prints "Firefox refused graphics in …" in the log. There are no general retries, because they would hide real defects.
 
-## Starting the iOS app
+## Cancelled iOS jobs
 
-Good starts took up to 98 s to boot, 202 s to install, 120 s to launch and 76 s for a screenshot. Limits per step therefore cannot be much shorter.
-Instead `tools/start-ios-app.sh` gets 11 minutes in total and one more try with an erased simulator.
+Six iOS jobs ended after exactly 15 minutes without running a single step. GitHub's note on each says "The job was not acquired by Runner of type
+hosted even after multiple attempts": there was no free `xcode-27` machine. It looked like a frozen simulator, because GitHub keeps no log
+of such a job. The jobs now use the regular `macos-26` machines with Xcode 26, which the App Store accepts too.
+
+Good starts took up to 98 s to boot, 202 s to install, 120 s to launch and 76 s for a screenshot, so the limits per step cannot be much shorter.
 
 ## Rules for browser tests
 
 - Put the rider right in front of whatever the test is about. Do not wait for a chance meeting.
 - Wait for a state of the game, never for an amount of time.
 - Anything that must happen within a second of game time has to come from the page itself, like the second press in `landTrick`.
+- Anything that is visible only for some seconds has to be noticed by the page itself, with `page.waitForFunction`. In CI the game can run at a
+  sixth of its speed, and each question from the test can take a second. Two more questions in `openGame` were enough to make the test of the speech
+  bubbles miss them in 6 of 10 runs.
 - Try a new or changed test repeatedly on two cores, which comes closest to CI (Linux):
 
   ```sh

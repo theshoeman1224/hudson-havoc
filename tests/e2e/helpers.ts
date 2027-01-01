@@ -91,12 +91,16 @@ export async function numberFrom(page: Page, attribute: string): Promise<number>
 /**
  * Waits until the game has started. Loads the page again, at most twice, if Firefox refused graphics;
  * every other error fails.
+ *
+ * It asks the page only once if all is well: on a slow machine each question can take a second, and
+ * tests may look for something that happens right at the start.
  */
 export async function expectPlaying(page: Page): Promise<void> {
+  const settled = page.locator('#ui-root:is([data-state=playing], [data-state=error])');
   for (let reloads = 0; reloads < 2; reloads += 1) {
-    await expect(uiOf(page)).toHaveAttribute('data-state', /^(playing|error)$/);
-    const isPlaying = (await uiOf(page).getAttribute('data-state')) === 'playing';
-    if (!takeGraphicsRefusal(page) || isPlaying) break;
+    const state = await settled.getAttribute('data-state', { timeout: 20_000 });
+    if (state === 'playing') return;
+    if (!takeGraphicsRefusal(page)) break;
     await page.reload();
   }
   await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
