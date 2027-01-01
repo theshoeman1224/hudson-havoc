@@ -1,3 +1,4 @@
+import type { Vec3 } from './pose';
 import type { PickupKind } from '../pickups/pickup';
 import type { PersonKind } from '../people/person';
 import type { VehicleKind } from '../traffic/vehicles';
@@ -30,6 +31,8 @@ type GameEventData =
   | { readonly type: 'collected'; readonly pickupId: string; readonly pickup: PickupKind }
   /** The scooter hopped by itself, after a beer. */
   | { readonly type: 'hiccuped' }
+  /** What was left of a kiwi came out, and falls onto the ground at the height `groundY`. */
+  | { readonly type: 'pooped'; readonly from: Readonly<Vec3>; readonly groundY: number }
   /** A driver complained about the rider, this many meters away. */
   | {
       readonly type: 'honked';

@@ -1,5 +1,6 @@
 import {
   CROWD,
+  DIGESTION_SECONDS,
   ENCOUNTERS,
   HANDLING,
   HICCUPS,
@@ -18,8 +19,9 @@ import type { Person } from '../people/person';
 import { FLYING_REMARKS, SPEAKER_NAMES } from '../people/remarks';
 import type { PickupKind } from '../pickups/pickup';
 import { Pickups, type LivePickup } from '../pickups/pickups';
-import type { PhysicsWorld } from '../physics/physicsWorld';
-import { PICKUP_REMARKS, RIDER_ID, RIDER_NAME } from '../player/riderRemarks';
+import { createRayHit, type PhysicsWorld } from '../physics/physicsWorld';
+import { Digestion } from '../player/digestion';
+import { RIDER_ID, RIDER_NAME, RIDER_REMARKS, type RiderOccasion } from '../player/riderRemarks';
 import { RiderSimulation } from '../player/riderSimulation';
 import type { RidePose } from '../player/safePoseHistory';
 import { Hiccups } from '../scooter/hiccups';
@@ -49,6 +51,10 @@ export interface SessionSummary {
 
 const CROWD_SEED = 1;
 const HICCUP_SEED = 2;
+/** Where a kiwi leaves the rider, in meters, and how far down the ground may be. */
+const BEHIND_RIDER = 0.9;
+const SEAT_HEIGHT = 0.8;
+const DROP_DEPTH = 80;
 /** Shortest time between two remarks from people in the air. */
 const REMARK_STEPS = Math.round(1.5 / SIMULATION.stepSeconds);
 
@@ -67,8 +73,13 @@ export class Sandbox {
   readonly #crowd: Crowd;
   readonly #pickups: Pickups;
   readonly #hiccups = new Hiccups(HICCUPS, createRandom(HICCUP_SEED));
-  /** How many of each kind were taken, so that the rider says something else each time. */
-  readonly #taken = new Map<PickupKind, number>();
+  readonly #digestion = new Digestion({
+    seconds: DIGESTION_SECONDS,
+    stepSeconds: SIMULATION.stepSeconds,
+  });
+  readonly #drop = createRayHit();
+  /** Counts remarks, so that the rider says something else each time. */
+  readonly #said = new Map<RiderOccasion, number>();
   readonly #score = new SessionScore(SCORE);
   readonly #foot = { x: 0, y: 0, z: 0 };
   readonly #lastFoot = { x: 0, y: 0, z: 0 };
@@ -191,6 +202,7 @@ export class Sandbox {
     }
     this.#meetPeople(speed);
     this.#pickUp();
+    this.#digest();
     events.push(...this.#events.drain());
 
     const awards = events
@@ -208,25 +220,45 @@ export class Sandbox {
   }
 
   #enjoy(kind: PickupKind): void {
-    const count = this.#taken.get(kind) ?? 0;
-    this.#taken.set(kind, count + 1);
     switch (kind) {
       case 'gas':
         this.rider.boost();
         break;
       case 'beer':
         this.#hiccups.start();
+        this.#say('beer');
+        break;
+      case 'kiwi':
+        this.#digestion.eat();
         break;
     }
-    const texts = PICKUP_REMARKS[kind] ?? [];
-    this.#say(texts[count % Math.max(texts.length, 1)]);
   }
 
-  #say(text: string | undefined): void {
-    if (text !== undefined) {
-      const [speakerId, name] = [RIDER_ID, RIDER_NAME];
-      this.#events.add(this.#step, { type: 'spoke', speakerId, name, text, wasHit: false });
+  #say(occasion: RiderOccasion): void {
+    const texts: readonly string[] = RIDER_REMARKS[occasion];
+    const count = this.#said.get(occasion) ?? 0;
+    this.#said.set(occasion, count + 1);
+    const text = texts[count % texts.length] ?? '';
+    const [speakerId, name] = [RIDER_ID, RIDER_NAME];
+    this.#events.add(this.#step, { type: 'spoke', speakerId, name, text, wasHit: false });
+  }
+
+  #digest(): void {
+    if (!this.#digestion.step(this.rider.mode === 'riding')) {
+      return;
     }
+    const { x, y, z } = this.#foot;
+    const { heading } = this.rider;
+    const from = {
+      x: x - Math.sin(heading) * BEHIND_RIDER,
+      y: y + SEAT_HEIGHT,
+      z: z - Math.cos(heading) * BEHIND_RIDER,
+    };
+    const below = { ...from, y: from.y - DROP_DEPTH };
+    const hasGround = this.#physics.castRay(from, below, this.#drop, { staticOnly: true });
+    const groundY = hasGround ? this.#drop.point.y : y;
+    this.#events.add(this.#step, { type: 'pooped', from, groundY });
+    this.#say('poop');
   }
 
   #hiccup(): void {

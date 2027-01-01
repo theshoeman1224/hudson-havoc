@@ -52,6 +52,7 @@ const HORNS: Readonly<Record<VehicleKind, SoundName>> = {
 const PICKUP_SOUNDS: Readonly<Record<PickupKind, SoundName>> = {
   gas: 'turbo',
   beer: 'gulp',
+  kiwi: 'munch',
 };
 
 /** From this share of top speed on, the scooter is no longer accelerating. */
@@ -115,6 +116,10 @@ export class RideSounds {
         // Shared with what the rider says about it.
         this.#remarkStep = event.step;
         this.#output.play(PICKUP_SOUNDS[event.pickup]);
+        break;
+      case 'pooped':
+        this.#remarkStep = event.step;
+        this.#output.play('plop');
         break;
       case 'hiccuped':
         this.#output.play('hiccup');

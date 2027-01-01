@@ -244,3 +244,19 @@ test('hiccups after a beer, and says something about it', async ({ page }) => {
   await page.keyboard.up('KeyW');
   await expect.poll(() => numberFrom(page, 'hiccuped'), { timeout: 30_000 }).toBeGreaterThan(0);
 });
+
+test('has consequences for whoever eats a kiwi', async ({ page }) => {
+  test.slow();
+  await page.route('**/world/hudson/manifest.json', async (route) => {
+    const response = await route.fetch();
+    const manifest = (await response.json()) as { spawn: object };
+    Object.assign(manifest.spawn, { x: -26, z: -2, heading: -1.98 });
+    await route.fulfill({ response, json: manifest });
+  });
+  await openGame(page, '?map=hudson&traffic=0');
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => numberFrom(page, 'collected'), { timeout: 40_000 }).toBe(1);
+  await page.keyboard.up('KeyW');
+  await expect.poll(() => numberFrom(page, 'pooped'), { timeout: 30_000 }).toBe(1);
+  await expect(page.locator('.speech-bubble')).toContainText('fiber');
+});

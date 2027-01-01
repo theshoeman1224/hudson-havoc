@@ -202,7 +202,8 @@ Implemented in M6 (details in [decision 0010](docs/decisions/0010-traffic.md)):
 - `game/trafficBodies` moves one driven box per vehicle through `PhysicsWorld`; `rendering/trafficView` draws instances of shared models.
 - `Pickups` (`src/pickups`) knows where objects lie and when one is taken, and `Sandbox` turns that into `collected` events and effects. Spots are data in
   `src/world/pickupSpots.ts`. `Boost` (`src/scooter/boost.ts`) changes handling values and throttle for a while, so the riding rules stay as they are. `Hiccups`
-  does the same with the steering.
+  does the same with the steering, and `Digestion` (`src/player/digestion.ts`) counts down after a kiwi. What the rider says is in
+  `src/player/riderRemarks.ts`.
 - `Sandbox` runs traffic before the physics step and reports `honked` events. `StreamedGround.isLoaded` limits where vehicles may be.
 
 ## 8. Asset and performance strategy

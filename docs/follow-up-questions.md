@@ -46,7 +46,15 @@ Questions from the updates of 2027-01-01. Nothing waits for an answer; the choic
     1,000 and 250 (no)?
 15. The website is public, and the lawn belongs to a real school that people in town will recognize, although the game does not name it.
     Should the kids play on an invented field instead (no: you asked for the school's field)?
+
+## Honks
+
 16. Drivers now honk every 3 seconds while you are in their way. Is that funny or annoying after a long ride (funny)?
+
+## Gas cans, beer and kiwis
+
 17. Should objects to pick up also pay points (no)?
 18. A gas can opens the throttle by itself for its 5 seconds; only the brake stops it. Should it wait for the throttle instead (no)?
 19. Beer suits adults. If children play, should it become root beer, or go away with a setting (no: beer, as you asked)?
+20. The kiwi is the fruit. Did you mean the bird (no)?
+21. Should people or vehicles react to what the rider leaves behind, for example by slipping (no)?

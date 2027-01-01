@@ -42,6 +42,14 @@ Phone steps are in [mobile-verification.md](mobile-verification.md).
 15. Read the **Privacy & licenses** page linked in the pause menu. Is everything there true for you, and do you want to add a contact?
 16. If you can borrow a Mac, run the iOS app on an iPhone as described in [releasing](../release.md).
 
+## People, honks and things to pick up
+
+17. Ride the sidewalk towards the school field and hit a family, and then the kids. Are the flights funny? Can the remarks be read in time?
+18. Dawdle in front of a vehicle for a while. Are the horns funny or annoying?
+19. Take a gas can on a phone. Can the scooter still be steered with a thumb? Try it with Quackzilla as well.
+20. Take a beer while riding down the street. Is the swaying funny, or does it only get in the way?
+21. Take a kiwi, and wait.
+
 ## Questions to decide
 
 The choice made so far is in brackets; nothing waits for an answer.

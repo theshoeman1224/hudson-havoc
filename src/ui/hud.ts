@@ -26,6 +26,7 @@ const NOTHING_SHARED: SharedAward = { kind: undefined, points: 0, count: 0, at: 
 const PICKUP_MESSAGES: Readonly<Record<PickupKind, string>> = {
   gas: 'Full throttle!',
   beer: 'Cheers!',
+  kiwi: 'Mmm, so much fiber…',
 };
 
 function describe(event: GameEvent): string | undefined {
@@ -45,6 +46,8 @@ function describe(event: GameEvent): string | undefined {
       return 'Pop! Up you go';
     case 'collected':
       return PICKUP_MESSAGES[event.pickup];
+    case 'pooped':
+      return 'Oh no. Plop!';
     case 'hiccuped':
       return '*Hic!*';
     case 'honked':

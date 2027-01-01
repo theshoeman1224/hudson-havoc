@@ -168,6 +168,9 @@ export const TRAFFIC: TrafficConfig = {
 /** Proposed values. */
 export const PICKUPS: PickupConfig = { reach: 2, height: 2.2, returnSeconds: 20, sight: 150 };
 
+/** Proposed time between a kiwi and its consequences. */
+export const DIGESTION_SECONDS = 3;
+
 /** Proposed values: funny for a moment, and easy to steer against. */
 export const HICCUPS: HiccupConfig = {
   seconds: 10,

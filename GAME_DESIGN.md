@@ -137,6 +137,8 @@ ones close to the start, and come back 20 s after somebody took them (proposed).
   The top speed then eases back down over another 5 s. The brake still works, and a crash ends the boost (proposed).
 - **Beer:** gives the scooter the hiccups, with small hops and a wobble for 10 s (proposed), and the rider a comment on drinking and driving, which is silly
   because it is a scooter. A crash sobers up. The rider is a hot dog or another cartoon character, never somebody who looks real.
+- **Kiwi:** after 3 s the rider leaves a pile behind, with a rude little sound and a comment. It is only for looks: nothing slips on it or bumps into it,
+  and the latest 12 stay for the rest of the ride (proposed).
 
 Requested by the user on 2027-01-01: on the front lawn of the house at the start, a small lady stands with her Great Pyrenees, who is
 pooping. Both talk nonsense when the rider comes near, and other nonsense when hit. She is called Auntie Mai (named by the user). As built

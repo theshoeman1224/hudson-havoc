@@ -5,7 +5,7 @@ An original, browser-first 3D scooter arcade sandbox set in a stylized Hudson, N
 **Status: M8 implemented: a playable web release, and phone apps to build yourself.** Play at https://hudson-havoc.pages.dev. Choose a rider and one of four outfits, then explore 3.3 x 1.4 km of the real town by keyboard or
 touch: streets, hills, trees, simple buildings, moving traffic, families on the sidewalks and kids on the school's lawn. Parks and fields hold ramps, things to knock over, giant toasters
 and eight hidden jokes for a session score. Ride into people and they fly off in ridiculous ways, unharmed: 1,000 points for kids, 250 for
-adults. Gas cans on the streets push any scooter beyond its top speed for a few seconds. The pause menu also opens a small fictional test block. See [ROADMAP.md](ROADMAP.md).
+adults. Gas cans on the streets push any scooter beyond its top speed for a few seconds. Beer gives it the hiccups, and a kiwi has consequences. The pause menu also opens a small fictional test block. See [ROADMAP.md](ROADMAP.md).
 
 ## Controls
 
@@ -153,6 +153,9 @@ Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town
 - Traffic follows simplified rules: no overtaking, parking or traffic lights, and one lane per direction everywhere.
 - The game is not playable with a screen reader or without seeing the ride. Menus work with the keyboard alone.
 - WebGL 2 is required. Unsupported browsers get an explanatory message.
+- The Firefox browser test "continues the same session after graphics are lost and restored" occasionally fails in CI, because the restored
+  graphics never arrive (twice on 2027-01-01, on different versions). It passed 15 of 15 times on the development computer. The cause is not
+  known; a player in that situation sees a message that offers a restart.
 
 ## Documentation
 

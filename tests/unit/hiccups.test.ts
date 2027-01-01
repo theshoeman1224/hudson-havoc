@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HICCUPS } from '../../src/config/gameConfig';
 import { createRandom } from '../../src/core/random';
 import { NEUTRAL_INPUT } from '../../src/input/inputSnapshot';
-import { PICKUP_REMARKS } from '../../src/player/riderRemarks';
+import { RIDER_REMARKS } from '../../src/player/riderRemarks';
 import { Hiccups } from '../../src/scooter/hiccups';
 
 const DT = 1 / 60;
@@ -52,10 +52,10 @@ describe('Hiccups', () => {
 
 describe('remarks of the rider', () => {
   it('are short enough to read while riding, and start with the one about driving', () => {
-    for (const texts of Object.values(PICKUP_REMARKS)) {
+    for (const texts of Object.values(RIDER_REMARKS)) {
       expect(new Set(texts).size).toBe(texts.length);
       for (const text of texts) expect(text.length, text).toBeLessThanOrEqual(70);
     }
-    expect(PICKUP_REMARKS.beer?.[0]).toContain('drink and drive');
+    expect(RIDER_REMARKS.beer[0]).toContain('drink and drive');
   });
 });
