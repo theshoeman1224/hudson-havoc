@@ -28,6 +28,8 @@ Develop and maintain an original browser-first 3D scooter arcade sandbox. Follow
 - Write regression tests for defects whenever practical; tests must assert real expected behavior, not merely run without error.
 - Do not modify tests just to conceal a defect. Document unresolved failures and risks.
 - Use the exact repo-defined scripts; initial expected scripts are npm run lint, typecheck, test, build, and test:e2e. If they do not exist yet, establish them at M0 and document them.
+- Run `npm run check` before opening or updating a pull request, and do not merge until it and CI pass. The pre-push hook runs it; do not skip the hook without the user's consent.
+- Browser tests must also pass on slow machines: follow the rules in docs/testing/ci-reliability.md, and repeat new or changed ones 5 times on two cores.
 - Run targeted tests during development and all applicable quality gates before declaring a milestone complete. Report commands/results and identify tests not run. Never claim native device testing from a browser emulator.
 
 ## Documentation is required

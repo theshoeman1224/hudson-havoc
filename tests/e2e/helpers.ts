@@ -37,9 +37,26 @@ function probeSound(): void {
   }
 }
 
-/** Every test page has the sound probe. */
+/**
+ * What Firefox says when it cannot start WebGL. Without a GPU that happens now and then, and works
+ * again a moment later (see docs/testing/ci-reliability.md).
+ */
+const GRAPHICS_REFUSED = 'FEATURE_FAILURE_WEBGL_EXHAUSTED_DRIVERS';
+const pagesWithRefusal = new WeakSet<Page>();
+
+/** Whether Firefox refused graphics since the last call. */
+export function takeGraphicsRefusal(page: Page): boolean {
+  const wasRefused = pagesWithRefusal.delete(page);
+  if (wasRefused) console.warn(`Firefox refused graphics in "${test.info().title}"`);
+  return wasRefused;
+}
+
+/** Every test page has the sound probe, and notices when Firefox refuses graphics. */
 export const test = base.extend({
   page: async ({ page }, use) => {
+    page.on('console', (message) => {
+      if (message.text().includes(GRAPHICS_REFUSED)) pagesWithRefusal.add(page);
+    });
     await page.addInitScript(probeSound);
     await use(page);
   },
@@ -71,12 +88,26 @@ export async function numberFrom(page: Page, attribute: string): Promise<number>
   return Number(await uiOf(page).getAttribute(`data-${attribute}`));
 }
 
+/**
+ * Waits until the game has started. Loads the page again, at most twice, if Firefox refused graphics;
+ * every other error fails.
+ */
+export async function expectPlaying(page: Page): Promise<void> {
+  for (let reloads = 0; reloads < 2; reloads += 1) {
+    await expect(uiOf(page)).toHaveAttribute('data-state', /^(playing|error)$/);
+    const isPlaying = (await uiOf(page).getAttribute('data-state')) === 'playing';
+    if (!takeGraphicsRefusal(page) || isPlaying) break;
+    await page.reload();
+  }
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+}
+
 /** Opens the test block, which needs no download, unless the query names a map. */
 export async function openGame(page: Page, query = ''): Promise<void> {
   const params = new URLSearchParams(query);
   if (!params.has('map')) params.set('map', 'test-block');
   await page.goto(`./?${params.toString()}`);
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
 }
 
 export async function pauseGame(page: Page): Promise<void> {

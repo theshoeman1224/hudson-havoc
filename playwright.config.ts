@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4199;
+const PORT = Number(process.env.E2E_PORT ?? 4199);
 const isCi = Boolean(process.env.CI);
 /** WebKit needs system libraries that `playwright install --with-deps` adds; see README. */
 const withWebKit = process.env.E2E_WEBKIT === '1';
@@ -12,7 +12,8 @@ export default defineConfig({
   fullyParallel: true,
   // Software-rendered WebGL is CPU-heavy, so leave most cores free for it.
   workers: isCi ? 2 : '40%',
-  timeout: 60_000,
+  // The machines of CI draw without a GPU on few cores. They need up to 48 s for tests that take 10 s here.
+  timeout: isCi ? 120_000 : 60_000,
   expect: { timeout: 20_000 },
   reporter: isCi ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {

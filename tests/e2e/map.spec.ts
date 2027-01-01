@@ -1,6 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
-import { expectSceneVisible, numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
+import {
+  expectSceneVisible,
+  expectPlaying,
+  numberFrom,
+  openGame,
+  pauseGame,
+  test,
+  uiOf,
+} from './helpers';
 
 const FIXTURES = new URL('../fixtures/world/', import.meta.url);
 
@@ -114,7 +122,7 @@ test('drives traffic on the streets, as much as the player likes', async ({ page
   await expect.poll(() => numberFrom(page, 'steps')).toBeGreaterThan(30);
   await expect(uiOf(page)).toHaveAttribute('data-vehicles', '0');
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await expect(uiOf(page)).toHaveAttribute('data-vehicles', '0');
   expect(problems).toEqual([]);
 });

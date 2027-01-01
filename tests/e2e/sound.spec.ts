@@ -1,5 +1,14 @@
 import { expect, type Page } from '@playwright/test';
-import { activeSounds, numberFrom, openGame, pauseGame, soundLevel, test, uiOf } from './helpers';
+import {
+  activeSounds,
+  expectPlaying,
+  numberFrom,
+  openGame,
+  pauseGame,
+  soundLevel,
+  test,
+  uiOf,
+} from './helpers';
 
 type CountingWindow = Window & { contexts?: AudioContext[] };
 
@@ -45,7 +54,7 @@ test('honors and remembers mute and volume', async ({ page }) => {
   await page.keyboard.up('KeyW');
 
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await pauseGame(page);
   await expect(mute).toBeChecked();
   await expect(volume).toHaveValue('30');
@@ -150,7 +159,7 @@ test.describe('like on an iPhone', () => {
     await pauseGame(page);
     await page.getByRole('checkbox', { name: 'Mute' }).check();
     await page.reload();
-    await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+    await expectPlaying(page);
     await page.evaluate(() => {
       window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }));
     });

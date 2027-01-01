@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
+import { expectPlaying, numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
 
 test('swaps scooters in place and rides the saved model after reloading', async ({ page }) => {
   await openGame(page, '?props=0&dpr=1');
@@ -37,7 +37,7 @@ test('swaps scooters in place and rides the saved model after reloading', async 
   await expect.poll(() => numberFrom(page, 'y'), { intervals: [100] }).toBeGreaterThan(4.5);
 
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await page.keyboard.down('KeyW');
   await expect.poll(() => numberFrom(page, 'speed'), { intervals: [100] }).toBeGreaterThan(35);
   await page.keyboard.up('KeyW');

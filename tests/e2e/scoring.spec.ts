@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { landTrick, numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
+import { landTrick, expectPlaying, numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
 
 test('scores a landed trick, shows it, and starts the next session from zero', async ({ page }) => {
   await openGame(page, '?props=0');
@@ -80,7 +80,7 @@ test('never stores or sends the score', async ({ page }) => {
   expect(requests).toEqual([]);
 
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await expect(uiOf(page)).toHaveAttribute('data-score', '0');
 });
 

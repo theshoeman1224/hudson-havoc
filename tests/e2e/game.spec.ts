@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import {
   expectCoasting,
   expectSceneVisible,
+  expectPlaying,
   numberFrom,
   openGame,
   pauseGame,
@@ -153,7 +154,7 @@ test('applies and remembers graphics settings', async ({ page }) => {
   await expect(page.getByText('Frame p95')).toBeVisible();
 
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await expect(page.getByText('Frame p95')).toBeVisible();
   await pauseGame(page);
   await expect(page.getByRole('radio', { name: 'Low' })).toBeChecked();

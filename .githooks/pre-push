@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs the checks of CI on the pushed commit. `git push --no-verify` skips them.
+exec node "$(git rev-parse --show-toplevel)/tools/pre-push.mjs"
