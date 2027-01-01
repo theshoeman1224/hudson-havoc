@@ -1,7 +1,9 @@
 import type { RidePose } from '../player/safePoseHistory';
+import type { Outing } from '../people/outing';
 import { HUDSON_AREAS } from './hudson';
 import type { PlayArea } from './playArea';
 import { EASTER_EGGS, GADGETS, LANDMARKS, PROPS } from './playground';
+import { HUDSON_OUTINGS } from './townsfolk';
 import { createProps, createStaticObjects, SPAWN } from './testBlock';
 
 /**
@@ -13,6 +15,8 @@ export interface Place {
   /** Falling below this height counts as falling out of the world. */
   readonly fallLimitY: number;
   readonly areas: readonly PlayArea[];
+  /** Who is out and about. */
+  readonly outings?: readonly Outing[];
 }
 
 export function createTestBlock(looseProps: number): Place {
@@ -34,6 +38,7 @@ export function createTestBlock(looseProps: number): Place {
 
 /** Play areas by map. */
 const AREAS: Readonly<Record<string, readonly PlayArea[]>> = { hudson: HUDSON_AREAS };
+const OUTINGS: Readonly<Record<string, readonly Outing[]>> = { hudson: HUDSON_OUTINGS };
 
 export function createMapPlace(options: {
   readonly mapId: string;
@@ -41,5 +46,10 @@ export function createMapPlace(options: {
   readonly lowestGround: number;
 }): Place {
   const { mapId, spawn, lowestGround } = options;
-  return { spawn, fallLimitY: lowestGround - 10, areas: AREAS[mapId] ?? [] };
+  return {
+    spawn,
+    fallLimitY: lowestGround - 10,
+    areas: AREAS[mapId] ?? [],
+    outings: OUTINGS[mapId] ?? [],
+  };
 }

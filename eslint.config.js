@@ -60,6 +60,7 @@ export default defineConfig(
       'src/easter-eggs/**/*.ts',
       'src/geography/**/*.ts',
       'src/scooter/**/*.ts',
+      'src/people/**/*.ts',
       'src/traffic/**/*.ts',
       'src/world/**/*.ts',
     ],

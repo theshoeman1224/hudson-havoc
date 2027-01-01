@@ -30,6 +30,7 @@ import { createRayHit, type NativeObjectCounts } from '../physics/physicsWorld';
 import type { RiderMode } from '../player/riderSimulation';
 import { CanvasFitter, createEngine } from '../rendering/createEngine';
 import { MapView } from '../rendering/mapView';
+import { PeopleView } from '../rendering/peopleView';
 import { TrafficView } from '../rendering/trafficView';
 import { TrafficSimulation } from '../traffic/trafficSimulation';
 import { PlaygroundView } from '../rendering/playgroundView';
@@ -67,6 +68,7 @@ export interface GameReport extends FrameSummary {
   /** Only on generated maps. */
   readonly map: StreamingCounts | undefined;
   readonly vehicles: number;
+  readonly people: number;
 }
 
 export interface RideGame {
@@ -239,6 +241,7 @@ export async function startRideGame(
           });
     const sandbox = new Sandbox(physics, place, { ground, traffic });
     const trafficView = new TrafficView(scene);
+    const peopleView = new PeopleView(scene);
     const { rider } = sandbox;
     const eggs = place.areas.flatMap((area) => area.eggs);
     const playground = new PlaygroundView(worldView);
@@ -354,6 +357,7 @@ export async function startRideGame(
       const { alpha } = clock;
       playground.draw(sandbox.areas, alpha, seconds);
       trafficView.draw(sandbox.vehicles, alpha);
+      peopleView.draw(sandbox.people, alpha, seconds);
       const { position } = foot.interpolate(alpha);
       const turn = rider.heading - previousHeading;
       const heading = previousHeading + turn * alpha;
@@ -489,6 +493,7 @@ export async function startRideGame(
       session: sandbox.summary(),
       map: ground?.counts(),
       vehicles: sandbox.vehicles.length,
+      people: sandbox.people.length,
     });
 
     draw(0);

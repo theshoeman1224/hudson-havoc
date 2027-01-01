@@ -3,7 +3,7 @@
 An original, browser-first 3D scooter arcade sandbox set in a stylized Hudson, New Hampshire. Working title.
 
 **Status: M8 implemented: a playable web release, and phone apps to build yourself.** Play at https://hudson-havoc.pages.dev. Choose a rider and one of four outfits, then explore 3.3 x 1.4 km of the real town by keyboard or
-touch: streets, hills, trees, simple buildings and moving traffic. Parks and fields hold ramps, things to knock over, giant toasters
+touch: streets, hills, trees, simple buildings, moving traffic, families on the sidewalks and kids on the school's lawn. Parks and fields hold ramps, things to knock over, giant toasters
 and eight hidden jokes for a session score. The pause menu also opens a small fictional test block. See [ROADMAP.md](ROADMAP.md).
 
 ## Controls
@@ -124,6 +124,7 @@ E2E_WEBKIT=1 npm run test:e2e
 | `src/physics/` | `physicsWorld.ts` is the interface; the Havok adapter and loader sit behind it |
 | `src/camera/` | Chase camera math |
 | `src/geography/` | Generated maps: checked files, chunk loading, solid ground and barriers. No Babylon imports (lint-enforced) |
+| `src/people/` | Who is out and about, where they walk and how they hold themselves. No Babylon imports (lint-enforced) |
 | `src/traffic/` | Lanes, and where every vehicle goes. No Babylon imports (lint-enforced) |
 | `src/world/` | Play areas of the town and the test block: objects, gadgets and discoveries as data; topple detection |
 | `src/rendering/` | WebGL 2 engine, world and rider visuals |
@@ -136,7 +137,7 @@ E2E_WEBKIT=1 npm run test:e2e
 | `tests/` | `unit/`, `integration/` (real Havok), `e2e/` |
 
 Tune individual rides in `src/config/scooters.ts`. For the base ride, edit `HANDLING`, `RIDER` and `CHASE_CAMERA` in `src/config/gameConfig.ts`; for points and combos, `SCORE`.
-The lady and the dog at the start are described in [docs/characters.md](docs/characters.md).
+The lady and the dog at the start, the families and the kids are described in [docs/characters.md](docs/characters.md).
 Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town and `src/world/playground.ts` for the test block.
 
 ## Known limitations

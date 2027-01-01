@@ -1,17 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { MAP_STREAMING, TOWN_MAP } from '../../src/config/gameConfig';
+import { CROWD, MAP_STREAMING, SIMULATION, TOWN_MAP } from '../../src/config/gameConfig';
 import type { GameEvent } from '../../src/core/gameEvent';
 import type { Vec3 } from '../../src/core/pose';
+import { createRandom } from '../../src/core/random';
 import { Sandbox } from '../../src/game/sandbox';
 import { parseChunk, parseManifest } from '../../src/geography/mapData';
 import { StreamedGround } from '../../src/geography/streamedGround';
 import { NEUTRAL_INPUT, type InputSnapshot } from '../../src/input/inputSnapshot';
+import { Crowd } from '../../src/people/crowd';
 import { createRayHit } from '../../src/physics/physicsWorld';
 import { HUDSON_AREAS } from '../../src/world/hudson';
 import { DOG_ID, LADY_ID } from '../../src/world/neighbors';
 import { createMapPlace } from '../../src/world/place';
 import { spotsOf } from '../../src/world/playArea';
+import { HUDSON_OUTINGS } from '../../src/world/townsfolk';
+import { readLanes } from './trafficRun';
 import { createPhysicsHarness, type PhysicsHarness } from './physicsHarness';
 
 const read = (path: string): unknown =>
@@ -236,4 +240,54 @@ describe('play areas in town', () => {
     }
     expect(count(ride.events, 'spoke')).toBe(0);
   });
+});
+
+describe('people in town', () => {
+  it.each(HUDSON_OUTINGS.map((outing) => [outing.id, outing] as const))(
+    'have open ground without traffic wherever %s goes',
+    async (_, outing) => {
+      const middle =
+        outing.kind === 'recess'
+          ? outing.middle
+          : (outing.way[Math.floor(outing.way.length / 2)] ?? { x: 0, z: 0 });
+      const ground = await groundAround(middle.x, middle.z);
+      const lanes = readLanes('public', TOWN_MAP)
+        .lanes.flatMap(({ path }) =>
+          Array.from({ length: Math.ceil(path.length) }, (_, at) => {
+            const point = { x: 0, y: 0, z: 0 };
+            path.readPoint(at, point);
+            return point;
+          }),
+        )
+        .filter(({ x, z }) => Math.hypot(x - middle.x, z - middle.z) < 150);
+      const crowd = new Crowd({
+        outings: [outing],
+        config: CROWD,
+        random: createRandom(1),
+        stepSeconds: SIMULATION.stepSeconds,
+        ground,
+      });
+      const hit = createRayHit();
+      const problems = new Set<string>();
+      let looks = 0;
+      for (let step = 0; step < 60 * 180; step += 1) {
+        crowd.step({ ...middle, y: 0 });
+        if (step % 30 > 0) continue;
+        for (const { id, track } of crowd.people) {
+          looks += 1;
+          const { x, y, z } = track.current.position;
+          const name = `${id} at ${x.toFixed(0)}, ${z.toFixed(0)}`;
+          const isHit = harness.world.castRay({ x, y: y + 30, z }, { x, y: y - 5, z }, hit);
+          if (!isHit || Math.abs(hit.point.y - y) > 0.3) problems.add(`${name}: blocked`);
+          const nearest = Math.min(...lanes.map((lane) => Math.hypot(lane.x - x, lane.z - z)));
+          // Half a truck, and some room.
+          if (nearest < 2.5) problems.add(`${name}: ${nearest.toFixed(1)} m from a lane`);
+        }
+      }
+      ground.dispose();
+      expect([...problems]).toEqual([]);
+      expect(looks).toBeGreaterThan(900);
+    },
+    30_000,
+  );
 });

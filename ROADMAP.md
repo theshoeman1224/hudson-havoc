@@ -214,6 +214,14 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
   reported to traffic, including recovery after a crash.
 - [ ] Check handling and performance on a physical phone.
 
+### People, honks and things to pick up
+
+Requested by the user on 2027-01-01. Each is merged and published separately. Open questions are in
+[docs/follow-up-questions.md](docs/follow-up-questions.md).
+
+- [x] **Families on the sidewalks, and kids on the school's field.** Six families and 20 kids. Tests walk them around on the real map and find
+  nobody in a house, a tree or a traffic lane.
+
 ## Cross-milestone quality gates
 
 Every significant change should:
