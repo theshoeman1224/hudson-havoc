@@ -1,3 +1,4 @@
+import type { PickupKind } from '../pickups/pickup';
 import type { PersonKind } from '../people/person';
 import type { VehicleKind } from '../traffic/vehicles';
 
@@ -25,6 +26,8 @@ type GameEventData =
   | { readonly type: 'launched'; readonly objectId: string }
   /** Somebody on foot was hit, and is now in the air. */
   | { readonly type: 'bonked'; readonly personId: string; readonly person: PersonKind }
+  /** The rider took an object. */
+  | { readonly type: 'collected'; readonly pickupId: string; readonly pickup: PickupKind }
   /** A driver complained about the rider, this many meters away. */
   | {
       readonly type: 'honked';

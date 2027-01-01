@@ -131,6 +131,11 @@ As built in M6, all values being proposals:
 
 Chaos is cartoon slapstick: knock over cones and bins, scatter light props, activate absurd gadgets, discover jokes and chain stunts. Friendly fictional NPC reactions may add atmosphere. NPC reactions are non-injurious and exaggerated, and the characters are fictional. Do not simulate injury, and do not use identifiable real people.
 
+Requested by the user on 2027-01-01: objects to pick up. They float over the streets and some fields of the town, about 145 m apart, the first
+ones close to the start, and come back 20 s after somebody took them (proposed). They pay no points.
+- **Gas can:** pushes the scooter for 5 s (set by the user) without touching the throttle, and up to 60% or 12 m/s beyond its top speed, with flames.
+  The top speed then eases back down over another 5 s. The brake still works, and a crash ends the boost (proposed).
+
 Requested by the user on 2027-01-01: on the front lawn of the house at the start, a small lady stands with her Great Pyrenees, who is
 pooping. Both talk nonsense when the rider comes near, and other nonsense when hit. She is called Auntie Mai (named by the user). As built
 (proposed): the dog is called Biscuit, both are invented, and are made of rubber. A hit sends both into a somersault; they land on their feet and complain. The rider does

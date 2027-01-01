@@ -224,3 +224,21 @@ test('pays for a kid who is hit, and shows what they say', async ({ page }) => {
   await expect.poll(() => numberFrom(page, 'score')).toBeGreaterThanOrEqual(1000);
   expect(await numberFrom(page, 'bonked')).toBeGreaterThan(0);
 });
+
+test('takes off with a gas can', async ({ page }) => {
+  test.slow();
+  // On the street, a few meters in front of the first can.
+  await page.route('**/world/hudson/manifest.json', async (route) => {
+    const response = await route.fetch();
+    const manifest = (await response.json()) as { spawn: object };
+    Object.assign(manifest.spawn, { x: 36.5, z: 30.5, heading: -2.07 });
+    await route.fulfill({ response, json: manifest });
+  });
+  await openGame(page, '?map=hudson&traffic=0');
+  await expect.poll(() => numberFrom(page, 'pickups')).toBeGreaterThan(0);
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => numberFrom(page, 'collected'), { timeout: 40_000 }).toBe(1);
+  // Faster than the scooter can go by itself, and without the throttle.
+  await page.keyboard.up('KeyW');
+  await expect.poll(() => numberFrom(page, 'speed'), { intervals: [100] }).toBeGreaterThan(15);
+});

@@ -30,6 +30,7 @@ import { createRayHit, type NativeObjectCounts } from '../physics/physicsWorld';
 import type { RiderMode } from '../player/riderSimulation';
 import { CanvasFitter, createEngine } from '../rendering/createEngine';
 import { MapView } from '../rendering/mapView';
+import { PickupView } from '../rendering/pickupView';
 import { PeopleView } from '../rendering/peopleView';
 import { TrafficView } from '../rendering/trafficView';
 import { TrafficSimulation } from '../traffic/trafficSimulation';
@@ -69,6 +70,8 @@ export interface GameReport extends FrameSummary {
   readonly map: StreamingCounts | undefined;
   readonly vehicles: number;
   readonly people: number;
+  readonly pickups: number;
+  readonly isBoosted: boolean;
 }
 
 export interface RideGame {
@@ -242,6 +245,7 @@ export async function startRideGame(
     const sandbox = new Sandbox(physics, place, { ground, traffic });
     const trafficView = new TrafficView(scene);
     const peopleView = new PeopleView(scene);
+    const pickupView = new PickupView(scene);
     const { rider } = sandbox;
     const eggs = place.areas.flatMap((area) => area.eggs);
     const playground = new PlaygroundView(worldView);
@@ -280,6 +284,7 @@ export async function startRideGame(
       toppled: 0,
       launched: 0,
       bonked: 0,
+      collected: 0,
       honked: 0,
       discovered: 0,
       spoke: 0,
@@ -361,6 +366,7 @@ export async function startRideGame(
       playground.draw(sandbox.areas, alpha, seconds);
       trafficView.draw(sandbox.vehicles, alpha, seconds);
       peopleView.draw(sandbox.people, alpha, seconds);
+      pickupView.draw(sandbox.pickups, seconds);
       const { position } = foot.interpolate(alpha);
       const turn = rider.heading - previousHeading;
       const heading = previousHeading + turn * alpha;
@@ -381,6 +387,7 @@ export async function startRideGame(
             verticalSpeed: (foot.current.position.y - foot.previous.position.y) / clock.stepSeconds,
             groundNormal: rider.groundNormal,
             trick: drawnTrick(alpha),
+            isBoosted: rider.isBoosted,
           },
           seconds,
         );
@@ -497,6 +504,8 @@ export async function startRideGame(
       map: ground?.counts(),
       vehicles: sandbox.vehicles.length,
       people: sandbox.people.length,
+      pickups: sandbox.pickups.length,
+      isBoosted: rider.isBoosted,
     });
 
     draw(0);

@@ -26,6 +26,7 @@ Status: accepted for M3 | 2026-12-31
 | Foam squish | Bumping a wall without crashing, and landing after 1.15 s or more in the air |
 | Recovery tune | The rider gets back up |
 | Horn | A vehicle has to brake for the rider or is stuck behind them; quieter from afar. Since 2027-01-01 each kind has its own: meep, beep, a grumpy note, a rubber quack and an ice cream tune |
+| Turbo (added on 2027-01-01) | Taking a gas can |
 | Spring (added on 2027-01-01) | Sending people flying; several at once share one |
 | Trick, success, launch, discovery (added in M4) | Starting a trick, landing one, a toaster firing, finding a secret |
 

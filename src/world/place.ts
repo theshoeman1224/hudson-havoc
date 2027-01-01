@@ -1,7 +1,9 @@
 import type { RidePose } from '../player/safePoseHistory';
 import type { Outing } from '../people/outing';
+import type { PickupSpot } from '../pickups/pickup';
 import { HUDSON_AREAS } from './hudson';
 import type { PlayArea } from './playArea';
+import { HUDSON_PICKUPS, TEST_BLOCK_PICKUPS } from './pickupSpots';
 import { EASTER_EGGS, GADGETS, LANDMARKS, PROPS } from './playground';
 import { HUDSON_OUTINGS } from './townsfolk';
 import { createProps, createStaticObjects, SPAWN } from './testBlock';
@@ -17,12 +19,15 @@ export interface Place {
   readonly areas: readonly PlayArea[];
   /** Who is out and about. */
   readonly outings?: readonly Outing[];
+  /** What lies around to be picked up. */
+  readonly pickups?: readonly PickupSpot[];
 }
 
 export function createTestBlock(looseProps: number): Place {
   return {
     spawn: SPAWN,
     fallLimitY: -10,
+    pickups: TEST_BLOCK_PICKUPS,
     areas: [
       {
         id: 'test-block',
@@ -39,6 +44,7 @@ export function createTestBlock(looseProps: number): Place {
 /** Play areas by map. */
 const AREAS: Readonly<Record<string, readonly PlayArea[]>> = { hudson: HUDSON_AREAS };
 const OUTINGS: Readonly<Record<string, readonly Outing[]>> = { hudson: HUDSON_OUTINGS };
+const PICKUPS: Readonly<Record<string, readonly PickupSpot[]>> = { hudson: HUDSON_PICKUPS };
 
 export function createMapPlace(options: {
   readonly mapId: string;
@@ -51,5 +57,6 @@ export function createMapPlace(options: {
     fallLimitY: lowestGround - 10,
     areas: AREAS[mapId] ?? [],
     outings: OUTINGS[mapId] ?? [],
+    pickups: PICKUPS[mapId] ?? [],
   };
 }

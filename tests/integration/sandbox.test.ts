@@ -1,3 +1,5 @@
+import { HANDLING, PICKUPS } from '../../src/config/gameConfig';
+import { TEST_BLOCK_PICKUPS } from '../../src/world/pickupSpots';
 import { SCOOTERS } from '../../src/config/scooters';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestBlock } from '../../src/world/place';
@@ -68,6 +70,25 @@ const propsOf = (sandbox: Sandbox): readonly LiveProp[] =>
 
 const ofType = <T extends GameEventType>(type: T): Extract<GameEvent, { type: T }>[] =>
   events.filter((event): event is Extract<GameEvent, { type: T }> => event.type === type);
+
+describe('Things to pick up', () => {
+  it('boost whoever rides into a gas can, pay nothing, and come back', () => {
+    const [can] = TEST_BLOCK_PICKUPS;
+    if (!can) throw new Error('No can');
+    const sandbox = startAt(can.x, can.z - 6);
+    run(sandbox, 0.5);
+    expect(sandbox.pickups.map(({ id }) => id)).toContain(can.id);
+    runUntil(sandbox, () => ofType('collected').length > 0);
+    expect(ofType('collected')).toMatchObject([{ pickupId: can.id, pickup: 'gas' }]);
+    expect(sandbox.pickups.map(({ id }) => id)).not.toContain(can.id);
+    expect(sandbox.rider.isBoosted).toBe(true);
+    run(sandbox, 1);
+    expect(sandbox.rider.speed).toBeGreaterThan(HANDLING.maxSpeed + 4);
+    expect(sandbox.summary().points).toBe(0);
+    run(sandbox, PICKUPS.returnSeconds + 1, { ...NEUTRAL_INPUT, brake: 1 });
+    expect(sandbox.pickups.map(({ id }) => id)).toContain(can.id);
+  });
+});
 
 describe('Sandbox objects', () => {
   it('keeps Quackzilla on the test block when jumping over the fence', () => {

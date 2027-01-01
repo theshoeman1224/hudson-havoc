@@ -1,4 +1,12 @@
-import { CROWD, ENCOUNTERS, HANDLING, RIDER, SCORE, SIMULATION } from '../config/gameConfig';
+import {
+  CROWD,
+  ENCOUNTERS,
+  HANDLING,
+  PICKUPS,
+  RIDER,
+  SCORE,
+  SIMULATION,
+} from '../config/gameConfig';
 import { GameEventLog, type GameEvent } from '../core/gameEvent';
 import { createRandom } from '../core/random';
 import { isInside } from '../core/region';
@@ -7,6 +15,7 @@ import type { InputSnapshot } from '../input/inputSnapshot';
 import { Crowd } from '../people/crowd';
 import type { Person } from '../people/person';
 import { FLYING_REMARKS, SPEAKER_NAMES } from '../people/remarks';
+import { Pickups, type LivePickup } from '../pickups/pickups';
 import type { PhysicsWorld } from '../physics/physicsWorld';
 import { RiderSimulation } from '../player/riderSimulation';
 import type { RidePose } from '../player/safePoseHistory';
@@ -51,6 +60,7 @@ export class Sandbox {
   readonly #hunt: EggHunt;
   readonly #encounters = new Encounters(ENCOUNTERS);
   readonly #crowd: Crowd;
+  readonly #pickups: Pickups;
   readonly #score = new SessionScore(SCORE);
   readonly #foot = { x: 0, y: 0, z: 0 };
   readonly #lastFoot = { x: 0, y: 0, z: 0 };
@@ -85,6 +95,12 @@ export class Sandbox {
       stepSeconds: SIMULATION.stepSeconds,
       ground,
     });
+    this.#pickups = new Pickups({
+      spots: place.pickups ?? [],
+      config: PICKUPS,
+      stepSeconds: SIMULATION.stepSeconds,
+      ground,
+    });
     this.#hunt = new EggHunt(this.areas.flatMap(({ eggs }) => eggs));
     this.rider = new RiderSimulation({
       physics,
@@ -104,6 +120,11 @@ export class Sandbox {
   /** The people who are there right now. */
   get people(): readonly Person[] {
     return this.#crowd.people;
+  }
+
+  /** The objects that can be picked up right now. */
+  get pickups(): readonly LivePickup[] {
+    return this.#pickups.live;
   }
 
   /** The play areas that are there right now. */
@@ -160,12 +181,21 @@ export class Sandbox {
       this.#events.add(this.#step, { type: 'spoke', speakerId, name, text, wasHit });
     }
     this.#meetPeople(speed);
+    this.#pickUp();
     events.push(...this.#events.drain());
 
     const awards = events
       .map((event) => this.#score.handle(event))
       .filter((award) => award !== undefined);
     return { events, awards };
+  }
+
+  #pickUp(): void {
+    const canTake = this.rider.mode === 'riding';
+    for (const { id, kind } of this.#pickups.step({ foot: this.#foot, canTake })) {
+      this.#events.add(this.#step, { type: 'collected', pickupId: id, pickup: kind });
+      this.rider.boost();
+    }
   }
 
   #meetPeople(speed: number): void {
