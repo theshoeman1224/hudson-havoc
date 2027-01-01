@@ -146,8 +146,10 @@ export const TRAFFIC: TrafficConfig = {
   yieldSeconds: 3.5,
   patienceSeconds: 9,
   stuckSeconds: 25,
-  hornSeconds: 1.2,
-  hornGapSeconds: 5,
+  hornBraking: 1.5,
+  hornSeconds: 0.8,
+  hornPace: 0.6,
+  hornGapSeconds: 3,
 };
 
 /** Largest number of vehicles at a time, by the setting in the pause menu. */

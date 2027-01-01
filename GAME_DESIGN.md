@@ -124,7 +124,8 @@ Traffic consists of fictional vehicles following authored or generated lane path
 As built in M6, all values being proposals:
 - Five invented vehicles, among them a pickle delivery van and an ice cream truck, drive on the right-hand side, keep their
   distance and take turns at junctions.
-- They brake for the rider and honk. Riding into one, or crossing too close in front of it, is a normal comedic crash.
+- They brake for the rider and honk: as soon as they have to brake, again every 3 s while the rider stands or dawdles in front of them, but never
+  at somebody beside the street (requested by the user on 2027-01-01). Each of the five has its own horn and hops with every honk. Riding into one, or crossing too close in front of it, is a normal comedic crash.
 - Vehicles give no points.
 - The pause menu offers Off, Light, Normal (default) and Busy. The test block has no streets and no traffic.
 

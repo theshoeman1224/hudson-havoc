@@ -150,10 +150,26 @@ describe('drivers and the rider', () => {
     // Measured from the middle of the vehicle, so that the bumper stops short of the rider.
     expect(closest).toBeGreaterThan(3);
     expect(closest).toBeLessThan(9);
-    expect(honks).toBeGreaterThanOrEqual(2);
-    expect(honks).toBeLessThanOrEqual(4);
+    // Once while braking, and then again and again, but not without a break.
+    expect(honks).toBeGreaterThanOrEqual(3);
+    expect(honks).toBeLessThanOrEqual(15 / TRAFFIC.hornGapSeconds);
     for (let step = 0; step < 60 * 4; step += 1) traffic.step(watching(0, 0));
     expect(vehicle.speed).toBeGreaterThan(4);
+  });
+
+  it('honks at a rider in the way before it has to stop', () => {
+    const { traffic, vehicle, at } = approach(50);
+    let speed = 0;
+    let distance = 0;
+    for (let step = 0; step < 60 * 15 && speed === 0; step += 1) {
+      if (traffic.step({ position: at, velocity: STILL }).honking.includes(vehicle)) {
+        speed = vehicle.speed;
+        distance = between(vehicle, at);
+      }
+    }
+    // Still moving, and far enough away for the rider to do something about it.
+    expect(speed).toBeGreaterThan(3);
+    expect(distance).toBeGreaterThan(10);
   });
 
   it('passes a rider beside the street without slowing down', () => {
@@ -173,6 +189,32 @@ describe('drivers and the rider', () => {
       slowest = Math.min(slowest, vehicle.speed);
     }
     expect(slowest).toBeGreaterThan(5);
+  });
+
+  it.each([
+    { pace: 0.35, honks: true },
+    { pace: 1, honks: false },
+  ])('behind a rider at $pace of the speed of the street honks: $honks', ({ pace, honks }) => {
+    const { traffic, vehicle, at } = approach(90);
+    const { position } = vehicle.track.current;
+    const length = Math.hypot(at.x - position.x, at.z - position.z);
+    const speed = vehicle.speed * pace;
+    const velocity = {
+      x: ((at.x - position.x) / length) * speed,
+      y: 0,
+      z: ((at.z - position.z) / length) * speed,
+    };
+    const rider = { ...position };
+    rider.x += (velocity.x / speed) * 25;
+    rider.z += (velocity.z / speed) * 25;
+    let heard = 0;
+    for (let step = 0; step < 60 * 5; step += 1) {
+      rider.x += velocity.x / 60;
+      rider.z += velocity.z / 60;
+      heard += traffic.step({ position: rider, velocity }).honking.length;
+    }
+    expect(heard > 0).toBe(honks);
+    expect(heard).toBeLessThanOrEqual(2);
   });
 
   it('follows a rider who moves on at the same speed', () => {

@@ -7,12 +7,18 @@ import type { Vehicle } from '../traffic/trafficSimulation';
 import { buildVehicle } from './vehicleModels';
 import { applyPose } from './worldView';
 
+/** A honking vehicle jumps up and down in anger for this long. */
+const HONK_SECONDS = 0.45;
+const HONK_HEIGHT = 0.22;
+
 /** Draws the vehicles that exist right now. Equal ones share a mesh and a draw call. */
 export class TrafficView {
   readonly #scene: Scene;
   readonly #material: StandardMaterial;
   readonly #models = new Map<string, Mesh>();
   readonly #drawn = new Map<number, InstancedMesh>();
+  /** Time since the latest honk, by vehicle. */
+  readonly #honks = new Map<number, number>();
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -20,16 +26,39 @@ export class TrafficView {
     this.#material.specularColor = Color3.Black();
   }
 
-  draw(vehicles: readonly Vehicle[], alpha: number): void {
+  /** Shows who honks. */
+  honk(id: number): void {
+    this.#honks.set(id, 0);
+  }
+
+  draw(vehicles: readonly Vehicle[], alpha: number, frameSeconds: number): void {
     const gone = new Set(this.#drawn.keys());
     for (const vehicle of vehicles) {
       gone.delete(vehicle.id);
-      applyPose(this.#meshOf(vehicle), vehicle.track.interpolate(alpha));
+      const mesh = this.#meshOf(vehicle);
+      applyPose(mesh, vehicle.track.interpolate(alpha));
+      mesh.position.y += this.#hop(vehicle.id, frameSeconds);
     }
     for (const id of gone) {
       this.#drawn.get(id)?.dispose();
       this.#drawn.delete(id);
+      this.#honks.delete(id);
     }
+  }
+
+  #hop(id: number, frameSeconds: number): number {
+    const before = this.#honks.get(id);
+    if (before === undefined) {
+      return 0;
+    }
+    const seconds = before + frameSeconds;
+    if (seconds >= HONK_SECONDS) {
+      this.#honks.delete(id);
+      return 0;
+    }
+    this.#honks.set(id, seconds);
+    // Two hops, like the two notes of a horn.
+    return Math.abs(Math.sin((seconds / HONK_SECONDS) * 2 * Math.PI)) * HONK_HEIGHT;
   }
 
   #meshOf({ id, kind, paint }: Vehicle): InstancedMesh {

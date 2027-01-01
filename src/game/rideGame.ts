@@ -300,6 +300,8 @@ export async function startRideGame(
     const showInWorld = (event: GameEvent): void => {
       if (event.type === 'launched') {
         playground.popUp(event.objectId);
+      } else if (event.type === 'honked') {
+        trafficView.honk(event.vehicleId);
       } else if (event.type === 'spoke' && event.wasHit) {
         playground.fling(event.speakerId);
       } else if (event.type === 'discovered') {
@@ -357,7 +359,7 @@ export async function startRideGame(
     const draw = (seconds: number): void => {
       const { alpha } = clock;
       playground.draw(sandbox.areas, alpha, seconds);
-      trafficView.draw(sandbox.vehicles, alpha);
+      trafficView.draw(sandbox.vehicles, alpha, seconds);
       peopleView.draw(sandbox.people, alpha, seconds);
       const { position } = foot.interpolate(alpha);
       const turn = rider.heading - previousHeading;

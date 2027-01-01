@@ -18,7 +18,8 @@ appear out of nowhere in view, and cost little on a phone. They are obstacles an
 3. **One solid box per vehicle, moved by the traffic rules** (an "animated" body in Havok). It pushes the rider and loose
    things but nothing moves it. The rider crashes against it like against a wall, and never gets up on a roof.
 4. **Drivers brake for the rider and honk.** A crash is only possible when the rider moves into a vehicle or crosses
-   closer than it can stop. Standing in the street is safe.
+   closer than it can stop. Standing in the street is safe. Since 2027-01-01 the horn no longer waits for a near miss:
+   braking harder than 1.5 m/s² for the rider, or 0.8 s below 60% of the usual speed because of them, is enough.
 5. **Vehicles appear and disappear out of sight only**, on loaded streets, up to a fixed number. The pause menu
    offers Off, Light, Normal and Busy (0, 8, 16 and 28 vehicles). A lower choice lets vehicles in sight drive on first.
 6. **No points for vehicles**, in either direction. A crash ends a combo as always.

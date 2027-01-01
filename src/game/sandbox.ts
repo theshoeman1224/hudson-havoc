@@ -200,10 +200,12 @@ export class Sandbox {
     }
     const step = this.#traffic.step({ position: foot, velocity });
     this.#vehicles.follow(this.#traffic.vehicles, step);
-    for (const { track } of step.honking) {
+    for (const { id, kind, track } of step.honking) {
       const { x, z } = track.current.position;
       this.#events.add(this.#step, {
         type: 'honked',
+        vehicleId: id,
+        vehicle: kind,
         distance: Math.hypot(x - foot.x, z - foot.z),
       });
     }

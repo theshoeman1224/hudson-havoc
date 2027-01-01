@@ -27,8 +27,13 @@ export interface TrafficConfig {
   readonly patienceSeconds: number;
   /** A vehicle that stood this long disappears once nobody can see it. */
   readonly stuckSeconds: number;
-  /** Time between a stop for the rider and the horn, and between two honks. */
+  /** Braking harder than this for the rider, in m/s², deserves the horn at once. */
+  readonly hornBraking: number;
+  /** Being held up by the rider for this long does as well. */
   readonly hornSeconds: number;
+  /** Held up means driving slower than this share of what the street allows. */
+  readonly hornPace: number;
+  /** Shortest time between two honks of the same driver. */
   readonly hornGapSeconds: number;
 }
 
@@ -76,6 +81,7 @@ interface Driver extends Vehicle {
   leaving: Turn | undefined;
   waitedSeconds: number;
   stoodSeconds: number;
+  /** How long the rider has been holding them up. */
   riderSeconds: number;
   sinceHorn: number;
 }
@@ -103,8 +109,6 @@ const AT_LINE = 2;
 const MAX_HOLD = 2;
 /** Assumed speed of drivers who start again, in m/s. */
 const SLOWEST_ARRIVAL = 3;
-/** Braking harder than this for the rider also deserves the horn. */
-const SCARE = 6;
 /** Height difference from which rider and road are on different levels. */
 const LEVEL = 3;
 
@@ -303,7 +307,7 @@ export class TrafficSimulation {
   /** Moves one vehicle on. Returns whether it honks. */
   #drive(driver: Driver, rider: Obstacle): boolean {
     const dt = this.#stepSeconds;
-    const { hardestBraking, hornSeconds, hornGapSeconds } = this.#config;
+    const { hardestBraking, hornBraking, hornSeconds, hornPace, hornGapSeconds } = this.#config;
     const { speed } = driver;
     const way = this.#follow(driver, this.#gapToTraffic(driver), this.#allowedSpeed(driver));
     const stop = this.#mayGoOn(driver)
@@ -330,10 +334,11 @@ export class TrafficSimulation {
     }
     driver.sinceHorn += dt;
     const isRiderInWay = forRider <= Math.min(way, stop) && obstacle.gap < LOOK_AHEAD;
-    driver.riderSeconds = isRiderInWay && stands ? driver.riderSeconds + dt : 0;
-    const isScared = isRiderInWay && forRider < -SCARE && speed > 3;
+    const isHeldUp = isRiderInWay && driver.speed < pathOf(driver).speed * hornPace;
+    driver.riderSeconds = isHeldUp ? driver.riderSeconds + dt : 0;
+    const mustBrake = isRiderInWay && forRider < -hornBraking && speed > SLOWEST_ARRIVAL;
     const honks =
-      (isScared || driver.riderSeconds > hornSeconds) && driver.sinceHorn > hornGapSeconds;
+      (mustBrake || driver.riderSeconds > hornSeconds) && driver.sinceHorn > hornGapSeconds;
     if (honks) {
       driver.sinceHorn = 0;
     }

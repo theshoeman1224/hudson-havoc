@@ -1,6 +1,7 @@
 import type { GameEvent } from '../core/gameEvent';
 import type { RiderMode } from '../player/riderSimulation';
 import type { Surface } from '../world/testBlock';
+import type { VehicleKind } from '../traffic/vehicles';
 import type { SoundName } from './retroSounds';
 
 /** What the sound rules need from an audio player. */
@@ -38,6 +39,14 @@ export interface RideSoundConfig {
   /** Distance at which a horn is at its quietest, in meters. */
   readonly hornReach: number;
 }
+
+const HORNS: Readonly<Record<VehicleKind, SoundName>> = {
+  hatchback: 'small-horn',
+  wagon: 'horn',
+  pickup: 'big-horn',
+  'pickle-van': 'quack-horn',
+  'cone-truck': 'jingle-horn',
+};
 
 /** From this share of top speed on, the scooter is no longer accelerating. */
 const TOP_PACE = 0.98;
@@ -97,7 +106,10 @@ export class RideSounds {
         }
         break;
       case 'honked':
-        this.#output.play('horn', clamp(1 - event.distance / this.#config.hornReach, 0.25, 1));
+        this.#output.play(
+          HORNS[event.vehicle],
+          clamp(1 - event.distance / this.#config.hornReach, 0.25, 1),
+        );
         break;
       case 'bonked':
         // Several at once share one sound, also with what they say.

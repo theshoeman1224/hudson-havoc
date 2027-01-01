@@ -1,4 +1,5 @@
 import type { PersonKind } from '../people/person';
+import type { VehicleKind } from '../traffic/vehicles';
 
 /** `bailed` means the wheels touched down in the middle of a trick. */
 export type CrashCause = 'impact' | 'fell' | 'stuck' | 'bailed';
@@ -25,7 +26,12 @@ type GameEventData =
   /** Somebody on foot was hit, and is now in the air. */
   | { readonly type: 'bonked'; readonly personId: string; readonly person: PersonKind }
   /** A driver complained about the rider, this many meters away. */
-  | { readonly type: 'honked'; readonly distance: number }
+  | {
+      readonly type: 'honked';
+      readonly vehicleId: number;
+      readonly vehicle: VehicleKind;
+      readonly distance: number;
+    }
   /** A character said something, because the rider came near or hit them. */
   | {
       readonly type: 'spoke';
