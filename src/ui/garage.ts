@@ -85,6 +85,25 @@ export class Garage {
       }
       lineup.append(choice);
     }
+    // WebKit stops at the ends of a radio group. Keep the lineup circular on every browser.
+    const radios = lineup.querySelectorAll('input');
+    lineup.addEventListener('keydown', (event) => {
+      const first = radios[0];
+      const last = radios[radios.length - 1];
+      if (!first || !last || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.target === first && (event.key === 'ArrowLeft' || event.key === 'ArrowUp')) {
+        event.preventDefault();
+        last.focus();
+        last.click();
+      } else if (
+        event.target === last &&
+        (event.key === 'ArrowRight' || event.key === 'ArrowDown')
+      ) {
+        event.preventDefault();
+        first.focus();
+        first.click();
+      }
+    });
     const note = document.createElement('p');
     note.textContent = 'Handling compares turn rates to Classic. Jump height assumes flat ground.';
     this.panel.append(header, lineup, note);

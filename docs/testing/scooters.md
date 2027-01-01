@@ -18,7 +18,9 @@ from launch speed squared divided by twice gravity. The speed display rounds to 
 - `npm run test:e2e -- tests/e2e/scooters.spec.ts` checks the five choices, stable mesh and physics
   body counts, keyboard navigation, a high jump after switching and speed after reloading. The comparison
   fits 320 × 568, 390 × 844, 568 × 320, 780 × 360, 844 × 390 and 1280 × 720 in Chromium,
-  emulated mobile Chromium and Firefox. The preview sheet adds about 50 KiB.
+  emulated mobile Chromium, Firefox and emulated mobile WebKit. WebKit stopped at the first and last radio
+  buttons until the picker handled wrapping explicitly. The test checks focus and selection in both directions.
+  The preview sheet adds about 50 KiB.
 
 ## Browser speed check
 
@@ -31,4 +33,4 @@ averaging 149.5 km/h along the road across those 58 steps.
 
 Compare cornering in town on Hornet and Redline. Check trick timing on Moonshot, try Quackzilla near
 a map edge and watch for loading pauses at full speed. Check tap targets and safe areas in both
-orientations. No physical-device measurements or WebKit results for these scooters yet.
+orientations. Physical-device measurements remain open.

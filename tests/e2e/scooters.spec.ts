@@ -9,7 +9,8 @@ test('swaps scooters in place and rides the saved model after reloading', async 
   const garage = page.getByRole('dialog', { name: 'Scooters' });
   const duck = garage.getByRole('radio', { name: /Quackzilla/ });
   await expect(garage.getByRole('radio')).toHaveCount(5);
-  await expect(garage.getByRole('radio', { name: /Classic/ })).toBeChecked();
+  const classic = garage.getByRole('radio', { name: /Classic/ });
+  await expect(classic).toBeChecked();
   await expect(duck).toHaveAccessibleName(/27 m\/s².*150 km\/h.*150%.*5 m/);
   const steps = await numberFrom(page, 'steps');
   const meshes = await numberFrom(page, 'meshes');
@@ -19,6 +20,12 @@ test('swaps scooters in place and rides the saved model after reloading', async 
     expect(await numberFrom(page, 'meshes')).toBe(meshes);
     expect(await numberFrom(page, 'native-bodies')).toBe(bodies);
   }
+  await page.keyboard.press('ArrowLeft');
+  await expect(duck).toBeChecked();
+  await expect(duck).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(classic).toBeChecked();
+  await expect(classic).toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await expect(duck).toBeChecked();
   await page.keyboard.press('Escape');
