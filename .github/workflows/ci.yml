@@ -45,7 +45,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       # The runner has no sound device, and without one Firefox never starts audio.
       # PulseAudio then provides a silent virtual device by itself.
