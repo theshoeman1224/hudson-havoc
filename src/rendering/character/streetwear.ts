@@ -196,30 +196,7 @@ function head(s: Sculptor, woman: boolean, rock: boolean): void {
     eye(s, j, woman, hair);
   }
   oval(s, nose, [0, 1.65, 0.27], 0.061, 0.055, 0.055);
-  if (!woman) {
-    taper(
-      s,
-      hair,
-      [
-        [0, 1.437, 0.137],
-        [0, 1.47, 0.16],
-        [0, 1.496, 0.2],
-        [0, 1.507, 0.204],
-      ],
-      [0.017, 0.052, 0.047, 0],
-      0.55,
-    );
-    for (const j of [-1, 1])
-      for (let i = 0; i < 3; i++)
-        s.cord(
-          '#723c32',
-          [
-            [j * (0.113 + i * 0.02), 1.55 + i * 0.012, 0.202 - i * 0.008],
-            [j * (0.111 + i * 0.02), 1.533 + i * 0.012, 0.19 - i * 0.008],
-          ],
-          0.004,
-        );
-  }
+  if (!woman) beard(s, hair);
   oval(s, hair, [0, 1.794, -0.028], 0.552, 0.509, 0.486);
   for (const j of [-1, 1]) {
     oval(s, hair, [j * 0.206, 1.796, 0.084], 0.106, 0.305, 0.16, -j * 0.22);
@@ -232,6 +209,31 @@ function head(s: Sculptor, woman: boolean, rock: boolean): void {
     emoSides(s, hair, light, woman);
     emoFringe(s, hair, light, woman);
   }
+}
+
+function beard(s: Sculptor, hair: string): void {
+  taper(
+    s,
+    hair,
+    [
+      [0, 1.437, 0.137],
+      [0, 1.47, 0.16],
+      [0, 1.496, 0.2],
+      [0, 1.507, 0.204],
+    ],
+    [0.017, 0.052, 0.047, 0],
+    0.55,
+  );
+  for (const j of [-1, 1])
+    for (let i = 0; i < 3; i++)
+      s.cord(
+        '#723c32',
+        [
+          [j * (0.113 + i * 0.02), 1.55 + i * 0.012, 0.202 - i * 0.008],
+          [j * (0.111 + i * 0.02), 1.533 + i * 0.012, 0.19 - i * 0.008],
+        ],
+        0.004,
+      );
 }
 
 function ear(s: Sculptor, j: number, woman: boolean, rock: boolean): void {
