@@ -89,6 +89,17 @@ describe('RiderSimulation riding', () => {
     expect(events).toEqual([]);
   });
 
+  it('covers exactly the distance that the shown speed promises', () => {
+    const rider = createRider([FLOOR]);
+    run(rider, 3, GO);
+    const from = footOf(rider).z;
+    run(rider, 4, GO);
+    const metersPerSecond = (footOf(rider).z - from) / 4;
+    expect(metersPerSecond).toBeCloseTo(rider.speed, 2);
+    // 50 km/h. One unit is one meter, as on the map; see hudsonMap.test.ts for the scale of the town.
+    expect(metersPerSecond * 3.6).toBeCloseTo(50.4, 1);
+  });
+
   it('turns right towards +X when steering right', () => {
     const rider = createRider([FLOOR]);
     run(rider, 1.5, { ...GO, steer: 1 });

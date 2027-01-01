@@ -192,6 +192,9 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
 
 - [x] **Yellow lines closer together.** Every marked street has a double yellow line in the middle, 0.17 m apart, instead of two lines
   3.4 m apart on wide streets and one thick line elsewhere.
+- [x] **Speed checked, and made visible.** The number was right: on the published game, 55.9 m of Central Street passed in 4.00 s at a
+  shown 50 km/h, which is 50.3 km/h. It looked slow, so the view now widens with speed and the ground has a faint grain.
+  See [the check](docs/testing/speed-check.md).
 
 ## Cross-milestone quality gates
 

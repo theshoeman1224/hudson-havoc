@@ -4,6 +4,7 @@ import type { RideSounds } from '../audio/rideSounds';
 import type { Appearance } from '../config/costumes';
 import {
   CHASE_CAMERA,
+  HANDLING,
   MAP_HAZE,
   MAP_STREAMING,
   RIDER,
@@ -245,6 +246,8 @@ export async function startRideGame(
 
     const camera = new ChaseCamera(CHASE_CAMERA);
     camera.snap(place.spawn.foot, place.spawn.heading);
+    /** People who get motion sick can ask their device for less movement. */
+    const stillView = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sightHit = createRayHit();
     const sight: SightCheck = (from, to) =>
       physics.castRay(from, to, sightHit, { staticOnly: true }) ? sightHit.fraction : 1;
@@ -379,8 +382,9 @@ export async function startRideGame(
       );
       worldView.setAspect(engine.getRenderWidth(), engine.getRenderHeight());
       camera.look(options.cameraDrag.consume(), seconds);
-      camera.update(position, heading, seconds, sight);
-      worldView.lookFrom(camera.position, camera.target);
+      const pace = stillView.matches ? 0 : Math.abs(rider.speed) / HANDLING.maxSpeed;
+      camera.update(position, heading, seconds, sight, pace);
+      worldView.lookFrom(camera.position, camera.target, camera.fov);
     };
 
     const renderFrame = (): void => {

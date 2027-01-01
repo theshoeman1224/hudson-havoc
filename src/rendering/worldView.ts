@@ -123,7 +123,9 @@ export class WorldView {
       width < height ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
   }
 
-  lookFrom(position: Vec3, target: Vec3): void {
+  /** `fov` is the viewing angle in radians, across the shorter side of the screen. */
+  lookFrom(position: Vec3, target: Vec3, fov: number): void {
+    this.#camera.fov = fov;
     this.#camera.position.set(position.x, position.y, position.z);
     this.#camera.setTarget(this.#cameraTarget.set(target.x, target.y, target.z));
   }

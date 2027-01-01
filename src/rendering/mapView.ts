@@ -8,6 +8,7 @@ import type { Triangles } from '../geography/chunkGeometry';
 import { buildChunkMesh } from '../geography/chunkMesh';
 import type { ChunkData, ChunkEntry, MapManifest } from '../geography/mapData';
 import type { Barrier, GroundView } from '../geography/streamedGround';
+import { createGroundGrain } from './groundGrain';
 
 const FENCE_HEIGHT = 1.3;
 const FENCE_COLORS = [
@@ -27,6 +28,7 @@ export class MapView implements GroundView {
     this.#manifest = manifest;
     this.#ground = new StandardMaterial('map', scene);
     this.#ground.specularColor = Color3.Black();
+    this.#ground.diffuseTexture = createGroundGrain(scene);
     this.#ground.sideOrientation = Material.CounterClockWiseSideOrientation;
     this.#fence = new StandardMaterial('fence', scene);
     this.#fence.specularColor = Color3.Black();

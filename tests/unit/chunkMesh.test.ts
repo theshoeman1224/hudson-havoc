@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { terrainTriangles } from '../../src/geography/chunkGeometry';
-import { buildChunkMesh } from '../../src/geography/chunkMesh';
+import { buildChunkMesh, GRAIN_SIZE } from '../../src/geography/chunkMesh';
 import type { ChunkData, MeshData } from '../../src/geography/mapData';
 
 const EMPTY: MeshData = { positions: [], indices: [] };
@@ -39,6 +39,22 @@ describe('buildChunkMesh', () => {
       expect(Math.hypot(...mesh.normals.subarray(i, i + 3))).toBeCloseTo(1);
       expect(Number.isFinite(mesh.positions[i])).toBe(true);
     }
+  });
+
+  it('lays the grain over the ground only, without seams between chunks', () => {
+    const { positions, uvs } = build({
+      trees: [200, 50, 200, 600, 0],
+      layers: { ...FLAT.layers, road: PATCH },
+    });
+    const ground = 9 + 3;
+    expect(uvs).toHaveLength((positions.length / 3) * 2);
+    for (let corner = 0; corner < ground; corner += 1) {
+      expect(uvs[corner * 2]).toBeCloseTo((positions[corner * 3] ?? NaN) / GRAIN_SIZE);
+      expect(uvs[corner * 2 + 1]).toBeCloseTo((positions[corner * 3 + 2] ?? NaN) / GRAIN_SIZE);
+    }
+    expect(uvs.length).toBeGreaterThan(ground * 2);
+    expect(uvs.subarray(ground * 2).every((value) => value === 0)).toBe(true);
+    expect(128 % GRAIN_SIZE).toBe(0);
   });
 
   it('lights slopes by their direction', () => {
