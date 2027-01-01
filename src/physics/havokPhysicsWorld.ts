@@ -212,7 +212,7 @@ export class HavokPhysicsWorld implements PhysicsWorld {
     scene.enablePhysics(new Vector3(gravity.x, gravity.y, gravity.z), this.#plugin);
     const engine = scene.getPhysicsEngine();
     if (!(engine instanceof PhysicsEngine)) {
-      throw new Error('Babylon could not enable the Havok physics engine');
+      throw new TypeError('Babylon could not enable the Havok physics engine');
     }
     this.#engine = engine;
     // Scene.render would otherwise also step physics, using the variable frame time.
