@@ -39,12 +39,17 @@ const LOOK_EVERY = 15;
 function assertValidAreas(areas: readonly PlayArea[]): void {
   const seen = new Set<string>();
   const eggs = areas.flatMap((area) => area.eggs);
-  for (const { id, props, landmarks, gadgets, eggs: ownEggs } of areas) {
-    for (const item of [{ id }, ...props, ...landmarks, ...gadgets]) {
+  for (const { id, props, landmarks, gadgets, eggs: ownEggs, encounters = [] } of areas) {
+    for (const item of [{ id }, ...props, ...landmarks, ...gadgets, ...encounters]) {
       if (seen.has(item.id)) {
         throw new Error(`The id "${item.id}" is used twice`);
       }
       seen.add(item.id);
+    }
+    for (const { landmarkId } of encounters.flatMap(({ cast }) => cast)) {
+      if (!landmarks.some((landmark) => landmark.id === landmarkId)) {
+        throw new Error(`Area "${id}" has nobody called "${landmarkId}"`);
+      }
     }
     // A discovery may only depend on its own area, because the others may not be there.
     assertValidEggs(ownEggs, {

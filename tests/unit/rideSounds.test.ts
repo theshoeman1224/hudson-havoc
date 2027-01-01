@@ -135,4 +135,21 @@ describe('surfaceAt', () => {
     expect(surfaceAt({ x: 15, y: 0, z: -20 })).toBe('grass');
     expect(surfaceAt({ x: -28, y: 3, z: -10 })).toBe('road');
   });
+
+  it('plays one sound for everybody who talks at the same time', () => {
+    const remark = (id: number, step: number, wasHit: boolean): GameEvent => ({
+      id,
+      step,
+      type: 'spoke',
+      speakerId: 'somebody',
+      name: 'Somebody',
+      text: 'Hey!',
+      wasHit,
+    });
+    sounds.handleEvent(remark(1, 5, false));
+    sounds.handleEvent(remark(2, 5, false));
+    sounds.handleEvent(remark(3, 9, true));
+    sounds.handleEvent(remark(4, 9, true));
+    expect(names()).toEqual(['chatter', 'launch']);
+  });
 });

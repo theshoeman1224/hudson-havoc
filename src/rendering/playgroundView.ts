@@ -1,5 +1,6 @@
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { ENCOUNTERS, SIMULATION } from '../config/gameConfig';
 import { createPose } from '../core/pose';
 import type { PoseTrack } from '../core/poseTrack';
 import type { Prop } from '../world/model';
@@ -12,6 +13,11 @@ const DANCE_HOPS = 4;
 const DANCE_HEIGHT = 0.7;
 const POP_SECONDS = 0.9;
 const POP_HEIGHT = 1.5;
+const FLING_SECONDS = ENCOUNTERS.flightSteps * SIMULATION.stepSeconds;
+const FLING_HEIGHT = 4;
+/** Characters breathe, by this share of their height and this often, in radians per second. */
+const BREATH = 0.02;
+const BREATH_RATE = 3.2;
 
 /** A landmark or part of a gadget that moves for a moment. Looks only; colliders stay put. */
 interface Moment {
@@ -32,6 +38,12 @@ function pop(node: TransformNode, restY: number, progress: number): void {
   node.position.y = restY + Math.sin(progress * Math.PI) * POP_HEIGHT;
 }
 
+/** Two somersaults and a turn, high in the air, and back onto the feet. */
+function fling(node: TransformNode, restY: number, progress: number): void {
+  node.position.y = restY + 4 * progress * (1 - progress) * FLING_HEIGHT;
+  node.rotation.x = progress * 4 * Math.PI;
+}
+
 interface DrawnProp extends Prop {
   readonly track: PoseTrack;
 }
@@ -46,6 +58,8 @@ interface AreaNodes {
   readonly props: readonly { readonly node: TransformNode; readonly track: PoseTrack }[];
   readonly landmarks: ReadonlyMap<string, TransformNode>;
   readonly popUps: ReadonlyMap<string, TransformNode>;
+  /** Landmarks that are alive. */
+  readonly characters: readonly TransformNode[];
 }
 
 /** Draws the play areas that are there: solids, loose objects, landmarks and gadgets. */
@@ -53,6 +67,7 @@ export class PlaygroundView {
   readonly #world: WorldView;
   readonly #areas = new Map<DrawnArea, AreaNodes>();
   readonly #moments = new Map<TransformNode, Moment>();
+  #seconds = 0;
 
   constructor(world: WorldView) {
     this.#world = world;
@@ -65,6 +80,13 @@ export class PlaygroundView {
     }
   }
 
+  /** Sends a character flying. */
+  fling(landmarkId: string): void {
+    for (const { landmarks } of this.#areas.values()) {
+      this.#begin(landmarks.get(landmarkId), FLING_SECONDS, fling);
+    }
+  }
+
   /** Shows a gadget firing. */
   popUp(gadgetId: string): void {
     for (const { popUps } of this.#areas.values()) {
@@ -73,6 +95,7 @@ export class PlaygroundView {
   }
 
   draw(areas: readonly DrawnArea[], alpha: number, seconds: number): void {
+    this.#seconds += seconds;
     for (const area of this.#areas.keys()) {
       if (!areas.includes(area)) {
         this.#remove(area);
@@ -87,6 +110,10 @@ export class PlaygroundView {
       for (const { node, track } of nodes.props) {
         applyPose(node, track.interpolate(alpha));
       }
+      nodes.characters.forEach((node, index) => {
+        const breath = BREATH * Math.sin(this.#seconds * BREATH_RATE + index * 2);
+        node.scaling.set(1 - breath, 1 + breath, 1 - breath);
+      });
     }
     for (const moment of this.#moments.values()) {
       const { node, restY, totalSeconds, pose } = moment;
@@ -95,13 +122,13 @@ export class PlaygroundView {
         pose(node, restY, moment.seconds / totalSeconds);
       } else {
         node.position.y = restY;
-        node.rotation.y = moment.restTurn;
+        node.rotation.set(0, moment.restTurn, 0);
         this.#moments.delete(node);
       }
     }
   }
 
-  #add({ statics, props, landmarks, gadgets }: DrawnArea): AreaNodes {
+  #add({ statics, props, landmarks, gadgets, encounters = [] }: DrawnArea): AreaNodes {
     const world = this.#world;
     const place = (
       { id, at, heading = 0 }: Landmark,
@@ -111,7 +138,13 @@ export class PlaygroundView {
       node.rotation.y = heading;
       return [id, node];
     };
+    const landmarkNodes = new Map(
+      [...landmarks, ...gadgets].map((item) => place(item, world.addModel(item.parts))),
+    );
     return {
+      characters: encounters
+        .flatMap(({ cast }) => cast)
+        .flatMap(({ landmarkId }) => landmarkNodes.get(landmarkId) ?? []),
       statics: statics.map(({ body, color }) => {
         const pose = createPose();
         Object.assign(pose.position, body.position);
@@ -125,9 +158,7 @@ export class PlaygroundView {
         const halfHeight = shape.kind === 'box' ? shape.size.y / 2 : shape.radius;
         return { track, node: world.addModel(parts, halfHeight) };
       }),
-      landmarks: new Map(
-        [...landmarks, ...gadgets].map((item) => place(item, world.addModel(item.parts))),
-      ),
+      landmarks: landmarkNodes,
       popUps: new Map(gadgets.map((gadget) => place(gadget, world.addModel(gadget.popUp)))),
     };
   }

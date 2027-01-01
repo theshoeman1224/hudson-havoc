@@ -1,0 +1,31 @@
+# Changing the characters on the lawn
+
+The lady and her dog at the start are in one file, [`src/world/neighbors.ts`](../src/world/neighbors.ts). Run `npm run dev` and open
+http://localhost:5317. The page reloads with every change you save.
+
+| To change | Edit |
+|---|---|
+| Colors | The list of colors at the top: red, green and blue from 0 to 1 |
+| The lady, the dog, or what the dog leaves behind | `LADY_PARTS`, `DOG_PARTS`, `POOP_PARTS` |
+| What they say, and their names | `near` (the rider is close), `hit`, and `name` at the end |
+| How close is close, and what counts as a hit | `nearDistance` and `hitDistance`, in meters |
+| Where they stand | The entries `LADY_ID` and `DOG_ID` in [`src/world/hudson.ts`](../src/world/hudson.ts): meters to the right along the house, and towards the street |
+| How long they fly, and how often they talk | `ENCOUNTERS` in [`src/config/gameConfig.ts`](../src/config/gameConfig.ts) |
+
+## Parts
+
+Each part is one line: the shape, its color, where its middle is, and its size.
+
+```ts
+part('sphere', HAIR, [0, 1.44, -0.05], [0.18, 0.16, 0.18]), // the bun
+```
+
+- Shapes are `box`, `sphere`, `cylinder` and `cone`. Different sizes per direction stretch them.
+- The numbers are meters: to the side, up, and forwards. The character looks forwards, and 0 up is the ground.
+- Parts cannot be tilted. A row of spheres makes a tail, and `cord` makes a leash.
+
+## Another character
+
+Give it a landmark without a collider in an area of `hudson.ts`, and list it in an `Encounter` of the same area, as `LAWN_ENCOUNTER` does.
+Everything else, from the speech bubble to the somersault, follows. `npm test` checks that the texts are short enough to read while
+riding and that the lady and the dog stand on the ground.

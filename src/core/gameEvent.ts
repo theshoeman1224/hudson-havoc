@@ -22,6 +22,14 @@ type GameEventData =
   | { readonly type: 'launched'; readonly objectId: string }
   /** A driver complained about the rider, this many meters away. */
   | { readonly type: 'honked'; readonly distance: number }
+  /** A character said something, because the rider came near or hit them. */
+  | {
+      readonly type: 'spoke';
+      readonly speakerId: string;
+      readonly name: string;
+      readonly text: string;
+      readonly wasHit: boolean;
+    }
   | { readonly type: 'discovered'; readonly eggId: string; readonly points: number };
 
 export type GameEventType = GameEventData['type'];

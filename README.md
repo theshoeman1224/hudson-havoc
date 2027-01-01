@@ -128,6 +128,7 @@ E2E_WEBKIT=1 npm run test:e2e
 | `tests/` | `unit/`, `integration/` (real Havok), `e2e/` |
 
 To tune the ride, edit `HANDLING`, `RIDER` and `CHASE_CAMERA` in `src/config/gameConfig.ts`; for points and combos, `SCORE`.
+The lady and the dog at the start are described in [docs/characters.md](docs/characters.md).
 Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town and `src/world/playground.ts` for the test block.
 
 ## Known limitations
@@ -155,6 +156,7 @@ Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town
   [town map and play areas](docs/decisions/0011-town-map-and-play-areas.md),
   [release and phone apps](docs/decisions/0012-release-and-phone-apps.md)
 - Testing: [M8 baseline](docs/testing/m8-baseline.md), [M7](docs/testing/m7-baseline.md), [M6](docs/testing/m6-baseline.md), [M5](docs/testing/m5-baseline.md), [M4](docs/testing/m4-baseline.md), [M3](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md), [checks for a person](docs/testing/manual-checks.md)
+- [Changing the characters on the lawn](docs/characters.md)
 - [Follow-up questions](docs/follow-up-questions.md) from the latest updates
 - [Third-party notices](assets/licenses/README.md)
 

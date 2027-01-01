@@ -269,6 +269,7 @@ export async function startRideGame(
       launched: 0,
       honked: 0,
       discovered: 0,
+      spoke: 0,
     };
 
     // The foot track stores only a position; heading is tracked beside it.
@@ -286,6 +287,8 @@ export async function startRideGame(
     const showInWorld = (event: GameEvent): void => {
       if (event.type === 'launched') {
         playground.popUp(event.objectId);
+      } else if (event.type === 'spoke' && event.wasHit) {
+        playground.fling(event.speakerId);
       } else if (event.type === 'discovered') {
         const landmarkId = eggs.find(({ id }) => id === event.eggId)?.landmarkId;
         if (landmarkId !== undefined) {

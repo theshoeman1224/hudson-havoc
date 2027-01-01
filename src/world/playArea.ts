@@ -2,6 +2,7 @@ import type { Vec3 } from '../core/pose';
 import type { Region } from '../core/region';
 import type { EasterEgg } from '../easter-eggs/easterEgg';
 import type { Prop } from './model';
+import type { Encounter } from './encounter';
 import type { Gadget, Landmark } from './playground';
 import type { WorldObject } from './solids';
 
@@ -16,6 +17,8 @@ export interface PlayArea {
   readonly landmarks: readonly Landmark[];
   readonly gadgets: readonly Gadget[];
   readonly eggs: readonly EasterEgg[];
+  /** Characters to meet. They stand where their landmarks are. */
+  readonly encounters?: readonly Encounter[];
 }
 
 interface Spot {

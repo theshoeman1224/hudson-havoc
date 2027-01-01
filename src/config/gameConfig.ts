@@ -3,6 +3,7 @@ import type { RideSoundConfig } from '../audio/rideSounds';
 import type { HandlingConfig } from '../scooter/handling';
 import type { ChaseCameraConfig } from '../camera/chaseCamera';
 import type { StreamingConfig } from '../geography/chunkStreamer';
+import type { EncounterConfig } from '../game/encounters';
 import type { StickConfig } from '../input/thumbStick';
 import type { Quality, TrafficLevel } from '../platform/localSettings';
 import type { RiderConfig } from '../player/riderSimulation';
@@ -62,6 +63,14 @@ export const RIDER: RiderConfig = {
   // Sized for the foam suit; the same for every costume.
   riderWreck: { size: { x: 0.7, y: 1.7, z: 0.45 }, centerY: 1.35 },
   scooterWreck: { size: { x: 0.25, y: 0.2, z: 1.2 }, centerY: 0.2 },
+};
+
+/** Proposed values. The flight is also how long the somersault is drawn. */
+export const ENCOUNTERS: EncounterConfig = {
+  talkSteps: Math.round(6 / SIMULATION.stepSeconds),
+  flightSteps: Math.round(1.8 / SIMULATION.stepSeconds),
+  minHitSpeed: 1.5,
+  clearHeight: 1.5,
 };
 
 /** Proposed values. Discoveries set their own points. */

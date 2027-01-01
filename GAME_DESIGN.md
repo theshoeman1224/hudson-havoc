@@ -93,7 +93,8 @@ Both fictional riders share a skeleton, animation set and gameplay collider. Int
   the east, with simple windows and doors. No names, signs or logos of real places. The user decided that every ride starts in the
   same driveway. The game opens in town; the pause menu switches to the test block.
 - Play areas hold the fictional objects: a stunt field and a pond north of the start, a skate park, a library park, a sports field, and
-  three areas near the old animal farm. Homes, schools, churches, cemeteries and memorials have none.
+  three areas near the old animal farm. Homes, schools, churches, cemeteries and memorials have none, except for the two visitors on
+  the lawn at the start.
 - Expand only after mobile performance and riding feel are verified.
 - Fixed daylight with static/baked lighting where appropriate. No weather or day/night system.
 - Buildings act as exterior scenery and colliders only.
@@ -110,6 +111,11 @@ As built in M6, all values being proposals:
 - The pause menu offers Off, Light, Normal (default) and Busy. The test block has no streets and no traffic.
 
 Chaos is cartoon slapstick: knock over cones and bins, scatter light props, activate absurd gadgets, discover jokes and chain stunts. Friendly fictional NPC reactions may add atmosphere. As a design recommendation, do not score or simulate injury to children or identifiable real people, and do not associate harm-oriented content with real locations. If NPC interactions are introduced, use non-injurious, exaggerated reactions and fictional characters.
+
+Requested by the user on 2027-01-01: on the front lawn of the house at the start, a small lady stands with her Great Pyrenees, who is
+pooping. Both talk nonsense when the rider comes near, and other nonsense when hit. As built (proposed): they are called Mildred and
+Biscuit, are invented, and are made of rubber. A hit sends both into a somersault; they land on their feet and complain. The rider does
+not crash, and it gives no points.
 
 ## 8. Scoring and Easter eggs
 

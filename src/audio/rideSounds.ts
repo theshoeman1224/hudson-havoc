@@ -58,6 +58,8 @@ export class RideSounds {
    * stays quiet, or letting go of the throttle would make the motor louder.
    */
   #cruisePace: number | undefined;
+  /** Step of the last remark; those who talk at the same time share one sound. */
+  #remarkStep = -1;
 
   constructor(output: SoundOutput, config: RideSoundConfig) {
     this.#output = output;
@@ -96,6 +98,12 @@ export class RideSounds {
         break;
       case 'honked':
         this.#output.play('horn', clamp(1 - event.distance / this.#config.hornReach, 0.25, 1));
+        break;
+      case 'spoke':
+        if (event.step !== this.#remarkStep) {
+          this.#output.play(event.wasHit ? 'launch' : 'chatter');
+          this.#remarkStep = event.step;
+        }
         break;
       case 'crashed':
         this.#output.play('crash');
@@ -146,6 +154,7 @@ export class RideSounds {
   end(): void {
     this.#output.stopRide();
     this.#mode = 'riding';
+    this.#remarkStep = -1;
     this.#cruisePace = undefined;
   }
 }
