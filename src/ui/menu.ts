@@ -22,6 +22,11 @@ export type MenuView =
   | { readonly kind: 'error'; readonly reason: string }
   | { readonly kind: 'results'; readonly rows: readonly StatRow[] };
 
+const RESTART_LABELS: Partial<Record<MenuView['kind'], string>> = {
+  results: 'Back to the game',
+  ended: 'New ride',
+};
+
 export interface MenuActions {
   readonly resume: () => void;
   readonly restart: () => void;
@@ -189,8 +194,7 @@ export class Menu {
     this.#settings.hidden = view.kind !== 'paused';
     this.#resume.hidden = view.kind !== 'paused';
     this.#restart.hidden = view.kind === 'loading';
-    this.#restart.textContent =
-      view.kind === 'results' ? 'Back to the game' : view.kind === 'ended' ? 'New ride' : 'Restart';
+    this.#restart.textContent = RESTART_LABELS[view.kind] ?? 'Restart';
     this.#place.hidden = view.kind !== 'paused' && view.kind !== 'error';
     this.#restart.classList.toggle('primary', view.kind === 'ended');
     this.#test.hidden = view.kind !== 'paused' && view.kind !== 'results';

@@ -230,6 +230,17 @@ Requested by the user on 2027-01-01. Each is merged and published separately. Op
 All of it together costs about 1 ms of processor time per frame on a processor slowed down 6x, and no frames; see
 [the measurement](docs/testing/people-and-pickups.md). It was not tried on a real phone yet.
 
+### Post-release maintenance — SonarQube review (2027-01-01)
+
+- Both web CI jobs install the locked dependencies with lifecycle scripts disabled, matching the phone builds.
+- A clean install passed 422 Vitest tests and 80 generator tests. The Hudson map matched the checked-in files
+  byte for byte. Traffic tests cover adjacent removals in order and reject non-finite lane speeds and lengths.
+- Compared with `1b50d3f`, the scooter and streetwear mesh buffers and both Chromium menu preview sheets matched.
+  Synthetic streets, roofs, building offsets, outline turns and photo tiles gave the same survey results.
+- Left the empty iOS scene delegate and conditional Chromium multi-touch tests in place. Their existing comments
+  explain the platform constraints. Four survey warnings refer to Python's `dataclasses.replace`, which preserved
+  the concrete `Features`, `Building` and `Road` types in a local fixture.
+
 ## Cross-milestone quality gates
 
 Every significant change should:
@@ -241,7 +252,7 @@ Every significant change should:
 6. Identify manual checks not executed, unavailable hardware, assumptions and risks.
 
 Suggested CI checks (implement scripts and keep README exact):
-- npm ci
+- npm ci --ignore-scripts
 - npm run lint
 - npm run typecheck
 - npm run test

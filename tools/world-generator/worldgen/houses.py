@@ -20,6 +20,7 @@ _ROOF_OVERHANG = 0.35
 _JETTY = 0.4
 _WINDOW = (1.05, 1.5)
 _DOOR = (1.0, 2.1)
+_DOOR_SHARE = 0.505
 _STEP = (1.8, 0.9, 0.2)
 _BOARD = 0.45
 
@@ -97,13 +98,20 @@ def garrison(
         quad(d, c, b, a)
 
     step_width, step_depth, step_height = _STEP
-    door = 0.505 * width
+    door = _DOOR_SHARE * width
     door_ground = ground_at(*_flat(at(door, 0, 0))) - floor
     u0, u1, v0 = door - step_width / 2, door + step_width / 2, -step_depth
     box(u0, u1, door_ground - 0.5, step_height, v0, 0, back=False)
     top = [at(u, step_height, v) for u, v in ((u0, v0), (u1, v0), (u1, 0), (u0, 0))]
     quad(*top)
 
+    openings = _garrison_panels(at, u, v, width, depth)
+    return House(triangles, openings)
+
+
+def _garrison_panels(
+    at: Callable[[float, float, float], Corner], u: Point, v: Point, width: float, depth: float
+) -> list[Opening]:
     openings: list[Opening] = []
 
     def panel(kind: str, share: float, up: float, size: tuple[float, float], side: str, out: float = 0) -> None:
@@ -119,7 +127,7 @@ def garrison(
     for share in (0.18, 0.345, 0.67, 0.835):
         panel("window", share, _FLOOR + 0.75, _WINDOW, "front", _JETTY)
         panel("window", share, 0.75, _WINDOW, "front")
-    panel("white-door", door / width, step_height, _DOOR, "front")
+    panel("white-door", _DOOR_SHARE, _STEP[2], _DOOR, "front")
     # Sides and back are guesses.
     for up in (0.75, _FLOOR + 0.75):
         for share in (0.25, 0.75):
@@ -139,7 +147,7 @@ def garrison(
     for corner in (0.08 / width, 1 - 0.08 / width):
         panel("trim", corner, 0, (0.16, _FLOOR), "front")
         panel("trim", corner, _FLOOR, (0.16, _FLOOR), "front", _JETTY)
-    return House(triangles, openings)
+    return openings
 
 
 def _distance(a: Point, b: Point) -> float:

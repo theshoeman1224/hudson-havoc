@@ -57,39 +57,7 @@ export function buildScooter(
       0.09,
     );
   }
-  switch (id) {
-    case 'hornet':
-      for (let i = 0; i < 5; i++) {
-        s.box(paint, [0, 0.243, i * 0.07 - 0.35], [0.18, 0.006, 0.035]);
-      }
-      s.slab(
-        RUBBER,
-        [
-          [-0.8, 0.39],
-          [-0.6, 0.31],
-          [-0.5, 0.31],
-        ],
-        0.065,
-        0.005,
-      );
-      break;
-    case 'redline':
-      s.box(RUBBER, [0, 0.36, -0.6], [0.075, 0.1, 0.055])
-        .box(paint, [0, 0.418, -0.6], [0.44, 0.035, 0.12])
-        .box(WHITE, [0, 0.438, -0.6], [0.07, 0.008, 0.12]);
-      break;
-    case 'moonshot':
-      // Twin rocket pods, with the nozzles aimed down.
-      for (const x of [-0.118, 0.118]) {
-        s.pill(WHITE, { x, z: -0.56, bottom: 0.22, top: 0.49, radius: 0.065 })
-          .box(accent, [x, 0.31, -0.56], [0.14, 0.045, 0.14])
-          .box(paint, [x, 0.24, -0.56], [0.115, 0.095, 0.115]);
-      }
-      break;
-    case 'quackzilla':
-      s.ball(GOLD, [0, 0.35, -0.59], 0.21, [1.35, 0.8, 1.1]).ball(GOLD, [0, 0.415, -0.69], 0.11);
-  }
-
+  decorateDeck(s, id);
   const deck = s.finish('scooter-deck', material);
   wheel(0.58);
   s.cord(
@@ -238,5 +206,41 @@ function crownedDuck(s: Sculptor): void {
         0.027,
       )
       .ball(GOLD, [side * 0.136, 1.162, 0.69], 0.074);
+  }
+}
+
+function decorateDeck(s: Sculptor, id: ScooterId): void {
+  const [paint, accent] = PAINT[id];
+  switch (id) {
+    case 'hornet':
+      for (let i = 0; i < 5; i++) {
+        s.box(paint, [0, 0.243, i * 0.07 - 0.35], [0.18, 0.006, 0.035]);
+      }
+      s.slab(
+        RUBBER,
+        [
+          [-0.8, 0.39],
+          [-0.6, 0.31],
+          [-0.5, 0.31],
+        ],
+        0.065,
+        0.005,
+      );
+      break;
+    case 'redline':
+      s.box(RUBBER, [0, 0.36, -0.6], [0.075, 0.1, 0.055])
+        .box(paint, [0, 0.418, -0.6], [0.44, 0.035, 0.12])
+        .box(WHITE, [0, 0.438, -0.6], [0.07, 0.008, 0.12]);
+      break;
+    case 'moonshot':
+      // Twin rocket pods, with the nozzles aimed down.
+      for (const x of [-0.118, 0.118]) {
+        s.pill(WHITE, { x, z: -0.56, bottom: 0.22, top: 0.49, radius: 0.065 })
+          .box(accent, [x, 0.31, -0.56], [0.14, 0.045, 0.14])
+          .box(paint, [x, 0.24, -0.56], [0.115, 0.095, 0.115]);
+      }
+      break;
+    case 'quackzilla':
+      s.ball(GOLD, [0, 0.35, -0.59], 0.21, [1.35, 0.8, 1.1]).ball(GOLD, [0, 0.415, -0.69], 0.11);
   }
 }

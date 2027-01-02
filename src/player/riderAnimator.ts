@@ -157,7 +157,8 @@ export class RiderAnimator {
       this.#wasGrounded = grounded;
       this.#fallSpeed = grounded ? 0 : Math.max(-verticalSpeed, 0);
 
-      const crouch = grounded ? 0.02 + Math.abs(speed) * 0.004 : verticalSpeed > 0 ? 0.12 : 0;
+      const airCrouch = verticalSpeed > 0 ? 0.12 : 0;
+      const crouch = grounded ? 0.02 + Math.abs(speed) * 0.004 : airCrouch;
       const pitch = Math.abs(speed) * 0.007 + this.#acceleration * 0.018;
       const roll = turnRate * speed * 0.006;
       for (let left = seconds; left > 1e-6; left -= SPRING_STEP) {

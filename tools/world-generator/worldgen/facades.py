@@ -92,16 +92,25 @@ def openings_of(
             openings.append(Opening(door_kind, x, ground_at(x, z), z, wall.normal, *door_size))
         if not is_house:
             continue
-        for storey in range(max(int((building.height + 0.3) / _STOREY), 1)):
-            for index in range(count):
-                if wall is front and storey == 0 and index == count // 2:
-                    continue
-                x, z = wall.at((index + 0.5) / count)
-                y = floor + storey * _STOREY + _SILL
-                if y > highest + 0.7:
-                    continue
-                y = min(y, highest)
-                if y < ground_at(x, z) + 0.3:
-                    continue  # Below the ground of a slope.
-                openings.append(Opening("window", x, y, z, wall.normal, *_WINDOW))
+        openings.extend(_windows(wall, count, wall is front, floor, highest, building.height, ground_at))
+    return openings
+
+
+def _windows(
+    wall: _Wall, count: int, is_front: bool, floor: float, highest: float, height: float,
+    ground_at: Callable[[float, float], float],
+) -> list[Opening]:
+    openings = []
+    for storey in range(max(int((height + 0.3) / _STOREY), 1)):
+        for index in range(count):
+            if is_front and storey == 0 and index == count // 2:
+                continue
+            x, z = wall.at((index + 0.5) / count)
+            y = floor + storey * _STOREY + _SILL
+            if y > highest + 0.7:
+                continue
+            y = min(y, highest)
+            if y < ground_at(x, z) + 0.3:
+                continue  # Below the ground of a slope.
+            openings.append(Opening("window", x, y, z, wall.normal, *_WINDOW))
     return openings

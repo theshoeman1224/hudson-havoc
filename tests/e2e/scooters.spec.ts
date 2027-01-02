@@ -34,7 +34,12 @@ test('swaps scooters in place and rides the saved model after reloading', async 
   expect(await numberFrom(page, 'runs')).toBe(1);
   await page.getByRole('button', { name: 'Resume' }).click();
   await page.keyboard.press('Space');
-  await expect.poll(() => numberFrom(page, 'y'), { intervals: [100] }).toBeGreaterThan(4.5);
+  // Observe the short peak in the browser. Round trips to the runner can miss it under load.
+  await page.waitForFunction(
+    () => Number(document.querySelector<HTMLElement>('#ui-root')?.dataset.y) > 4.5,
+    undefined,
+    { polling: 'raf', timeout: 20_000 },
+  );
 
   await page.reload();
   await expectPlaying(page);

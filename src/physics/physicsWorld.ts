@@ -143,12 +143,18 @@ export function assertValidBody({ shape, mass, position, driven }: BodyDescripto
     assertValidMesh(shape, mass);
     return;
   }
-  const dimensions =
-    shape.kind === 'box'
-      ? [shape.size.x, shape.size.y, shape.size.z]
-      : shape.kind === 'sphere'
-        ? [shape.radius]
-        : [shape.radius, shape.height - 2 * shape.radius];
+  let dimensions: number[];
+  switch (shape.kind) {
+    case 'box':
+      dimensions = [shape.size.x, shape.size.y, shape.size.z];
+      break;
+    case 'sphere':
+      dimensions = [shape.radius];
+      break;
+    case 'capsule':
+      dimensions = [shape.radius, shape.height - 2 * shape.radius];
+      break;
+  }
   if (!dimensions.every(isPositive)) {
     throw new RangeError(`Collider ${shape.kind} dimensions must be positive`);
   }

@@ -4,7 +4,7 @@ from collections.abc import Callable
 from math import cos, hypot, sin
 
 from .geometry import Point, clean_ring, clip_convex, distance_to_ring, is_inside, triangulate
-from .osm import Building
+from .osm import Building, Roof
 
 Corner = tuple[float, float, float]
 Triangle = tuple[Corner, Corner, Corner]
@@ -54,19 +54,29 @@ def shell_of(building: Building, ground_at: Callable[[float, float], float]) -> 
             low, right = (c[0], bottom, c[1]), (d[0], bottom, d[1])
             high = d[0], top(d), d[1]
             triangles += [(low, right, high), (low, high, (c[0], top(c), c[1]))]
+    triangles.extend(_roof_triangles(ring, roof, along, top))
+    return triangles
+
+
+def _roof_triangles(
+    ring: list[Point], roof: Roof | None, along: Point, top: Callable[[Point], float]
+) -> list[Triangle]:
+    triangles: list[Triangle] = []
     halves = [[(-_FAR, 0.0), (_FAR, 0.0), (_FAR, _FAR), (-_FAR, _FAR)], [(-_FAR, -_FAR), (_FAR, -_FAR), (_FAR, 0.0), (-_FAR, 0.0)]]
+    sides = []
+    if roof:
+        middle = -along[1] * roof.middle, along[0] * roof.middle
+        sides = [
+            [
+                (middle[0] + u * along[0] - v * along[1], middle[1] + u * along[1] + v * along[0])
+                for u, v in side
+            ]
+            for side in halves
+        ]
     for indices in triangulate(ring):
         piece = [ring[index] for index in indices]
         parts = [piece]
-        if roof:
-            middle = -along[1] * roof.middle, along[0] * roof.middle
-            sides = [
-                [
-                    (middle[0] + u * along[0] - v * along[1], middle[1] + u * along[1] + v * along[0])
-                    for u, v in side
-                ]
-                for side in halves
-            ]
+        if sides:
             parts = [clean_ring(clip_convex(piece, side)) for side in sides]
         for part in parts:
             corners = [(x, top((x, z)), z) for x, z in part]

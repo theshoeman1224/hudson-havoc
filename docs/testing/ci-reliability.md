@@ -16,7 +16,7 @@ Studied on 2027-01-01 with the results of every CI run since M0: 24 pull request
 | 1 | Lint | Both hooks |
 
 Apart from these, downloading system packages took over 10 minutes twice (normally less than one), and iOS jobs were often cancelled; see
-below.
+below. Later the same day the sound server alone took 9 minutes. Both downloads now have a time limit and one more try.
 
 ## Firefox sometimes refuses WebGL
 

@@ -57,7 +57,8 @@ performance numbers and a 30-second performance test. These choices are remember
 Requires Node.js 22.13 or newer (22 is used in CI) and npm. Developed on Linux.
 
 ```sh
-npm ci
+npm ci --ignore-scripts                   # same install as CI
+npm run prepare                           # once, turns on the Git hooks
 npx playwright install --with-deps         # once, for browser tests; asks for sudo
 npm run dev                               # http://localhost:5317
 ```
@@ -112,7 +113,7 @@ E2E_WEBKIT=1 npm run test:e2e
 
 ### Git hooks
 
-`npm ci` and `npm install` switch on the hooks in `.githooks/`.
+`npm run prepare` switches on the hooks in `.githooks/`. Installing with `--ignore-scripts` does not do that by itself.
 
 - **Before a commit:** formatting and lint of the files in it.
 - **Before a push:** `npm run check` on a clean copy of the pushed commit, so files that were never committed are noticed and you can go on

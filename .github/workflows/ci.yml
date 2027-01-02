@@ -23,7 +23,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run test
       - run: npm run test:world # needs Python only
@@ -31,7 +31,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +49,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # Normally takes less than a minute, but the package server is sometimes extremely slow.
       # A second try continues with the packages that the first one got. It all runs as root,
       # because `timeout` cannot stop a `sudo` inside.
@@ -66,8 +66,14 @@ jobs:
           browser || browser
       # The runner has no sound device, and without one Firefox never starts audio.
       # PulseAudio then provides a silent virtual device by itself.
-      - run: |
-          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+      - name: Install the sound server
+        run: |
+          sound() { sudo timeout --kill-after=10 3m apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils; }
+          if ! sound; then
+            echo '::warning::Installing the sound server failed or took too long. Trying once more.'
+            sudo dpkg --configure -a
+            sound
+          fi
           pulseaudio --start --exit-idle-time=-1
           pactl list short sinks | grep .
       # Without a GPU, Firefox only offers WebGL when a display exists.

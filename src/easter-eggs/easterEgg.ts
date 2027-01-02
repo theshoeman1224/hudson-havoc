@@ -46,17 +46,25 @@ export function assertValidEggs(eggs: readonly EasterEgg[], known: EggReferences
     if (landmarkId !== undefined && !known.landmarkIds.has(landmarkId)) {
       fail(`unknown landmark "${landmarkId}"`);
     }
-    if (trigger.kind === 'topple-all') {
-      if (trigger.objectIds.length === 0) {
-        fail('no objects to topple');
-      }
-      for (const objectId of trigger.objectIds) {
-        if (!known.objectIds.has(objectId)) {
-          fail(`unknown object "${objectId}"`);
-        }
-      }
-    } else if (!isValidRegion(trigger.region)) {
-      fail('the region must have a finite position and a positive size');
+    assertValidTrigger(trigger, known.objectIds, fail);
+  }
+}
+
+function assertValidTrigger(
+  trigger: EggTrigger,
+  objectIds: ReadonlySet<string>,
+  fail: (problem: string) => never,
+): void {
+  if (trigger.kind === 'topple-all') {
+    if (trigger.objectIds.length === 0) {
+      fail('no objects to topple');
     }
+    for (const objectId of trigger.objectIds) {
+      if (!objectIds.has(objectId)) {
+        fail(`unknown object "${objectId}"`);
+      }
+    }
+  } else if (!isValidRegion(trigger.region)) {
+    fail('the region must have a finite position and a positive size');
   }
 }
