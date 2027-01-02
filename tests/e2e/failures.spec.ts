@@ -1,5 +1,12 @@
 import { expect, type Page } from '@playwright/test';
-import { expectSceneVisible, numberFrom, openGame, uiOf, test } from './helpers';
+import {
+  expectSceneVisible,
+  numberFrom,
+  openGame,
+  takeGraphicsRefusal,
+  uiOf,
+  test,
+} from './helpers';
 
 test('explains when WebGL 2 is unavailable', async ({ page }) => {
   await page.addInitScript(() => {
@@ -32,11 +39,20 @@ async function loseGraphics(page: Page): Promise<{ restore: () => Promise<void> 
 }
 
 test('continues the same session after graphics are lost and restored', async ({ page }) => {
-  await openGame(page);
-  await expect.poll(() => numberFrom(page, 'steps')).toBeGreaterThan(5);
-  const { restore } = await loseGraphics(page);
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'graphics-lost');
-  await restore();
+  // Firefox gives up for good if it refuses the new graphics, so that needs another game.
+  for (let tries = 1; tries <= 3; tries += 1) {
+    await openGame(page);
+    await expect.poll(() => numberFrom(page, 'steps')).toBeGreaterThan(5);
+    const { restore } = await loseGraphics(page);
+    await expect(uiOf(page)).toHaveAttribute('data-state', 'graphics-lost');
+    await restore();
+    await expect
+      .poll(async () =>
+        takeGraphicsRefusal(page) ? 'refused' : await uiOf(page).getAttribute('data-state'),
+      )
+      .toMatch(/^(paused|refused)$/);
+    if ((await uiOf(page).getAttribute('data-state')) === 'paused') break;
+  }
   await expect(uiOf(page)).toHaveAttribute('data-state', 'paused');
   const paused = await numberFrom(page, 'steps');
   await page.getByRole('button', { name: 'Resume' }).click();

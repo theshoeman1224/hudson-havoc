@@ -1,5 +1,13 @@
 import { expect, type Page } from '@playwright/test';
-import { expectCoasting, numberFrom, openGame, pauseGame, uiOf, test } from './helpers';
+import {
+  expectCoasting,
+  expectPlaying,
+  numberFrom,
+  openGame,
+  pauseGame,
+  uiOf,
+  test,
+} from './helpers';
 
 interface Finger {
   readonly id: number;
@@ -202,7 +210,7 @@ test('swaps the stick and the Jump button, and remembers it', async ({ page }) =
   await expect.poll(() => numberFrom(page, 'jumped')).toBe(1);
 
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await touchScreen(page);
   expect(await sides()).toEqual([false, false, true, true]);
 });

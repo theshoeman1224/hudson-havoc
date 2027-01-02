@@ -45,7 +45,7 @@ Reviewed on 2026-12-31. Rules change; check again before submitting.
 | Requirement | State |
 |---|---|
 | Google Play: new apps must target Android 16 (API 36) or higher | Met: targets API 37 |
-| App Store: built with Xcode 26 or later | Met by the GitHub build (Xcode 27) |
+| App Store: built with Xcode 26 or later | Met by the GitHub build (Xcode 26) |
 | Both: a link to a privacy policy, in the app and in the store | Ready: `/about`, linked in the pause menu |
 | App Store 4.2: more than a repackaged website | Likely fine: a complete game that works offline. Apple decides |
 | App Store 5.2, and Play's counterpart: only content you may use | Own art and sound. Map credits are in the game, as the ODbL requires |

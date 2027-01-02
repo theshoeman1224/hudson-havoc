@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A new push to a pull request replaces its older run. On main every merge is checked to the end.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -30,15 +31,18 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { project: desktop-chromium, browser: chromium }
-          - { project: mobile-chromium-emulated, browser: chromium }
-          - { project: desktop-firefox, browser: firefox }
-          - { project: mobile-webkit-emulated, browser: webkit }
+          # Chromium is the slowest without a GPU, so two machines share its tests.
+          - { project: desktop-chromium, browser: chromium, part: 1, parts: 2 }
+          - { project: desktop-chromium, browser: chromium, part: 2, parts: 2 }
+          - { project: mobile-chromium-emulated, browser: chromium, part: 1, parts: 2 }
+          - { project: mobile-chromium-emulated, browser: chromium, part: 2, parts: 2 }
+          - { project: desktop-firefox, browser: firefox, part: 1, parts: 1 }
+          - { project: mobile-webkit-emulated, browser: webkit, part: 1, parts: 1 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -46,20 +50,39 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # Normally takes less than a minute, but the package server is sometimes extremely slow.
+      # A second try continues with the packages that the first one got. It all runs as root,
+      # because `timeout` cannot stop a `sudo` inside.
+      - name: Install the browser
+        run: |
+          playwright=$PWD/node_modules/.bin/playwright
+          libraries() { sudo env "PATH=$PATH" timeout --kill-after=10 5m "$playwright" install-deps ${{ matrix.browser }}; }
+          browser() { timeout --kill-after=10 3m "$playwright" install ${{ matrix.browser }}; }
+          if ! libraries; then
+            echo '::warning::Installing system libraries failed or took too long. Trying once more.'
+            sudo dpkg --configure -a
+            libraries
+          fi
+          browser || browser
       # The runner has no sound device, and without one Firefox never starts audio.
       # PulseAudio then provides a silent virtual device by itself.
-      - run: |
-          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+      - name: Install the sound server
+        run: |
+          sound() { sudo timeout --kill-after=10 3m apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils; }
+          if ! sound; then
+            echo '::warning::Installing the sound server failed or took too long. Trying once more.'
+            sudo dpkg --configure -a
+            sound
+          fi
           pulseaudio --start --exit-idle-time=-1
           pactl list short sinks | grep .
       # Without a GPU, Firefox only offers WebGL when a display exists.
-      - run: xvfb-run --auto-servernum npm run test:e2e -- --project=${{ matrix.project }}
+      - run: xvfb-run --auto-servernum npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.part }}/${{ matrix.parts }}
         env:
           E2E_WEBKIT: '1'
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-${{ matrix.project }}-${{ matrix.part }}
           path: playwright-report
           retention-days: 7

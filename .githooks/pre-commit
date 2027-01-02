@@ -1,0 +1,6 @@
+#!/bin/sh
+# Formatting and lint of the files in this commit, which CI would refuse too.
+set -e
+staged() { git diff --cached --name-only --diff-filter=ACMR -z -- "$@"; }
+staged | xargs -0 -r npx --no-install prettier --check --ignore-unknown
+staged '*.ts' '*.js' '*.mjs' | xargs -0 -r npx --no-install eslint --no-warn-ignored

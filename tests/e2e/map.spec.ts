@@ -1,6 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
-import { expectSceneVisible, numberFrom, openGame, pauseGame, test, uiOf } from './helpers';
+import {
+  expectSceneVisible,
+  expectPlaying,
+  numberFrom,
+  openGame,
+  pauseGame,
+  test,
+  uiOf,
+} from './helpers';
 
 const FIXTURES = new URL('../fixtures/world/', import.meta.url);
 
@@ -114,7 +122,7 @@ test('drives traffic on the streets, as much as the player likes', async ({ page
   await expect.poll(() => numberFrom(page, 'steps')).toBeGreaterThan(30);
   await expect(uiOf(page)).toHaveAttribute('data-vehicles', '0');
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await expect(uiOf(page)).toHaveAttribute('data-vehicles', '0');
   expect(problems).toEqual([]);
 });
@@ -148,6 +156,7 @@ test('leads to privacy, credits and licenses from the menu', async ({ page }) =>
 });
 
 test('shows what the lady on the lawn says, and clears it again', async ({ page }) => {
+  test.slow();
   // Starts within earshot.
   await page.route('**/world/hudson/manifest.json', async (route) => {
     const response = await route.fetch();
@@ -157,33 +166,32 @@ test('shows what the lady on the lawn says, and clears it again', async ({ page 
   });
   await openGame(page, '?map=hudson&traffic=0');
   const speech = page.locator('.speech');
-  // Looks at everything in one go, because there is a pause between two remarks.
-  const readBubbles = () =>
-    speech.locator('.speech-bubble').evaluateAll((elements) => {
+  // The page itself looks, in every frame: remarks stay for only 5 s, which is few frames without a
+  // GPU, and the next one comes after 6 s of game time, which can take a minute there.
+  await page.waitForFunction(
+    () => {
+      const elements = [...document.querySelectorAll('.speech .speech-bubble')];
       const boxes = elements.map((element) => element.getBoundingClientRect());
       const [first, second] = boxes;
-      return {
-        speakers: elements.map((element) => element.textContent.split(':')[0]),
-        areShown: elements.every((element) => getComputedStyle(element).visibility === 'visible'),
-        areOnScreen: boxes.every(
+      const speakers = elements.map((element) => element.textContent.split(':')[0]);
+      return (
+        speakers.join() === 'Auntie Mai,Biscuit' &&
+        elements.every((element) => getComputedStyle(element).visibility === 'visible') &&
+        boxes.every(
           ({ left, top, right, bottom }) =>
             left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight,
-        ),
-        areApart:
-          first !== undefined &&
-          second !== undefined &&
-          (first.right <= second.left ||
-            second.right <= first.left ||
-            first.bottom <= second.top ||
-            second.bottom <= first.top),
-      };
-    });
-  await expect.poll(readBubbles).toEqual({
-    speakers: ['Auntie Mai', 'Biscuit'],
-    areShown: true,
-    areOnScreen: true,
-    areApart: true,
-  });
+        ) &&
+        first !== undefined &&
+        second !== undefined &&
+        (first.right <= second.left ||
+          second.right <= first.left ||
+          first.bottom <= second.top ||
+          second.bottom <= first.top)
+      );
+    },
+    undefined,
+    { timeout: 90_000 },
+  );
   await pauseGame(page);
   await expect(speech).toBeHidden();
   await page.getByRole('button', { name: 'Test block' }).click();

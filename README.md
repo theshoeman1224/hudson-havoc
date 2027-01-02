@@ -58,7 +58,8 @@ Requires Node.js 22.13 or newer (22 is used in CI) and npm. Developed on Linux.
 
 ```sh
 npm ci --ignore-scripts                   # same install as CI
-npx playwright install chromium firefox   # once, for browser tests
+npm run prepare                           # once, turns on the Git hooks
+npx playwright install --with-deps         # once, for browser tests; asks for sudo
 npm run dev                               # http://localhost:5317
 ```
 
@@ -80,7 +81,8 @@ npm run dev                               # http://localhost:5317
 | `npm run app:android` | Android app for testing; needs the Android SDK and Node.js 24 |
 | `npm run app:sync` | Copy a fresh build into `android/` and `ios/` |
 | `node tools/render-icons.mjs` | Redraw all icons from `public/icons/icon.svg` |
-| `npm run check` | Every quality gate in sequence |
+| `npm run check` | Every quality gate, with all four browser setups. Takes a few minutes |
+| `npm run check:fast` | The same without browsers, in about half a minute |
 | `npm run dev:lan` / `npm run preview:lan` | Same servers, **exposed to your local network** for phone testing |
 
 URL options: `?props=200` sets the number of loose crates and balls on the test block (0–500, default 24) besides the fixed cones, bins, pins and beach balls, `?dpr=1` overrides the pixel density
@@ -101,13 +103,23 @@ The sound tests never reach the speakers, but in Firefox they need a sound devic
 
 ### WebKit tests
 
-WebKit is the closest Linux stand-in for iOS Safari. It needs system libraries, so it is off by default
-locally and on in CI. To enable it:
+WebKit is the closest Linux stand-in for iOS Safari. It needs system libraries, so `npm run test:e2e` leaves it out
+unless `E2E_WEBKIT=1` is set. `npm run check`, the pre-push hook and CI always include it.
 
 ```sh
 npx playwright install --with-deps webkit   # asks for sudo
 E2E_WEBKIT=1 npm run test:e2e
 ```
+
+### Git hooks
+
+`npm run prepare` switches on the hooks in `.githooks/`. Installing with `--ignore-scripts` does not do that by itself.
+
+- **Before a commit:** formatting and lint of the files in it.
+- **Before a push:** `npm run check` on a clean copy of the pushed commit, so files that were never committed are noticed and you can go on
+  working. Without browsers if only documentation, native projects, workflows, unit tests or the map generator changed.
+
+`git push --no-verify` skips the checks in an emergency.
 
 ## Code layout
 
@@ -153,9 +165,8 @@ Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town
 - Traffic follows simplified rules: no overtaking, parking or traffic lights, and one lane per direction everywhere.
 - The game is not playable with a screen reader or without seeing the ride. Menus work with the keyboard alone.
 - WebGL 2 is required. Unsupported browsers get an explanatory message.
-- The Firefox browser test "continues the same session after graphics are lost and restored" occasionally fails in CI, because the restored
-  graphics never arrive (twice on 2027-01-01, on different versions). It passed 15 of 15 times on the development computer. The cause is not
-  known; a player in that situation sees a message that offers a restart.
+- On machines without a GPU, Firefox sometimes refuses to start WebGL for a moment. The browser tests then load the game again; a player sees a
+  message that offers a restart. See [CI reliability](docs/testing/ci-reliability.md).
 
 ## Documentation
 
@@ -168,7 +179,7 @@ Objects, gadgets and discoveries are lists in `src/world/hudson.ts` for the town
   [geographic data and streaming](docs/decisions/0009-geographic-data-and-streaming.md), [traffic](docs/decisions/0010-traffic.md),
   [town map and play areas](docs/decisions/0011-town-map-and-play-areas.md),
   [release and phone apps](docs/decisions/0012-release-and-phone-apps.md)
-- Testing: [M8 baseline](docs/testing/m8-baseline.md), [M7](docs/testing/m7-baseline.md), [M6](docs/testing/m6-baseline.md), [M5](docs/testing/m5-baseline.md), [M4](docs/testing/m4-baseline.md), [M3](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md), [checks for a person](docs/testing/manual-checks.md)
+- Testing: [M8 baseline](docs/testing/m8-baseline.md), [M7](docs/testing/m7-baseline.md), [M6](docs/testing/m6-baseline.md), [M5](docs/testing/m5-baseline.md), [M4](docs/testing/m4-baseline.md), [M3](docs/testing/m3-baseline.md), [M2](docs/testing/m2-baseline.md), [M1](docs/testing/m1-baseline.md), [M0](docs/testing/m0-baseline.md), [mobile verification](docs/testing/mobile-verification.md), [checks for a person](docs/testing/manual-checks.md), [CI reliability](docs/testing/ci-reliability.md)
 - [Changing the characters on the lawn](docs/characters.md)
 - [Follow-up questions](docs/follow-up-questions.md) from the latest updates
 - [Third-party notices](assets/licenses/README.md)

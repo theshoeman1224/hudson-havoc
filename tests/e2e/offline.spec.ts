@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { expectSceneVisible, numberFrom, test, uiOf } from './helpers';
+import { expectSceneVisible, expectPlaying, numberFrom, test, uiOf } from './helpers';
 
 // The other tests run without the service worker, which would bypass their faked answers.
 test.use({ serviceWorkers: 'allow' });
@@ -103,7 +103,7 @@ test.afterEach(async () => {
 
 async function play(page: Page, query = ''): Promise<void> {
   await page.goto(`${host.url}${query}`);
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
 }
 
 /** The versions of the game that are saved, without map files. */
@@ -158,7 +158,7 @@ test('opens and plays without a connection after one visit', async ({ page }) =>
   await saveGame(page);
   await host.stop();
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await expect(uiOf(page)).toHaveAttribute('data-map', 'hudson');
   await expect(uiOf(page)).toHaveAttribute('data-failed-chunks', '0');
   await expect(page.locator('.credits')).toContainText('© OpenStreetMap contributors');
@@ -205,7 +205,7 @@ test('downloads saved files only once', async ({ page, browserName }) => {
   expect(engine).toHaveLength(new Set(engine).size * (browserName === 'webkit' ? 2 : 1));
   host.asked = [];
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await expect(page.locator('.credits')).not.toBeEmpty();
   // Only what may have changed is asked for again. Browsers look for a new sw.js when they like.
   expect(new Set(host.asked.filter((path) => path !== '/sw.js'))).toEqual(

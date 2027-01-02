@@ -37,9 +37,26 @@ function probeSound(): void {
   }
 }
 
-/** Every test page has the sound probe. */
+/**
+ * What Firefox says when it cannot start WebGL. Without a GPU that happens now and then, and works
+ * again a moment later (see docs/testing/ci-reliability.md).
+ */
+const GRAPHICS_REFUSED = 'FEATURE_FAILURE_WEBGL_EXHAUSTED_DRIVERS';
+const pagesWithRefusal = new WeakSet<Page>();
+
+/** Whether Firefox refused graphics since the last call. */
+export function takeGraphicsRefusal(page: Page): boolean {
+  const wasRefused = pagesWithRefusal.delete(page);
+  if (wasRefused) console.warn(`Firefox refused graphics in "${test.info().title}"`);
+  return wasRefused;
+}
+
+/** Every test page has the sound probe, and notices when Firefox refuses graphics. */
 export const test = base.extend({
   page: async ({ page }, use) => {
+    page.on('console', (message) => {
+      if (message.text().includes(GRAPHICS_REFUSED)) pagesWithRefusal.add(page);
+    });
     await page.addInitScript(probeSound);
     await use(page);
   },
@@ -71,6 +88,24 @@ export async function numberFrom(page: Page, attribute: string): Promise<number>
   return Number(await uiOf(page).getAttribute(`data-${attribute}`));
 }
 
+/**
+ * Waits until the game has started. Loads the page again, at most twice, if Firefox refused graphics;
+ * every other error fails.
+ *
+ * It asks the page only once if all is well: on a slow machine each question can take a second, and
+ * tests may look for something that happens right at the start.
+ */
+export async function expectPlaying(page: Page): Promise<void> {
+  const settled = page.locator('#ui-root:is([data-state=playing], [data-state=error])');
+  for (let reloads = 0; reloads < 2; reloads += 1) {
+    const state = await settled.getAttribute('data-state', { timeout: 20_000 });
+    if (state === 'playing') return;
+    if (!takeGraphicsRefusal(page)) break;
+    await page.reload();
+  }
+  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+}
+
 // Give the game multiple chances to advance even on a slow renderer.
 export async function waitForGameFrames(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -85,7 +120,7 @@ export async function openGame(page: Page, query = ''): Promise<void> {
   const params = new URLSearchParams(query);
   if (!params.has('map')) params.set('map', 'test-block');
   await page.goto(`./?${params.toString()}`);
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
 }
 
 export async function pauseGame(page: Page): Promise<void> {

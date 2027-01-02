@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import {
+  expectPlaying,
   landTrick,
   numberFrom,
   openGame,
@@ -88,7 +89,7 @@ test('never stores or sends the score', async ({ page }) => {
   expect(requests).toEqual([]);
 
   await page.reload();
-  await expect(uiOf(page)).toHaveAttribute('data-state', 'playing');
+  await expectPlaying(page);
   await expect(uiOf(page)).toHaveAttribute('data-score', '0');
 });
 

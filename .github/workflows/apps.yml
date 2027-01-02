@@ -10,6 +10,7 @@ on:
       - capacitor.config.json
       - package-lock.json
       - src/platform/**
+      - tools/first-iphone.py
       - .github/workflows/apps.yml
 
 permissions:
@@ -43,7 +44,8 @@ jobs:
           retention-days: 14
 
   ios:
-    runs-on: xcode-27
+    # Not `xcode-27`: GitHub often has no such machine and then cancels the job after 15 minutes.
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -70,7 +72,7 @@ jobs:
   # Apart from the build, because these machines draw without a graphics chip and may freeze.
   ios-start:
     needs: ios
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -99,7 +101,7 @@ jobs:
           within 300 xcrun simctl bootstatus "$device" -b
           within 240 xcrun simctl install "$device" app/App.app
           mkdir -p screenshots
-          within 120 xcrun simctl launch "$device" app.hudsonhavoc.game
+          within 200 xcrun simctl launch "$device" app.hudsonhavoc.game
           sleep 15
           within 120 xcrun simctl io "$device" screenshot screenshots/1.png
           sleep 10

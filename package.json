@@ -25,7 +25,9 @@
     "test:e2e": "playwright test",
     "test:world": "cd tools/world-generator && python3 -m unittest && python3 -m worldgen.build hudson --check",
     "bench": "node tools/benchmark.mjs",
-    "check": "npm run lint && npm run test && npm run test:world && npm run build && npm run test:e2e"
+    "check": "node tools/check.mjs",
+    "check:fast": "node tools/check.mjs --fast",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@babylonjs/core": "9.40.0",
